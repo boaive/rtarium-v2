@@ -36,6 +36,11 @@
 //   stud-components-<n>     the components' point n (1..3) on a phone (ListingScreen), as rainscreen-barrier-<n>, shadows on
 //   stud-cast       the casting's steps' card on a phone (Cast: CastLive on Stations), as unitized-layers (--size 300x236)
 //   stud-site       on site's steps on a phone (Site: SiteLive on StepFloor), the whole screen, as rainscreen-install
+//   flooring-hero   the Advanced Flooring opening, as overview-hero (--size 300x650): the sample settling and the screed
+//                   poured across RTARIUM (OPEN s), then its height of scroll
+//   flooring-features       the core features' card on a phone (Features: FeaturesPhone, RunStations), the card's window
+//                   (--size 300x236), as unitized-layers, each feature at its own zoom
+//   flooring-<id>   an application's floor in its card (data/More: MoreCards), as systems-<id> (--size 300x406)
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -75,6 +80,12 @@ import { CAST_ZOOM, STEP_MS as CAST_MS } from '../src/facade/studframe/Cast'
 import { CastScene, castShot, type RoomAxis } from '../src/facade/three/stud/CastScene'
 import { PHASES as SITE_PHASES, STEP_MS as SITE_MS, ZOOM as SITE_ZOOM } from '../src/facade/studframe/Site'
 import { INSTALL_FOCUS as SITE_FOCUS, INSTALL_REACH as SITE_REACH, InstallScene as SiteScene, installShot as siteShot } from '../src/facade/three/stud/InstallScene'
+import { heroShots as floorShots } from '../src/flooring/pages/Overview'
+import { FloorHero } from '../src/flooring/three/FloorHero'
+import { PHONE_ZOOM as FEATURE_ZOOM, STRETCH as FEATURE_STRETCH } from '../src/flooring/Features'
+import { FeatureScene, type FeatureAxis } from '../src/flooring/three/FeatureScene'
+import { FlooringTrio } from '../src/flooring/three/FlooringTrio'
+import { FLOORING_APPS } from '../src/flooring/content'
 
 declare global {
   interface Window {
@@ -628,7 +639,68 @@ function StudSite() {
   )
 }
 
+/** the Advanced Flooring opening (flooring/pages/Overview.tsx) */
+function FlooringHero() {
+  const shots = useMemo(() => floorShots(true), [])
+  return (
+    <ScrollHero shots={shots}>
+      {(bus) => (
+        <>
+          <MovingKeyLight focus={[0, 0, 0]} reach={0.9} />
+          <FloorHero bus={bus} play />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** RunStations' times for the core features (Features: STRETCH): 1800 ms a screen of a feature's stretch, held 500 ms, the last 1200 ms */
+const FEATURE_N = FEATURE_STRETCH.length
+const FEATURE_HOLD = FEATURE_STRETCH.map((_, k) => (k === FEATURE_N - 1 ? 1200 : 500))
+const FEATURE_MS = FEATURE_STRETCH.map((st, k) => Math.round(st * 1800 + FEATURE_HOLD[k]))
+const FEATURES_PLAN: StepPlan = {
+  to: FEATURE_MS.map((_, k) => k + (k === FEATURE_N - 1 ? 0.9 : 0.76)),
+  ease: FEATURE_MS.map((m, k) => Math.max(400, m - FEATURE_HOLD[k])),
+  slot: FEATURE_MS,
+  tail: FEATURE_MS[FEATURE_N - 1],
+}
+/** the core features' card on a phone (FeaturesPhone, on the yellow solution card, the stage's key light), the scene kept to the middle */
+function FlooringFeatures() {
+  const bus = useMemo(createBus, [])
+  const axis = useMemo<{ current: FeatureAxis }>(() => ({ current: { x: 0.5, y: 0.5 } }), [])
+  return (
+    <StepRun plan={FEATURES_PLAN} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t, _live, k) => (
+        <>
+          <FeatureScene t={t} bus={bus} compact axis={axis} />
+          <Zoom by={FEATURE_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** one application's floor in its phone card, as the card in front shows it (data/More: MoreCards), as SystemCard */
+function FlooringCard({ id }: { id: string }) {
+  const n = Math.max(0, FLOORING_APPS.findIndex((a) => a.id === id))
+  const live = useMemo(() => ({ current: true }), [])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  // (FlooringTrio sways once in 16 s, as SystemsTrio)
+  useFilm(SWAY, 4, cardWindow, step, clockAt)
+  return (
+    <Frame background="radial-gradient(ellipse 90% 70% at 50% 28%, #ffffff 0%, #f2f1ee 72%)">
+      <Stage3D shadows keyLight={false} film>
+        <FlooringTrio play hover={0} live={live} pick={[n]} />
+      </Stage3D>
+    </Frame>
+  )
+}
+
 function Film() {
+  if (scene === 'flooring-hero') return <FlooringHero />
+  if (scene === 'flooring-features') return <FlooringFeatures />
+  if (scene.startsWith('flooring-')) return <FlooringCard id={scene.slice('flooring-'.length)} />
   if (scene.startsWith('systems-')) return <SystemCard id={scene.slice('systems-'.length)} />
   if (scene === 'unitized-hero') return <UnitizedHero />
   if (scene === 'unitized-layers') return <UnitizedLayers />

@@ -47,7 +47,7 @@ const LABELS: LabelSpec[] = [
 ]
 
 /** screens of scroll for each feature */
-const STRETCH = [1.5, 1.6, 1.5, 1.5, 1.4, 1.4]
+export const STRETCH = [1.5, 1.6, 1.5, 1.5, 1.4, 1.4]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = FEATURES.length
@@ -110,7 +110,7 @@ function FeaturesPhone() {
 }
 
 /** a phone: each feature's floor drawn as large as the other step cards' scenes */
-const PHONE_ZOOM = [2.3, 2.3, 1.45, 2.3, 2.3, 2.3]
+export const PHONE_ZOOM = [2.3, 2.3, 1.45, 2.3, 2.3, 2.3]
 
 function FeaturesWide({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> }) {
   const compact = false

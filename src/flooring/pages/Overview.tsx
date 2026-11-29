@@ -32,7 +32,7 @@ import { Features } from '../Features'
  */
 
 /** on the right, looking down onto the floor, in the place and at the size the Façade overview's panel stands */
-function heroShots(compact: boolean): [Shot, Shot] {
+export function heroShots(compact: boolean): [Shot, Shot] {
   const k = compact ? 1.7 : 1
   const f = (a: [number, number], b: [number, number]): [number, number] => (compact ? b : a)
   return [
