@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { Progress } from './progress'
 import { builds, opening } from '../lib/builds'
 import { damp, prefersReducedMotion } from '../lib/motion'
 import { FILM_STEPS, dropFilm, filmReady, seenFilm } from '../lib/films'
@@ -36,6 +37,12 @@ import './films.css'
  *   unitized-layers      the six layers' card (8 steps, RunStations' times: 2.3 s each, the last 3 s), 600x472, crf 22
  *   unitized-hang        slab to slab (5 steps, Hang's CLIP_MS; the last on 9.1 s, the façade going up and the crane
  *                        going), the whole screen, 600x1300, crf 31 (a screen of fine lines: 1.1 MB, not 3.7 at 22)
+ *   rainscreen-hero      the Rainscreen opening: settling, the cut opened and the lean in on RTARIUM (6 s), then its
+ *                        scroll, 600x1300, crf 23
+ *   rainscreen-barrier   the barrier's three points (PointFilm), 48 frames each, joined, 600x788, crf 24, sought as a
+ *                        scrolled film is; a poster each (-1, -2, -3). The rain, air and wind held at one moment
+ *   rainscreen-install   the install's 5 steps (Install's STEP_MS), the whole screen, 600x1300, crf 26
+ *   rainscreen-bridge    the bridge's 6 answers' card (Bridge's STEP_MS), 600x472, crf 22
  */
 const DIR = '/video/fallback'
 const FPS = 24
@@ -311,4 +318,72 @@ export function StepFilm({ name, k, turn, ms }: { name: string; k: number; turn:
       disableRemotePlayback
     />
   )
+}
+
+/** a film fetched whole once for the page, shared by every view that shows a part of it (a listing's points) */
+const whole = new Map<string, Promise<string>>()
+function useWholeFilm(name: string) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    let live = true
+    let got = whole.get(name)
+    if (!got) {
+      // (fetched behind the loading screen, as an opening's film is)
+      const held = opening()
+      if (held) builds.waiting++
+      got = fetch(`${DIR}/${name}.mp4`)
+        .then((r) => r.blob())
+        .then((b) => URL.createObjectURL(b))
+        .catch(() => `${DIR}/${name}.mp4`)
+        .finally(() => {
+          if (held) builds.waiting = Math.max(0, builds.waiting - 1)
+        })
+      whole.set(name, got)
+    }
+    void got.then((u) => live && setUrl(u))
+    return () => void (live = false)
+  }, [name])
+  return url
+}
+
+/**
+ * A point of a listing screen (a phone's ListingScreen: the Rainscreen barrier, the Stud Frame components), its film one
+ * stretch of the listing's film (the points one after another, `frames` a point, its move from where it starts to where
+ * it has made it). It shows where the point's own progress `t` stands (0..1), as the 3D does: the listing eases `t` after
+ * the scroll itself (9.5 a second), so the film is only sought to that step's frame. The film is fetched whole once
+ * behind the loading screen, shared by the points; each point's poster is its own first frame (`<name>-<k + 1>.jpg`),
+ * so the screen is never empty.
+ */
+export function PointFilm({ name, t, k, frames }: { name: string; t: Progress; k: number; frames: number }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const src = useWholeFilm(name)
+  useEffect(() => {
+    const v = video.current
+    if (!v || !src) return
+    v.muted = true
+    // (the frame for where the point stands: a step of the film's, landed inside it, never on its edge)
+    const timeAt = (a: number) => (k * frames + Math.round(Math.min(1, Math.max(0, a)) * (frames - 1)) + 0.3) / FPS
+    let want = -1
+    const seek = () => {
+      want = timeAt(t.value)
+      if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - want) > 0.5 / FPS) v.currentTime = want
+    }
+    // (a seek asked for while one was under way: made once that one has landed)
+    const landed = () => {
+      if (want >= 0 && Math.abs(v.currentTime - want) > 0.5 / FPS) v.currentTime = want
+    }
+    // (decoded once, so the first seek paints: some browsers show nothing of a film never played)
+    const prime = () => void v.play().then(() => v.pause(), () => {}).finally(seek)
+    v.addEventListener('loadeddata', prime, { once: true })
+    v.addEventListener('seeked', landed)
+    t.listeners.add(seek)
+    if (v.readyState >= 2) prime()
+    return () => {
+      t.listeners.delete(seek)
+      v.removeEventListener('loadeddata', prime)
+      v.removeEventListener('seeked', landed)
+    }
+  }, [src, t, k, frames])
+
+  return <video ref={video} className="fc-film" src={src} poster={`${DIR}/${name}-${k + 1}.jpg`} muted playsInline preload="auto" aria-hidden="true" disablePictureInPicture disableRemotePlayback />
 }

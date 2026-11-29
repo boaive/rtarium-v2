@@ -10,6 +10,7 @@ import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from '../unitized/StepBar'
 import { Stations } from '../unitized/Stations'
+import { StepFilm } from '../films'
 
 /**
  * How RTARIUM bridges the gap, on yellow, in the Unitized answers' own stage (EnduroSat's space
@@ -373,7 +374,8 @@ function BridgeLive({ k, turn }: { k: number; turn: number }) {
   const shown = ANSWERS.find((a) => a.id === lit)?.labels ?? []
   return (
     <div className="fst__live" aria-hidden="true">
-      <Stage3D shadows fallback={<img className="fu-still" src="/img/facade/panel-face.webp" alt="" />}>
+      {/* (no 3D: the answers' film, each answer its stretch of it, played as the card comes to it: films.tsx) */}
+      <Stage3D shadows fallback={<StepFilm name="rainscreen-bridge" k={k} turn={turn} ms={STEP_MS} />}>
         <BridgeScene t={t} bus={bus} compact axis={axis} />
         <Zoom by={BRIDGE_ZOOM[k]} />
         <LabelProjector bus={bus} bottom={8} />

@@ -228,7 +228,8 @@ const PHONE_POINTS: ListingPoint[] = [
 ]
 
 export function Barrier() {
-  return useIsCompact() ? <ListingScreen id="barrier" title="A perfect weather-resistance barrier" points={PHONE_POINTS} snap /> : <BarrierWide />
+  // (no 3D: the points' film, each point's move its stretch of it, played by the scroll: films.tsx PointFilm)
+  return useIsCompact() ? <ListingScreen id="barrier" title="A perfect weather-resistance barrier" points={PHONE_POINTS} snap film={{ name: 'rainscreen-barrier', frames: 48 }} /> : <BarrierWide />
 }
 
 function BarrierWide() {
