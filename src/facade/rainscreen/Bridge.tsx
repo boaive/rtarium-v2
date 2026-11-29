@@ -73,7 +73,7 @@ const LABELS: LabelSpec[] = [
 /** screens of scroll for each answer: the last has the panel to grow and cast (grown by 0.82 of it: no dead scroll after) */
 const STRETCH = [1.3, 1.6, 1.3, 1.4, 1.3, 1.7]
 /** where the last answer has played out, as a share of its stretch: the panel at its full height */
-const LAST_AT = 0.88
+export const LAST_AT = 0.88
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -335,14 +335,14 @@ function BridgeWide() {
 }
 
 /** a phone: how long each answer's step runs, its hold included (ms): the next comes in as it ends (as Unitized's answers) */
-const STEP_MS = STRETCH.map((st, k) => Math.round(st * 2000 + (k === N - 1 ? 1200 : 400)))
+export const STEP_MS = STRETCH.map((st, k) => Math.round(st * 2000 + (k === N - 1 ? 1200 : 400)))
 
 /**
  * a phone's scene, live in the card: the step in play played out from where the last left off, on the step's own clock,
  * the panel in the middle of the card; its labels up once it has played out
  */
 /** a phone: each answer's panel drawn as large as the Unitized page's answers in their card (a close look less) */
-const BRIDGE_ZOOM = [1.55, 0.5, 1.4, 0.6, 1.35, 1.25]
+export const BRIDGE_ZOOM = [1.55, 0.5, 1.4, 0.6, 1.35, 1.25]
 
 function BridgeLive({ k, turn }: { k: number; turn: number }) {
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])

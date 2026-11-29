@@ -20,7 +20,7 @@ import { StepFloor } from '../unitized/StepFloor'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'Brackets', line: 'Brackets are fixed to the structure, bay by bay.', from: 0, to: INSTALL.bracket[1] },
   { name: 'Insulation', line: 'Mineral wool goes on between them, unbroken across the wall.', from: INSTALL.bracket[1] + 0.04, to: INSTALL.wool[1] },
   { name: 'Rails', line: 'Rails are hung on the brackets, ready for the panels.', from: INSTALL.wool[1] + 0.04, to: INSTALL.hanger[1] },
@@ -97,10 +97,10 @@ function InstallWide() {
  * another, the scene live: each step played out from where the last left off over its share of the wide screen's play,
  * then held a moment before the next comes in
  */
-const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
+export const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
 
 /** a phone: each step's scene drawn as large as the Unitized page's slab to slab (the bay close, the building whole) */
-const ZOOM = [1.9, 1.9, 1.9, 1.05, 1.05]
+export const ZOOM = [1.9, 1.9, 1.9, 1.05, 1.05]
 
 function InstallLive({ k, turn, section }: { k: number; turn: number; section: RefObject<HTMLElement | null> }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])

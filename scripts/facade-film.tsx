@@ -22,11 +22,22 @@
 //                   stretch of the film (StepFilm)
 //   unitized-hang   slab to slab on a phone (Hang: HangLive on StepFloor), the whole screen (--size 300x650): its five
 //                   steps as HangLive plays them, the last held on while the façade goes up and the crane goes
+//   rainscreen-hero the Rainscreen opening, as the others (--size 300x650): the piece settling, its cut opening and the
+//                   camera's lean in on RTARIUM and back (6 s), then its height of scroll
+//   rainscreen-barrier-<n>  the barrier's point n (1..3) on a phone (ListingScreen), its box (--size 300x394): its one
+//                   move, 48 frames from where it starts to where it has made it, on the section's black; the rain, the
+//                   air and the wind held at one moment (the film is played by the scroll). The three are joined into
+//                   one film, the points one after another (PointFilm)
+//   rainscreen-install      the install's steps on a phone (Install: InstallLive on StepFloor), the whole screen
+//                   (--size 300x650), as unitized-hang, each step at its own zoom
+//   rainscreen-bridge       the bridge's answers' card on a phone (Bridge: BridgeLive on Stations), the card's window
+//                   (--size 300x236), as unitized-layers, each answer at its own zoom
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { advance } from '@react-three/fiber'
 import '../src/styles/tokens.css'
 import '../src/facade/facade.css'
@@ -45,6 +56,13 @@ import { HERO_TARGET, HeroUnit } from '../src/facade/three/unit/HeroUnit'
 import { LayerRun } from '../src/facade/unitized/Layers'
 import { CLIP_MS, PHASES } from '../src/facade/unitized/Hang'
 import { HangScene, hangShot } from '../src/facade/three/unit/HangScene'
+import { shots as rainShots } from '../src/facade/rainscreen/Hero'
+import { HERO_FOCUS as RAIN_FOCUS, HERO_TARGET as RAIN_TARGET, HeroWall } from '../src/facade/three/rain/HeroWall'
+import { StructureScene, ThermalScene, WaterScene } from '../src/facade/three/rain/BarrierScenes'
+import { PHASES as INSTALL_PHASES, STEP_MS as INSTALL_MS, ZOOM as INSTALL_ZOOM } from '../src/facade/rainscreen/Install'
+import { INSTALL_FOCUS, INSTALL_REACH, InstallScene, installShot } from '../src/facade/three/rain/InstallScene'
+import { BRIDGE_ZOOM, LAST_AT as BRIDGE_LAST, STEP_MS as BRIDGE_MS } from '../src/facade/rainscreen/Bridge'
+import { BridgeScene, type BridgeAxis } from '../src/facade/three/rain/BridgeScene'
 
 declare global {
   interface Window {
@@ -142,36 +160,49 @@ function Frame({ background, children }: { background: string; children: ReactNo
  * camera's move down the opening's height of scroll. `shots`: the page's own phone shots (its Hero's), `children`: its
  * model and light
  */
-function ScrollHero({ shots, children }: { shots: [Shot, Shot]; children: (bus: ReturnType<typeof createBus>) => ReactNode }) {
+function ScrollHero({
+  shots,
+  open = OPEN,
+  shotFor,
+  children,
+}: {
+  shots: [Shot, Shot]
+  /** how long its opening plays in time (s) */
+  open?: number
+  /** the page's own shot over the scroll's (the Rainscreen's lean in on RTARIUM: `focus`, set by its model) */
+  shotFor?: (s: Shot, p: number, focus: { current: number }) => Shot
+  children: (bus: ReturnType<typeof createBus>, focus: { current: number }) => ReactNode
+}) {
   const bus = useMemo(createBus, [])
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const still = useMemo(() => ({ current: false }), [])
+  const focus = useMemo(() => ({ current: 0 }), [])
   const [hs0, hs1] = shots
-  const shotAt = useMemo(() => (p: number) => mixShot(hs0, hs1, p), [hs0, hs1])
+  const shotAt = useMemo(() => (p: number) => (shotFor ? shotFor(mixShot(hs0, hs1, p), p, focus) : mixShot(hs0, hs1, p)), [hs0, hs1, shotFor, focus])
   // (the scene's own clock: it only ever runs on, the scroll's frames each settled with steps of their own)
   const clock = useMemo(() => ({ t: 0 }), [])
   const step = useMemo(
     () => (seconds: number) => {
-      if (seconds <= OPEN + 1e-6) {
+      if (seconds <= open + 1e-6) {
         progress.value = 0
         clock.t = seconds
         advance(seconds)
         return
       }
       // the camera's shot at this frame of the scroll, eased (ScrubRig, 7 a second) until it has come to rest there
-      progress.value = Math.min(1, Math.round((seconds - OPEN) * FPS) / (SCRUB_FRAMES - 1))
+      progress.value = Math.min(1, Math.round((seconds - open) * FPS) / (SCRUB_FRAMES - 1))
       for (let k = 0; k < 36; k++) advance((clock.t += 0.05))
     },
-    [progress, clock],
+    [progress, clock, open],
   )
   // (the model's float, read off performance.now, held where the opening leaves it while the scroll's frames are drawn)
-  const clockAt = useMemo(() => (s: number) => Math.min(s, OPEN), [])
-  useFilm(OPEN + SCRUB_FRAMES / FPS, 0, yellow, step, clockAt)
+  const clockAt = useMemo(() => (s: number) => Math.min(s, open), [open])
+  useFilm(open + SCRUB_FRAMES / FPS, 0, yellow, step, clockAt)
   return (
     <Frame background="#fdd001">
       <Stage3D shadows keyLight={false} film>
         <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={0.56} />
-        {children(bus)}
+        {children(bus, focus)}
       </Stage3D>
     </Frame>
   )
@@ -234,13 +265,43 @@ function progressAt(p: StepPlan, seconds: number) {
   }
   return p.to[p.to.length - 1]
 }
+/** the step in play at a moment of the run */
+function stepAt(p: StepPlan, seconds: number) {
+  let t0 = 0
+  for (let k = 0; k < p.to.length - 1; k++) {
+    if (seconds * 1000 < t0 + p.slot[k]) return k
+    t0 += p.slot[k]
+  }
+  return p.to.length - 1
+}
 
 /** a step film's page: the scene drawn with the run's progress set for each frame, its ground under it */
-function StepRun({ plan, ground, background, children }: { plan: StepPlan; ground: Ground; background: string; children: (t: Progress, live: { current: boolean }) => ReactNode }) {
+function StepRun({
+  plan,
+  ground,
+  background,
+  keyLight = false,
+  children,
+}: {
+  plan: StepPlan
+  ground: Ground
+  background: string
+  /** the stage's fixed key light, as the section's own Stage3D has it */
+  keyLight?: boolean
+  children: (t: Progress, live: { current: boolean }, k: number) => ReactNode
+}) {
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const live = useMemo(() => ({ current: true }), [])
+  // (the step in play, for what the section sets a step at a time: its zoom; drawn before the frame that needs it)
+  const [k, setK] = useState(0)
+  const kNow = useRef(0)
   const step = useMemo(
     () => (seconds: number) => {
+      const kk = stepAt(plan, seconds)
+      if (kk !== kNow.current) {
+        kNow.current = kk
+        flushSync(() => setK(kk))
+      }
       t.value = progressAt(plan, seconds)
       t.listeners.forEach((f) => f())
       advance(seconds)
@@ -252,8 +313,8 @@ function StepRun({ plan, ground, background, children }: { plan: StepPlan; groun
   useFilm(Math.round(planLength(plan) * FPS) / FPS, 0, ground, step, clockAt)
   return (
     <Frame background={background}>
-      <Stage3D shadows keyLight={false} film>
-        {children(t, live)}
+      <Stage3D shadows keyLight={keyLight} film>
+        {children(t, live, k)}
       </Stage3D>
     </Frame>
   )
@@ -261,20 +322,24 @@ function StepRun({ plan, ground, background, children }: { plan: StepPlan; groun
 
 /** the six layers' card (unitized/stations.css `.fst--solution .fst__card`) */
 const LAYERS_CARD = 'radial-gradient(75% 70% at 52% 46%, rgb(247, 246, 242) 0%, rgb(233, 231, 224) 55%, rgb(214, 211, 202) 100%)'
-function layersCard(g: CanvasRenderingContext2D, w: number, h: number) {
+/** a solution's card (`.fst--solution .fst__card`): radial-gradient(75% 70% at 52% 46%, its stops) */
+const solutionCard = (stops: [number, string][]) => (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.save()
-  g.fillStyle = 'rgb(214, 211, 202)'
+  g.fillStyle = stops[stops.length - 1][1]
   g.fillRect(0, 0, w, h)
   g.translate(w * 0.52, h * 0.46)
   g.scale(w * 0.75, h * 0.7)
   const r = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-  r.addColorStop(0, 'rgb(247, 246, 242)')
-  r.addColorStop(0.55, 'rgb(233, 231, 224)')
-  r.addColorStop(1, 'rgb(214, 211, 202)')
+  for (const [at, c] of stops) r.addColorStop(at, c)
   g.fillStyle = r
   g.fillRect(-2, -2, 4, 4)
   g.restore()
 }
+const layersCard = solutionCard([
+  [0, 'rgb(247, 246, 242)'],
+  [0.55, 'rgb(233, 231, 224)'],
+  [1, 'rgb(214, 211, 202)'],
+])
 /** RunStations' times for the six layers' eight steps (stretch 1 each): 1800 ms a move, held 500 ms, the last 1200 ms */
 const LAYER_STEPS = 8
 const LAYERS_PLAN: StepPlan = {
@@ -346,11 +411,127 @@ function SystemCard({ id }: { id: string }) {
   )
 }
 
+/** the Rainscreen opening (rainscreen/Hero.tsx), its lean in on RTARIUM as the page's own shot makes it */
+function RainscreenHero() {
+  const shots = useMemo(() => rainShots(true), [])
+  const shotFor = useMemo(
+    () => (s: Shot, p: number, focus: { current: number }) => {
+      const f = focus.current * 0.3 * (1 - Math.min(1, p * 3))
+      if (f <= 0) return s
+      return mixShot(s, { ...s, target: RAIN_FOCUS, dist: s.dist * 0.6, azim: s.azim + 4 }, f)
+    },
+    [],
+  )
+  return (
+    <ScrollHero shots={shots} open={6} shotFor={shotFor}>
+      {(bus, focus) => (
+        <>
+          <MovingKeyLight focus={RAIN_TARGET} reach={7} offset={[-8, 11, 8]} />
+          <HeroWall bus={bus} play focus={focus} />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** a listing point's frames: its move from where it starts (0) to where it has made it (1) */
+const POINT_FRAMES = 48
+/** the listing's black (minimal.css `.ffail`: rgb 8 8 8) */
+const LISTING_BLACK = '#080808'
+function listingBlack(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.fillStyle = LISTING_BLACK
+  g.fillRect(0, 0, w, h)
+}
+/** the barrier's point `n` (Barrier: PHONE_POINTS, no zoom, no shadows), its rain, air and wind held at one moment */
+const BARRIER = [WaterScene, ThermalScene, StructureScene]
+function BarrierPoint({ n }: { n: number }) {
+  const Scene = BARRIER[n]
+  const bus = useMemo(createBus, [])
+  const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
+  const live = useMemo(() => ({ current: false }), [])
+  const step = useMemo(
+    () => (seconds: number) => {
+      t.value = Math.min(1, Math.round(seconds * FPS) / (POINT_FRAMES - 1))
+      t.listeners.forEach((f) => f())
+      advance(seconds)
+    },
+    [t],
+  )
+  // (one moment of the weather for every frame)
+  const clockAt = useMemo(() => () => 2.4, [])
+  useFilm(POINT_FRAMES / FPS, 0, listingBlack, step, clockAt)
+  return (
+    <Frame background={LISTING_BLACK}>
+      <Stage3D keyLight={false} film>
+        <Scene t={t} bus={bus} live={live} compact />
+      </Stage3D>
+    </Frame>
+  )
+}
+
+/** the install's steps (Install: InstallLive): each eased over its time less 0.7 s; the last on 0.8 s, the camera settling */
+const INSTALL_PLAN: StepPlan = {
+  to: INSTALL_PHASES.map((ph) => ph.to),
+  ease: INSTALL_MS.map((m) => Math.max(400, m - 700)),
+  slot: INSTALL_MS,
+  tail: INSTALL_MS[INSTALL_MS.length - 1] + 800,
+}
+function RainscreenInstall() {
+  const settle = useMemo(() => ({ current: 0 }), [])
+  const shotAt = useMemo(() => (p: number) => installShot(p, true, settle.current), [settle])
+  return (
+    <StepRun plan={INSTALL_PLAN} ground={hangGround} background={HANG_GROUND}>
+      {(t, live, k) => (
+        <>
+          <ScrubRig progress={t} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
+          <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
+          <InstallScene progress={t} live={live} settle={settle} />
+          <Zoom by={INSTALL_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** the bridge's card (`.fst--yellow.fst--solution .fst__card`) */
+const BRIDGE_CARD = 'radial-gradient(75% 70% at 52% 46%, rgb(255, 233, 138) 0%, rgb(255, 216, 74) 50%, rgb(242, 189, 18) 100%)'
+const bridgeCard = solutionCard([
+  [0, 'rgb(255, 233, 138)'],
+  [0.5, 'rgb(255, 216, 74)'],
+  [1, 'rgb(242, 189, 18)'],
+])
+/** the bridge's answers (Bridge: BridgeLive): each to its stop (the last to LAST_AT) over its time less its hold */
+const BRIDGE_N = BRIDGE_MS.length
+const BRIDGE_PLAN: StepPlan = {
+  to: BRIDGE_MS.map((_, k) => k + (k === BRIDGE_N - 1 ? BRIDGE_LAST : 0.76)),
+  ease: BRIDGE_MS.map((m, k) => Math.max(400, m - (k === BRIDGE_N - 1 ? 1200 : 400))),
+  slot: BRIDGE_MS,
+  tail: BRIDGE_MS[BRIDGE_N - 1],
+}
+function RainscreenBridge() {
+  const bus = useMemo(createBus, [])
+  const axis = useMemo<{ current: BridgeAxis }>(() => ({ current: { x: 0.5, y: 0.5 } }), [])
+  return (
+    <StepRun plan={BRIDGE_PLAN} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t, _live, k) => (
+        <>
+          <BridgeScene t={t} bus={bus} compact axis={axis} />
+          <Zoom by={BRIDGE_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
 function Film() {
   if (scene.startsWith('systems-')) return <SystemCard id={scene.slice('systems-'.length)} />
   if (scene === 'unitized-hero') return <UnitizedHero />
   if (scene === 'unitized-layers') return <UnitizedLayers />
   if (scene === 'unitized-hang') return <UnitizedHang />
+  if (scene === 'rainscreen-hero') return <RainscreenHero />
+  if (scene.startsWith('rainscreen-barrier-')) return <BarrierPoint n={Number(scene.slice(-1)) - 1} />
+  if (scene === 'rainscreen-install') return <RainscreenInstall />
+  if (scene === 'rainscreen-bridge') return <RainscreenBridge />
   return <OverviewHero />
 }
 
