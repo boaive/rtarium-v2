@@ -43,6 +43,12 @@ import './films.css'
  *                        scrolled film is; a poster each (-1, -2, -3). The rain, air and wind held at one moment
  *   rainscreen-install   the install's 5 steps (Install's STEP_MS), the whole screen, 600x1300, crf 26
  *   rainscreen-bridge    the bridge's 6 answers' card (Bridge's STEP_MS), 600x472, crf 22
+ *   stud-hero            the Stud Frame opening: settling, the window opened and the lean in on RTARIUM (6.5 s), then
+ *                        its scroll, 600x1300, crf 23
+ *   stud-components      the components' three points (PointFilm), as the barrier's, 600x788, crf 24, a poster each;
+ *                        the heat and the night's cooling held at one moment
+ *   stud-cast            the casting's 5 steps' card (Cast's STEP_MS), 600x472, crf 22
+ *   stud-site            on site's 6 steps (Site's STEP_MS), the whole screen, 600x1300, crf 29 (a tower of fine lines)
  */
 const DIR = '/video/fallback'
 const FPS = 24

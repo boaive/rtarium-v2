@@ -10,6 +10,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
 import { REPLAY_HINT, StepBar } from '../unitized/StepBar'
 import { StepFloor } from '../unitized/StepFloor'
+import { StepFilm } from '../films'
 
 /**
  * On site: the Rainscreen page's wall to skin, the same stage and the same run. One scene on the warm
@@ -137,7 +138,8 @@ function SiteLive({ k, turn, section }: { k: number; turn: number; section: RefO
   }, [k, turn, progress])
   return (
     <div className="fsf__live" aria-hidden="true">
-      <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+      {/* (no 3D: the steps' film, each step its stretch of it, the tower whole at its end: films.tsx) */}
+      <Stage3D shadows keyLight={false} fallback={<StepFilm name="stud-site" k={k} turn={turn} ms={STEP_MS} />}>
         <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
         <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
         <InstallScene progress={progress} live={live} settle={settle} />

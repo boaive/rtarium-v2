@@ -10,6 +10,7 @@ import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from '../unitized/StepBar'
 import { Stations } from '../unitized/Stations'
+import { StepFilm } from '../films'
 import { useLive } from '../unitized/live'
 
 /**
@@ -297,7 +298,8 @@ function CastLive({ k, turn, section }: { k: number; turn: number; section: RefO
   }, [k, turn, progress])
   return (
     <div className="fst__live" aria-hidden="true">
-      <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/mesh-on-face-coat.webp" alt="" />}>
+      {/* (no 3D: the steps' film, each step its stretch of it, played as the card comes to it: films.tsx) */}
+      <Stage3D shadows keyLight={false} fallback={<StepFilm name="stud-cast" k={k} turn={turn} ms={STEP_MS} />}>
         <ScrubRig progress={progress} shotAt={shotAt} sway={0.6} live={live} aspect={1.27} />
         <CastScene progress={progress} live={live} />
         <FollowScroll progress={progress} />

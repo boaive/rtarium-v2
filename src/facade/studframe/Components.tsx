@@ -200,7 +200,8 @@ const PHONE_POINTS: ListingPoint[] = [
 ]
 
 export function Components() {
-  return useIsCompact() ? <ListingScreen id="components" title="Built to breathe with the heat" points={PHONE_POINTS} shadows snap /> : <ComponentsWide />
+  // (no 3D: the points' film, each point's move its stretch of it, played by the scroll: films.tsx PointFilm)
+  return useIsCompact() ? <ListingScreen id="components" title="Built to breathe with the heat" points={PHONE_POINTS} shadows snap film={{ name: 'stud-components', frames: 48 }} /> : <ComponentsWide />
 }
 
 function ComponentsWide() {
