@@ -21,7 +21,7 @@ import { StepFloor } from '../unitized/StepFloor'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'L frames', line: 'Two L frames are fixed to the bay, where the element will sit.', from: 0, to: INSTALL.seats[1] },
   { name: 'Lifted on', line: 'The tower crane lifts the element onto its seats.', from: INSTALL.seats[1] + 0.04, to: INSTALL.hook[1] },
   { name: 'Locked from the top', line: 'Its top is locked to the structure.', from: INSTALL.hook[1] + 0.035, to: INSTALL.look[0] + 0.06 },
@@ -99,12 +99,12 @@ function SiteWide() {
  * another, the scene live: each step played out from where the last left off over its share of the wide screen's play,
  * then held a moment before the next comes in
  */
-const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
+export const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
 
 /** a phone: how far the camera stands back from the wide screen's shots, so the tower keeps clear of the words */
 const SITE_BACK = 1
 /** a phone: each step's scene drawn as large as the Unitized page's slab to slab (the bay close, the tower whole) */
-const ZOOM = [1.1, 1.15, 1.15, 1.15, 1.15, 1.2]
+export const ZOOM = [1.1, 1.15, 1.15, 1.15, 1.15, 1.2]
 
 function SiteLive({ k, turn, section }: { k: number; turn: number; section: RefObject<HTMLElement | null> }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])

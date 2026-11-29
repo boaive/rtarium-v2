@@ -265,14 +265,14 @@ function CastWide() {
 }
 
 /** a phone: how long each step runs, its hold included (ms): the next comes in as it ends (as Unitized's answers) */
-const STEP_MS = STRETCH.map((st, k) => Math.round(st * 1800 + (k === N - 1 ? 1000 : 400)))
+export const STEP_MS = STRETCH.map((st, k) => Math.round(st * 1800 + (k === N - 1 ? 1000 : 400)))
 
 /**
  * a phone's scene, live in the card: the step in play played out from where the last left off, on the step's own clock,
  * the casting in the middle of the card
  */
 /** a phone: each step's casting drawn as large as the Unitized page's answers in their card */
-const CAST_ZOOM = [1.45, 1.45, 1.45, 1.45, 1.45]
+export const CAST_ZOOM = [1.45, 1.45, 1.45, 1.45, 1.45]
 
 function CastLive({ k, turn, section }: { k: number; turn: number; section: RefObject<HTMLElement | null> }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])

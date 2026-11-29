@@ -32,6 +32,10 @@
 //                   (--size 300x650), as unitized-hang, each step at its own zoom
 //   rainscreen-bridge       the bridge's answers' card on a phone (Bridge: BridgeLive on Stations), the card's window
 //                   (--size 300x236), as unitized-layers, each answer at its own zoom
+//   stud-hero       the Stud Frame opening, as rainscreen-hero (--size 300x650): its lean in on RTARIUM (6.5 s)
+//   stud-components-<n>     the components' point n (1..3) on a phone (ListingScreen), as rainscreen-barrier-<n>, shadows on
+//   stud-cast       the casting's steps' card on a phone (Cast: CastLive on Stations), as unitized-layers (--size 300x236)
+//   stud-site       on site's steps on a phone (Site: SiteLive on StepFloor), the whole screen, as rainscreen-install
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -63,6 +67,14 @@ import { PHASES as INSTALL_PHASES, STEP_MS as INSTALL_MS, ZOOM as INSTALL_ZOOM }
 import { INSTALL_FOCUS, INSTALL_REACH, InstallScene, installShot } from '../src/facade/three/rain/InstallScene'
 import { BRIDGE_ZOOM, LAST_AT as BRIDGE_LAST, STEP_MS as BRIDGE_MS } from '../src/facade/rainscreen/Bridge'
 import { BridgeScene, type BridgeAxis } from '../src/facade/three/rain/BridgeScene'
+import { smooth } from '../src/facade/progress'
+import { shots as studShots } from '../src/facade/studframe/Hero'
+import { HERO_FOCUS as STUD_FOCUS, HeroCornice } from '../src/facade/three/stud/HeroCornice'
+import { AnchorScene, DayScene, NightScene } from '../src/facade/three/stud/ComponentScenes'
+import { CAST_ZOOM, STEP_MS as CAST_MS } from '../src/facade/studframe/Cast'
+import { CastScene, castShot, type RoomAxis } from '../src/facade/three/stud/CastScene'
+import { PHASES as SITE_PHASES, STEP_MS as SITE_MS, ZOOM as SITE_ZOOM } from '../src/facade/studframe/Site'
+import { INSTALL_FOCUS as SITE_FOCUS, INSTALL_REACH as SITE_REACH, InstallScene as SiteScene, installShot as siteShot } from '../src/facade/three/stud/InstallScene'
 
 declare global {
   interface Window {
@@ -438,14 +450,14 @@ function RainscreenHero() {
 const POINT_FRAMES = 48
 /** the listing's black (minimal.css `.ffail`: rgb 8 8 8) */
 const LISTING_BLACK = '#080808'
-function listingBlack(g: CanvasRenderingContext2D, w: number, h: number) {
-  g.fillStyle = LISTING_BLACK
-  g.fillRect(0, 0, w, h)
-}
-/** the barrier's point `n` (Barrier: PHONE_POINTS, no zoom, no shadows), its rain, air and wind held at one moment */
+/**
+ * a listing's point `n` (ListingScreen's Layer: the barrier's, no shadows; the components', with shadows; neither zoomed),
+ * its own motion in time (the rain, the air, the wind, the heat) held at one moment
+ */
 const BARRIER = [WaterScene, ThermalScene, StructureScene]
-function BarrierPoint({ n }: { n: number }) {
-  const Scene = BARRIER[n]
+const COMPONENTS = [AnchorScene, DayScene, NightScene]
+function ListingPointFilm({ scenes, n, shadows = false, ground = LISTING_BLACK }: { scenes: typeof BARRIER | typeof COMPONENTS; n: number; shadows?: boolean; ground?: string }) {
+  const Scene = scenes[n]
   const bus = useMemo(createBus, [])
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const live = useMemo(() => ({ current: false }), [])
@@ -459,10 +471,17 @@ function BarrierPoint({ n }: { n: number }) {
   )
   // (one moment of the weather for every frame)
   const clockAt = useMemo(() => () => 2.4, [])
-  useFilm(POINT_FRAMES / FPS, 0, listingBlack, step, clockAt)
+  const paint = useMemo(
+    () => (g: CanvasRenderingContext2D, w: number, h: number) => {
+      g.fillStyle = ground
+      g.fillRect(0, 0, w, h)
+    },
+    [ground],
+  )
+  useFilm(POINT_FRAMES / FPS, 0, paint, step, clockAt)
   return (
-    <Frame background={LISTING_BLACK}>
-      <Stage3D keyLight={false} film>
+    <Frame background={ground}>
+      <Stage3D shadows={shadows} keyLight={false} film>
         <Scene t={t} bus={bus} live={live} compact />
       </Stage3D>
     </Frame>
@@ -523,15 +542,105 @@ function RainscreenBridge() {
   )
 }
 
+/** the Stud Frame opening (studframe/Hero.tsx), its lean in on RTARIUM's window as the page's own shot makes it */
+function StudHero() {
+  const shots = useMemo(() => studShots(true), [])
+  const shotFor = useMemo(
+    () => (s: Shot, p: number, focus: { current: number }) => {
+      const f = focus.current * 0.42 * (1 - Math.min(1, p * 3))
+      if (f <= 0) return s
+      return mixShot(s, { ...s, target: STUD_FOCUS, dist: s.dist * 0.42, azim: s.azim + 12, elev: s.elev + 4 }, f)
+    },
+    [],
+  )
+  return (
+    <ScrollHero shots={shots} open={6.5} shotFor={shotFor}>
+      {(bus, focus) => <HeroCornice bus={bus} play focus={focus} />}
+    </ScrollHero>
+  )
+}
+
+/** the casting's card (`.fst__card` on the Stud Frame page) */
+const CAST_CARD = 'radial-gradient(75% 70% at 52% 46%, rgb(255, 233, 138) 0%, rgb(255, 216, 74) 50%, rgb(242, 189, 18) 100%)'
+const castCard = solutionCard([
+  [0, 'rgb(255, 233, 138)'],
+  [0.5, 'rgb(255, 216, 74)'],
+  [1, 'rgb(242, 189, 18)'],
+])
+/** the casting's steps (Cast: CastLive): a fifth of the run each, to 0.8 of it (the last 0.97), over its time less its hold */
+const CAST_N = CAST_MS.length
+const CAST_PLAN: StepPlan = {
+  to: CAST_MS.map((_, k) => (k + (k === CAST_N - 1 ? 0.97 : 0.8)) / CAST_N),
+  ease: CAST_MS.map((m, k) => Math.max(400, m - (k === CAST_N - 1 ? 1000 : 400))),
+  slot: CAST_MS,
+  tail: CAST_MS[CAST_N - 1],
+}
+function StudCast() {
+  const axis = useMemo<{ current: RoomAxis }>(() => ({ current: { x: 0.5, y: 0.5 } }), [])
+  const shotAt = useMemo(() => (p: number) => castShot(p, true, axis.current), [axis])
+  return (
+    <StepRun plan={CAST_PLAN} ground={castCard} background={CAST_CARD}>
+      {(t, live, k) => (
+        <>
+          <ScrubRig progress={t} shotAt={shotAt} sway={0.6} live={live} aspect={1.27} />
+          <CastScene progress={t} live={live} />
+          <Zoom by={CAST_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** on site's ground on a phone (step-floor.css `.fsf` on the Stud Frame page) */
+const SITE_GROUND = '#f2f0e9'
+function siteGround(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.fillStyle = SITE_GROUND
+  g.fillRect(0, 0, w, h)
+}
+/** on site's steps (Site: SiteLive): as the Rainscreen install's, its own shot (the tower clear of the words) */
+const SITE_PLAN: StepPlan = {
+  to: SITE_PHASES.map((ph) => ph.to),
+  ease: SITE_MS.map((m) => Math.max(400, m - 700)),
+  slot: SITE_MS,
+  tail: SITE_MS[SITE_MS.length - 1] + 800,
+}
+function StudSite() {
+  const settle = useMemo(() => ({ current: 0 }), [])
+  // (SiteLive's shot: installShot, SITE_BACK 1, framed a little under the middle for a close look, the tower whole above)
+  const shotAt = useMemo(
+    () => (p: number) => {
+      const s = siteShot(p, true, settle.current)
+      return { ...s, frame: [0.5, 0.62 - 0.06 * smooth(15, 40, s.dist)] as [number, number] }
+    },
+    [settle],
+  )
+  return (
+    <StepRun plan={SITE_PLAN} ground={siteGround} background={SITE_GROUND}>
+      {(t, live, k) => (
+        <>
+          <ScrubRig progress={t} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
+          <MovingKeyLight focus={SITE_FOCUS} reach={SITE_REACH} />
+          <SiteScene progress={t} live={live} settle={settle} />
+          <Zoom by={SITE_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
 function Film() {
   if (scene.startsWith('systems-')) return <SystemCard id={scene.slice('systems-'.length)} />
   if (scene === 'unitized-hero') return <UnitizedHero />
   if (scene === 'unitized-layers') return <UnitizedLayers />
   if (scene === 'unitized-hang') return <UnitizedHang />
   if (scene === 'rainscreen-hero') return <RainscreenHero />
-  if (scene.startsWith('rainscreen-barrier-')) return <BarrierPoint n={Number(scene.slice(-1)) - 1} />
+  if (scene.startsWith('rainscreen-barrier-')) return <ListingPointFilm scenes={BARRIER} n={Number(scene.slice(-1)) - 1} />
   if (scene === 'rainscreen-install') return <RainscreenInstall />
   if (scene === 'rainscreen-bridge') return <RainscreenBridge />
+  if (scene === 'stud-hero') return <StudHero />
+  if (scene.startsWith('stud-components-')) return <ListingPointFilm scenes={COMPONENTS} n={Number(scene.slice(-1)) - 1} shadows ground="#080808" />
+  if (scene === 'stud-cast') return <StudCast />
+  if (scene === 'stud-site') return <StudSite />
   return <OverviewHero />
 }
 

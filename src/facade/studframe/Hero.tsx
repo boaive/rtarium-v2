@@ -18,7 +18,7 @@ import { useLive } from '../unitized/live'
 
 const LABELS: LabelSpec[] = [{ id: 'hs-mesh', text: 'RTARIUM', dx: 74, dy: -104, delay: 2600 }]
 
-function shots(compact: boolean): [Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot] {
   return compact
     ? [
         { target: HERO_TARGET, dist: 12, azim: 50, elev: 9, frame: [0.5, 0.5] },
