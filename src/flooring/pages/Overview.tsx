@@ -13,6 +13,7 @@ import { Stage3D, MovingKeyLight } from '../../facade/three/Stage3D'
 import { createBus, type Shot } from '../../facade/three/kit'
 import { HERO_TURN, ScrubRig, mixShot } from '../../facade/three/ScrubRig'
 import { FollowScroll, useScrollProgress } from '../../facade/progress'
+import { ScrubFilm } from '../../facade/films'
 import { FLOORING } from '../content'
 import { FloorHero } from '../three/FloorHero'
 import { More } from '../data/More'
@@ -123,7 +124,7 @@ export default function Overview() {
       {/* ---- the opening, on yellow ---- */}
       <section ref={hero} className="fco-hero on-yellow" aria-labelledby="ffo-title">
         <div className="fco-hero__stage">
-          <Stage3D shadows keyLight={false} fallback={<img className="fco-still" src="/img/site-strip.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="flooring-hero" section={hero} open={2.5} frames={49} /> : <img className="fco-still" src="/img/site-strip.webp" alt="" />}>
             <ScrubRig progress={heroP} shotAt={heroShot} sway={3} live={heroLive} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
             <MovingKeyLight focus={[0, 0, 0]} reach={0.9} />
             <FloorHero bus={heroBus} play />

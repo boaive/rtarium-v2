@@ -49,6 +49,11 @@ import './films.css'
  *                        the heat and the night's cooling held at one moment
  *   stud-cast            the casting's 5 steps' card (Cast's STEP_MS), 600x472, crf 22
  *   stud-site            on site's 6 steps (Site's STEP_MS), the whole screen, 600x1300, crf 29 (a tower of fine lines)
+ *   flooring-hero        Advanced Flooring's opening: the sample settling, the screed poured (2.5 s), then its scroll,
+ *                        600x1300, crf 21
+ *   flooring-features    the core features' card (6 steps, RunStations' times from Features' STRETCH), 600x472, crf 22
+ *   flooring-<id>        each application's floor in its card at the foot of the flooring overview (data/More), one 16 s
+ *                        sway, 600x812
  */
 const DIR = '/video/fallback'
 const FPS = 24

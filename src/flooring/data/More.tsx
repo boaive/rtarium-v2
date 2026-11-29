@@ -10,6 +10,7 @@ import { FlooringTrio } from '../three/FlooringTrio'
 import { PhonePick } from '../../facade/PhonePick'
 import { useIsCompact } from '../../lib/motion'
 import { WaysCards } from '../../facade/WaysCards'
+import { LoopFilm } from '../../facade/films'
 
 /**
  * Two more ways onto a floor, in the Façade system pages' close (`fu-more`, the overview's `fct`
@@ -36,7 +37,9 @@ function MoreCards({ current, id, sectionRef }: MoreProps) {
       label="The flooring applications"
       items={pick.map((n) => ({ id: FLOORING_APPS[n].id, title: FLOORING_APPS[n].title, path: FLOORING_APPS[n].path, num: n + 1, of: FLOORING_APPS.length }))}
       model={(i, front, play, live) => (
-        <Stage3D shadows keyLight={false} fallback={<img className="ways__still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
+        // (no 3D on the overview: the floor's film, its sway on a loop, played while its card is in front: facade/films.tsx;
+        // the application pages' cards keep their still)
+        <Stage3D shadows keyLight={false} fallback={all ? <LoopFilm name={`flooring-${FLOORING_APPS[pick[i]].id}`} front={front} /> : <img className="ways__still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
           <FlooringTrio play={play} hover={front ? 0 : null} live={live} pick={[pick[i]]} />
         </Stage3D>
       )}

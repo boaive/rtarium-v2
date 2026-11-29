@@ -7,6 +7,7 @@ import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
 import { FeatureScene, N_FEATURES, type FeatureAxis } from './three/FeatureScene'
 import { RunStations } from './RunStations'
+import { StepFilm } from '../facade/films'
 
 /**
  * The core features, on yellow, in the Rainscreen bridge's stage (and the Unitized answers'): one
@@ -102,7 +103,7 @@ function FeaturesPhone() {
       stretch={STRETCH}
       scene={(t, bus) => <FeatureScene t={t} bus={bus} compact axis={PHONE_AXIS} />}
       labels={LABELS}
-      fallback={<img className="fu-still" src="/img/site-strip.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="flooring-features" k={k} turn={turn} ms={ms} />}
       zoom={PHONE_ZOOM}
       thumbs="/img/flooring/overview/feature-step"
     />
