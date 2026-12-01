@@ -46,6 +46,13 @@
 //   dc-build        the build's card on a phone (data/Build: RunStations), as flooring-features (--size 300x236)
 //   dc-frame        floor to facility on a phone (data/FloorFrame: FrameStations on StepFloor), the whole screen
 //                   (--size 300x650), as rainscreen-install, without shadows
+//   aw-hero         the Automated Warehouse opening, as dc-hero (--size 300x650): the truck drawn up from its feet
+//   aw-fail         where the screed fails on a phone (FailCards: FailScreen), the whole screen (--size 300x650): its
+//                   whole run of scroll, 48 frames a reason, played as one point (PointFilm), the aisle running on with
+//                   the frames
+//   aw-solution     how RTARIUM holds on a phone (warehouse/Solution: RunStations), as dc-build (--size 300x236),
+//                   each step at its own zoom
+//   aw-frame        frame to floor on a phone (warehouse/FloorFrame: FrameStations), as dc-frame (--size 300x650)
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -97,6 +104,14 @@ import { STRETCH as DC_STRETCH } from '../src/flooring/data/Build'
 import { BuildScene, type BuildRoom } from '../src/flooring/data/three/BuildScene'
 import { PHASES as DC_PHASES, PLAY as DC_PLAY } from '../src/flooring/data/FloorFrame'
 import { FrameScene as DcFrameScene } from '../src/flooring/data/three/FrameScene'
+import { shots as awShots } from '../src/flooring/warehouse/Hero'
+import { HERO_TARGET as AW_TARGET, HeroFloor as AwHeroFloor } from '../src/flooring/warehouse/three/HeroFloor'
+import { BEATS as AW_BEATS } from '../src/flooring/pages/AutomatedWarehouse'
+import { FailScene as AwFailScene } from '../src/flooring/warehouse/three/FailScene'
+import { PHONE_ZOOM as AW_ZOOM, STRETCH as AW_STRETCH } from '../src/flooring/warehouse/Solution'
+import { SolveScene as AwSolveScene } from '../src/flooring/warehouse/three/SolveScene'
+import { PHASES as AW_PHASES, PLAY as AW_PLAY } from '../src/flooring/warehouse/FloorFrame'
+import { FrameScene as AwFrameScene } from '../src/flooring/warehouse/three/FrameScene'
 
 declare global {
   interface Window {
@@ -772,7 +787,102 @@ function DcFrame() {
   )
 }
 
+/** the Automated Warehouse opening (flooring/warehouse/Hero.tsx): the piece settling and the truck drawn up from its feet */
+function AwHero() {
+  const shots = useMemo(() => awShots(true), [])
+  return (
+    <ScrollHero shots={shots}>
+      {(bus) => (
+        <>
+          <MovingKeyLight focus={AW_TARGET} reach={2.2} offset={[-4, 7, 5]} />
+          <AwHeroFloor bus={bus} play />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** FailCards' room for the scene on a phone (FailCards.tsx PHONE_ROOM) */
+const FAIL_ROOM: BuildRoom = { x: 0.04, y: 0.3, w: 0.92, h: 0.52 }
+/**
+ * where the screed fails on a phone (FailCards: FailScreen), the whole screen on its black: the screen's whole run of
+ * scroll, POINT_FRAMES frames a reason, each frame a step of the run (j / (frames - 1)), its scene's time as FailScreen
+ * plays it there (each reason's stretch, its beat's start to the next one's, an equal share of the run); played as one
+ * point (PointFilm) by where the page is in the run. The aisle's machines, the wheel and the beacon run on with the
+ * frames, so they move as the page is scrolled
+ */
+function AwFail() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: FAIL_ROOM }), [])
+  const live = useMemo(() => ({ current: true }), [])
+  const t = useMemo<Progress>(() => ({ value: AW_BEATS[0][0], listeners: new Set() }), [])
+  const n = AW_BEATS.length
+  const step = useMemo(
+    () => (seconds: number) => {
+      const j = Math.round(seconds * FPS)
+      const x = Math.min(n - 1e-4, (j / (n * POINT_FRAMES - 1)) * n)
+      const i = Math.floor(x)
+      const a = x - i
+      const from = AW_BEATS[i][0]
+      const to = i < n - 1 ? AW_BEATS[i + 1][0] : AW_BEATS[i][1]
+      t.value = from + (to - from) * a
+      t.listeners.forEach((f) => f())
+      advance(seconds)
+    },
+    [t, n],
+  )
+  const clockAt = useMemo(() => (s: number) => s, [])
+  const paint = useMemo(
+    () => (g: CanvasRenderingContext2D, w: number, h: number) => {
+      g.fillStyle = LISTING_BLACK
+      g.fillRect(0, 0, w, h)
+    },
+    [],
+  )
+  useFilm((n * POINT_FRAMES) / FPS, 0, paint, step, clockAt)
+  return (
+    <Frame background={LISTING_BLACK}>
+      <Stage3D shadows keyLight film>
+        <AwFailScene t={t} bus={bus} compact={false} room={room} live={live} />
+      </Stage3D>
+    </Frame>
+  )
+}
+
+/** how RTARIUM holds on a phone (warehouse/Solution: RunStations, on the yellow solution card), each step at its own zoom; the last runs the aisle */
+function AwSolution() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: CARD_ROOM }), [])
+  const plan = useMemo(() => runPlan(AW_STRETCH), [])
+  return (
+    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t, live, k) => (
+        <>
+          <AwSolveScene t={t} bus={bus} compact={false} room={room} live={live} />
+          <Zoom by={AW_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** the warehouse's frame to floor on a phone (warehouse/FloorFrame: FrameStations on StepFloor), as dc-frame */
+function AwFrame() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: FRAME_ROOM }), [])
+  const plan = useMemo(() => framePlan(AW_PHASES, AW_PLAY), [])
+  return (
+    <StepRun plan={plan} ground={hangGround} background={HANG_GROUND} keyLight shadows={false}>
+      {(t) => <AwFrameScene progress={t} bus={bus} room={room} />}
+    </StepRun>
+  )
+}
+
 function Film() {
+  if (scene === 'aw-hero') return <AwHero />
+  if (scene === 'aw-fail') return <AwFail />
+  if (scene === 'aw-solution') return <AwSolution />
+  if (scene === 'aw-frame') return <AwFrame />
   if (scene === 'dc-hero') return <DcHero />
   if (scene === 'dc-build') return <DcBuild />
   if (scene === 'dc-frame') return <DcFrame />

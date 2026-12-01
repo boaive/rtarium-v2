@@ -60,7 +60,7 @@ const LABELS: LabelSpec[] = [
   { id: 'slab', anchor: 'sv-slab', text: 'PT or SFRC slab', dx: 56, dy: 70 },
 ]
 
-const STRETCH = [2.4, 2.2, 1.9, 1.8, 1.7, 2.3, 1.8]
+export const STRETCH = [2.4, 2.2, 1.9, 1.8, 1.7, 2.3, 1.8]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = STEPS.length
@@ -307,6 +307,9 @@ function SolutionWide() {
   )
 }
 
+/** a phone: each step's zoom in the card */
+export const PHONE_ZOOM = [1.45, 1.45, 1.45, 1.1, 1.45, 1.45, 1.0]
+
 /** a phone: the steps as the Unitized page's answers (RunStations: Stations, the solution's card), each played live */
 export function Solution() {
   return useIsCompact() ? (
@@ -320,7 +323,7 @@ export function Solution() {
       scene={(t, bus, room, live) => <SolveScene t={t} bus={bus} compact={false} room={room} live={live} />}
       fallback={<img className="fu-still" src="/img/flooring/aw-site-pour.webp" alt="" />}
       thumbs="/img/flooring/warehouse/solve-step"
-      zoom={[1.45, 1.45, 1.45, 1.1, 1.45, 1.45, 1.0]}
+      zoom={PHONE_ZOOM}
     />
   ) : (
     <SolutionWide />

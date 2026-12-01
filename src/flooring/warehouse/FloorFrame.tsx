@@ -16,14 +16,14 @@ import { FRAME, FrameScene } from './three/FrameScene'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'The floor', from: 0, to: FRAME.racks[1] },
   { name: 'The aisles', from: FRAME.grow[0], to: FRAME.aisles[1] },
   { name: 'The high bay', from: FRAME.aisles[1] + 0.035, to: FRAME.frame[1] },
   { name: 'The fulfilment centre', from: FRAME.frame[1] + 0.03, to: FRAME.plant[1] },
 ]
 /** seconds for the whole build */
-const PLAY = 9
+export const PLAY = 9
 
 const LABELS: LabelSpec[] = [
   { id: 'piece', anchor: 'fw-piece', text: 'RTARIUM armoured floor', dx: -60, dy: 80 },

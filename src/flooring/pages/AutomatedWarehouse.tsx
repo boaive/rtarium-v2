@@ -26,7 +26,7 @@ const REASONS: Reason[] = [
   { id: 'stop', name: 'System stop', line: 'A wheel catches. The laser loses alignment.', labels: ['laser'] },
 ]
 /** the stretch of the scene each card plays: each ends on its own shot, before the camera leaves for the next */
-const BEATS: [number, number][] = [
+export const BEATS: [number, number][] = [
   [0, 0.55],
   [1.02, 1.5],
   [2.02, 2.72],
