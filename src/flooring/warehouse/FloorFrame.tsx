@@ -7,6 +7,7 @@ import { useIsCompact } from '../../lib/motion'
 import { FrameStations } from '../FrameStations'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { FRAME, FrameScene } from './three/FrameScene'
+import { StepFilm } from '../../facade/films'
 
 /**
  * Frame to floor: one screen on the warm white page, the title over the scene and the bar along its
@@ -122,7 +123,7 @@ export function FloorFrame() {
       Scene={FrameScene}
       labels={LABELS}
       shownAt={(p) => [...(p > FRAME.racks[1] - 0.02 && p < FRAME.grow[0] ? ['piece'] : []), ...(p > FRAME.plant[1] - 0.02 ? ['floor'] : [])]}
-      fallback={<img className="fu-still" src="/img/flooring/aw-highbay.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="aw-frame" k={k} turn={turn} ms={ms} />}
     />
   ) : (
     <FloorFrameWide />

@@ -53,12 +53,20 @@ import './films.css'
  *                        600x1300, crf 21
  *   flooring-features    the core features' card (6 steps, RunStations' times from Features' STRETCH), 600x472, crf 22
  *   flooring-<id>        each application's floor in its card at the foot of the flooring overview (data/More), one 16 s
- *                        sway, 600x812; the Data & AI Centres page's two cards play the same
+ *                        sway, 600x812; the Data & AI Centres and Automated Warehouse pages' cards play the same
  *   dc-hero              the Data & AI Centres opening: the piece settling, the rack drawn up (2.5 s), then its scroll,
  *                        600x1300, crf 22
  *   dc-build             the build's 6 steps' card (RunStations' times from Build's STRETCH), 600x472, crf 22
  *   dc-frame             floor to facility's 4 steps (FrameStations' times from FloorFrame's PHASES and PLAY), the
  *                        whole screen, 600x1300, crf 24 (a building of fine lines)
+ *   aw-hero              the Automated Warehouse opening: the piece settling, the truck drawn up (2.5 s), then its
+ *                        scroll, 600x1300, crf 22
+ *   aw-fail              where the screed fails (FailCards' phone screen): its whole run of scroll, 48 frames a reason,
+ *                        600x1300, crf 24, sought as a scrolled film is, played as one point (PointFilm); the aisle's
+ *                        machines, the wheel and the beacon move with the scroll
+ *   aw-solution          how RTARIUM holds, its 7 steps' card (RunStations' times from Solution's STRETCH), 600x472,
+ *                        crf 25 (29.6 s of racks and robots: 1.6 MB at 22)
+ *   aw-frame             frame to floor's 4 steps (as dc-frame), the whole screen, 600x1300, crf 24
  */
 const DIR = '/video/fallback'
 const FPS = 24

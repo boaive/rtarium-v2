@@ -9,6 +9,7 @@ import { useLive } from '../../facade/unitized/live'
 import { StepBar } from '../../facade/unitized/StepBar'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { SolveScene } from './three/SolveScene'
+import { StepFilm } from '../../facade/films'
 
 /**
  * The solution, on yellow with black: the same stage and bar as the failure, the change of ground the
@@ -321,7 +322,7 @@ export function Solution() {
       stretch={STRETCH}
       labels={LABELS}
       scene={(t, bus, room, live) => <SolveScene t={t} bus={bus} compact={false} room={room} live={live} />}
-      fallback={<img className="fu-still" src="/img/flooring/aw-site-pour.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="aw-solution" k={k} turn={turn} ms={ms} />}
       thumbs="/img/flooring/warehouse/solve-step"
       zoom={PHONE_ZOOM}
     />

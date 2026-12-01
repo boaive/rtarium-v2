@@ -111,7 +111,7 @@ export default function AutomatedWarehouse() {
         <Problems />
       </div>
       <div className="fu" data-ground="black">
-        <FailCards id="failure" title="Where the screed fails" label="Why a traditional floor fails" reasons={REASONS} beats={BEATS} labels={FAIL_LABELS} scene={failScene} fallback={<img className="fu-still" src="/img/flooring/aw-agv-aisle.webp" alt="" />} />
+        <FailCards id="failure" title="Where the screed fails" label="Why a traditional floor fails" reasons={REASONS} beats={BEATS} labels={FAIL_LABELS} scene={failScene} fallback={<img className="fu-still" src="/img/flooring/aw-agv-aisle.webp" alt="" />} film={{ name: 'aw-fail', frames: 240 }} />
       </div>
       <div className="fu" data-ground="yellow">
         <Solution />
@@ -123,7 +123,7 @@ export default function AutomatedWarehouse() {
         <Voices />
       </div>
       <div className="fu" data-ground="light">
-        <More current="warehouse" />
+        <More current="warehouse" films />
       </div>
     </FacadePage>
   )
