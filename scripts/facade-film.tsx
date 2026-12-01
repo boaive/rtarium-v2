@@ -41,6 +41,11 @@
 //   flooring-features       the core features' card on a phone (Features: FeaturesPhone, RunStations), the card's window
 //                   (--size 300x236), as unitized-layers, each feature at its own zoom
 //   flooring-<id>   an application's floor in its card (data/More: MoreCards), as systems-<id> (--size 300x406)
+//   dc-hero         the Data & AI Centres opening, as overview-hero (--size 300x650): the piece settling and the rack
+//                   drawn up from its feet (OPEN s), then its height of scroll
+//   dc-build        the build's card on a phone (data/Build: RunStations), as flooring-features (--size 300x236)
+//   dc-frame        floor to facility on a phone (data/FloorFrame: FrameStations on StepFloor), the whole screen
+//                   (--size 300x650), as rainscreen-install, without shadows
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -86,6 +91,12 @@ import { PHONE_ZOOM as FEATURE_ZOOM, STRETCH as FEATURE_STRETCH } from '../src/f
 import { FeatureScene, type FeatureAxis } from '../src/flooring/three/FeatureScene'
 import { FlooringTrio } from '../src/flooring/three/FlooringTrio'
 import { FLOORING_APPS } from '../src/flooring/content'
+import { shots as dcShots } from '../src/flooring/data/Hero'
+import { HERO_TARGET as DC_TARGET, HeroFloor as DcHeroFloor } from '../src/flooring/data/three/HeroFloor'
+import { STRETCH as DC_STRETCH } from '../src/flooring/data/Build'
+import { BuildScene, type BuildRoom } from '../src/flooring/data/three/BuildScene'
+import { PHASES as DC_PHASES, PLAY as DC_PLAY } from '../src/flooring/data/FloorFrame'
+import { FrameScene as DcFrameScene } from '../src/flooring/data/three/FrameScene'
 
 declare global {
   interface Window {
@@ -304,6 +315,7 @@ function StepRun({
   ground,
   background,
   keyLight = false,
+  shadows = true,
   children,
 }: {
   plan: StepPlan
@@ -311,6 +323,8 @@ function StepRun({
   background: string
   /** the stage's fixed key light, as the section's own Stage3D has it */
   keyLight?: boolean
+  /** shadows, as the section's own Stage3D has them */
+  shadows?: boolean
   children: (t: Progress, live: { current: boolean }, k: number) => ReactNode
 }) {
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
@@ -336,7 +350,7 @@ function StepRun({
   useFilm(Math.round(planLength(plan) * FPS) / FPS, 0, ground, step, clockAt)
   return (
     <Frame background={background}>
-      <Stage3D shadows keyLight={keyLight} film>
+      <Stage3D shadows={shadows} keyLight={keyLight} film>
         {children(t, live, k)}
       </Stage3D>
     </Frame>
@@ -697,7 +711,71 @@ function FlooringCard({ id }: { id: string }) {
   )
 }
 
+/** the Data & AI Centres opening (flooring/data/Hero.tsx): the piece settling and the rack drawn up from its feet */
+function DcHero() {
+  const shots = useMemo(() => dcShots(true), [])
+  return (
+    <ScrollHero shots={shots}>
+      {(bus) => (
+        <>
+          <MovingKeyLight focus={DC_TARGET} reach={2.2} offset={[-4, 7, 5]} />
+          <DcHeroFloor bus={bus} play />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** RunStations' room for the scene in its card (RunStations.tsx CARD_ROOM) */
+const CARD_ROOM: BuildRoom = { x: 0.08, y: 0.1, w: 0.84, h: 0.8 }
+/** a run of RunStations' steps (its times: 1800 ms a screen of a step's stretch, held 500 ms, the last 1200 ms) */
+function runPlan(stretch: number[]): StepPlan {
+  const n = stretch.length
+  const hold = stretch.map((_, k) => (k === n - 1 ? 1200 : 500))
+  const ms = stretch.map((st, k) => Math.round(st * 1800 + hold[k]))
+  return { to: ms.map((_, k) => k + (k === n - 1 ? 0.9 : 0.76)), ease: ms.map((m, k) => Math.max(400, m - hold[k])), slot: ms, tail: ms[n - 1] }
+}
+/** the data centre's build on a phone (data/Build: RunStations, on the yellow solution card, at its default zoom) */
+function DcBuild() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: CARD_ROOM }), [])
+  const plan = useMemo(() => runPlan(DC_STRETCH), [])
+  return (
+    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t) => (
+        <>
+          <BuildScene t={t} bus={bus} compact={false} room={room} />
+          <Zoom by={1.45} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** FrameStations' room for the scene on a phone (FrameStations.tsx PHONE_ROOM), and its hold after each step (HOLD) */
+const FRAME_ROOM: BuildRoom = { x: 0.02, y: 0.31, w: 0.96, h: 0.52 }
+const FRAME_HOLD = 700
+/** a frame to floor's steps (FrameStations: FrameLive): each eased over its share of the play, held 700 ms; the last on 0.8 s, the camera settling */
+function framePlan(phases: { to: number }[], play: number): StepPlan {
+  const ms = phases.map((ph, i) => Math.round((ph.to - (i ? phases[i - 1].to : 0)) * play * 1000 + FRAME_HOLD))
+  return { to: phases.map((ph) => ph.to), ease: ms.map((m) => Math.max(400, m - FRAME_HOLD)), slot: ms, tail: ms[ms.length - 1] + 800 }
+}
+/** the data centre's floor to facility on a phone (data/FloorFrame: FrameStations on StepFloor), the whole screen, no shadows */
+function DcFrame() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: FRAME_ROOM }), [])
+  const plan = useMemo(() => framePlan(DC_PHASES, DC_PLAY), [])
+  return (
+    <StepRun plan={plan} ground={hangGround} background={HANG_GROUND} keyLight shadows={false}>
+      {(t) => <DcFrameScene progress={t} bus={bus} room={room} />}
+    </StepRun>
+  )
+}
+
 function Film() {
+  if (scene === 'dc-hero') return <DcHero />
+  if (scene === 'dc-build') return <DcBuild />
+  if (scene === 'dc-frame') return <DcFrame />
   if (scene === 'flooring-hero') return <FlooringHero />
   if (scene === 'flooring-features') return <FlooringFeatures />
   if (scene.startsWith('flooring-')) return <FlooringCard id={scene.slice('flooring-'.length)} />

@@ -66,7 +66,7 @@ const LABELS: LabelSpec[] = [
 ]
 
 /** screens of scroll for each step: the pour and the trowel have their passes to make */
-const STRETCH = [1.3, 1.4, 1.4, 1.7, 1.5, 1.6]
+export const STRETCH = [1.3, 1.4, 1.4, 1.7, 1.5, 1.6]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = STEPS.length
