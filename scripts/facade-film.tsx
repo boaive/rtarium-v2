@@ -53,6 +53,10 @@
 //   aw-solution     how RTARIUM holds on a phone (warehouse/Solution: RunStations), as dc-build (--size 300x236),
 //                   each step at its own zoom
 //   aw-frame        frame to floor on a phone (warehouse/FloorFrame: FrameStations), as dc-frame (--size 300x650)
+//   sc-hero         the Semiconductor Plant opening, as dc-hero (--size 300x650): the process tool drawn up
+//   sc-threat       where yield is lost on a phone (FailCards: FailScreen), as aw-fail (--size 300x650)
+//   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
+//   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -112,6 +116,13 @@ import { PHONE_ZOOM as AW_ZOOM, STRETCH as AW_STRETCH } from '../src/flooring/wa
 import { SolveScene as AwSolveScene } from '../src/flooring/warehouse/three/SolveScene'
 import { PHASES as AW_PHASES, PLAY as AW_PLAY } from '../src/flooring/warehouse/FloorFrame'
 import { FrameScene as AwFrameScene } from '../src/flooring/warehouse/three/FrameScene'
+import { shots as scShots } from '../src/flooring/semi/Hero'
+import { HERO_TARGET as SC_TARGET, HeroFloor as ScHeroFloor } from '../src/flooring/semi/three/HeroFloor'
+import { BUILD_STRETCH as SC_STRETCH, BUILD_ZOOM as SC_ZOOM, THREAT_BEATS as SC_BEATS } from '../src/flooring/pages/SemiconductorPlant'
+import { ThreatScene as ScThreatScene } from '../src/flooring/semi/three/ThreatScene'
+import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScene'
+import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
+import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
 
 declare global {
   interface Window {
@@ -812,24 +823,29 @@ const FAIL_ROOM: BuildRoom = { x: 0.04, y: 0.3, w: 0.92, h: 0.52 }
  * frames, so they move as the page is scrolled
  */
 function AwFail() {
+  return <FailRun beats={AW_BEATS}>{(t, bus, room, live) => <AwFailScene t={t} bus={bus} compact={false} room={room} live={live} />}</FailRun>
+}
+
+/** a FailCards phone screen's whole run (FailScreen), as AwFail describes: `beats` its reasons' beats, `children` its scene */
+function FailRun({ beats, children }: { beats: [number, number][]; children: (t: Progress, bus: ReturnType<typeof createBus>, room: { current: BuildRoom }, live: { current: boolean }) => ReactNode }) {
   const bus = useMemo(createBus, [])
   const room = useMemo(() => ({ current: FAIL_ROOM }), [])
   const live = useMemo(() => ({ current: true }), [])
-  const t = useMemo<Progress>(() => ({ value: AW_BEATS[0][0], listeners: new Set() }), [])
-  const n = AW_BEATS.length
+  const t = useMemo<Progress>(() => ({ value: beats[0][0], listeners: new Set() }), [beats])
+  const n = beats.length
   const step = useMemo(
     () => (seconds: number) => {
       const j = Math.round(seconds * FPS)
       const x = Math.min(n - 1e-4, (j / (n * POINT_FRAMES - 1)) * n)
       const i = Math.floor(x)
       const a = x - i
-      const from = AW_BEATS[i][0]
-      const to = i < n - 1 ? AW_BEATS[i + 1][0] : AW_BEATS[i][1]
+      const from = beats[i][0]
+      const to = i < n - 1 ? beats[i + 1][0] : beats[i][1]
       t.value = from + (to - from) * a
       t.listeners.forEach((f) => f())
       advance(seconds)
     },
-    [t, n],
+    [t, n, beats],
   )
   const clockAt = useMemo(() => (s: number) => s, [])
   const paint = useMemo(
@@ -843,7 +859,7 @@ function AwFail() {
   return (
     <Frame background={LISTING_BLACK}>
       <Stage3D shadows keyLight film>
-        <AwFailScene t={t} bus={bus} compact={false} room={room} live={live} />
+        {children(t, bus, room, live)}
       </Stage3D>
     </Frame>
   )
@@ -878,7 +894,60 @@ function AwFrame() {
   )
 }
 
+/** the Semiconductor Plant opening (flooring/semi/Hero.tsx): the piece settling and the process tool drawn up from its feet */
+function ScHero() {
+  const shots = useMemo(() => scShots(true), [])
+  return (
+    <ScrollHero shots={shots}>
+      {(bus) => (
+        <>
+          <MovingKeyLight focus={SC_TARGET} reach={2.6} offset={[-4, 7, 5]} />
+          <ScHeroFloor bus={bus} play />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** where yield is lost on a phone (FailCards: FailScreen), as aw-fail: the vehicle, the shake, the vapour and the dust run on with the frames */
+function ScThreat() {
+  return <FailRun beats={SC_BEATS}>{(t, bus, room, live) => <ScThreatScene t={t} bus={bus} compact={false} room={room} live={live} />}</FailRun>
+}
+
+/** how yield is maintained on a phone (semi/Stage: RunStations, on the yellow solution card), each step at its zoom */
+function ScBuild() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: CARD_ROOM }), [])
+  const plan = useMemo(() => runPlan(SC_STRETCH), [])
+  return (
+    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t, _live, k) => (
+        <>
+          <ScBuildScene t={t} bus={bus} compact={false} room={room} />
+          <Zoom by={SC_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** the plant's floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame */
+function ScFrame() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: FRAME_ROOM }), [])
+  const plan = useMemo(() => framePlan(SC_PHASES, SC_PLAY), [])
+  return (
+    <StepRun plan={plan} ground={hangGround} background={HANG_GROUND} keyLight shadows={false}>
+      {(t) => <ScFrameScene progress={t} bus={bus} room={room} />}
+    </StepRun>
+  )
+}
+
 function Film() {
+  if (scene === 'sc-hero') return <ScHero />
+  if (scene === 'sc-threat') return <ScThreat />
+  if (scene === 'sc-build') return <ScBuild />
+  if (scene === 'sc-frame') return <ScFrame />
   if (scene === 'aw-hero') return <AwHero />
   if (scene === 'aw-fail') return <AwFail />
   if (scene === 'aw-solution') return <AwSolution />

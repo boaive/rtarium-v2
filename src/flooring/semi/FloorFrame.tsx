@@ -17,14 +17,14 @@ import { FRAME, FrameScene } from './three/FrameScene'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'The floor', from: 0, to: FRAME.tool[1] },
   { name: 'The cleanroom', from: FRAME.grow[0], to: FRAME.bay[1] },
   { name: 'Waffle slab and subfab', from: FRAME.bay[1] + 0.035, to: FRAME.under[1] },
   { name: 'The fab', from: FRAME.under[1] + 0.035, to: FRAME.fab[1] },
 ]
 /** seconds for the whole sequence, played on one scroll once the section is on screen (as the warehouse's frame to floor) */
-const PLAY = 9
+export const PLAY = 9
 
 const LABELS: LabelSpec[] = [
   { id: 'piece', anchor: 'sf-piece', text: 'RTARIUM cleanroom floor', dx: -60, dy: 80 },

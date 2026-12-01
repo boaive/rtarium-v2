@@ -78,7 +78,7 @@ const THREAT: Reason[] = [
   { id: 'dust', name: 'Vapour in, dust out', line: 'Moisture rises through the concrete; the screed sheds cement dust at its joints.', labels: ['vapour', 'dust'] },
 ]
 /** the stretch of the scene each card plays: each ends on its own shot, before the scene cuts or moves to the next */
-const THREAT_BEATS: [number, number][] = [
+export const THREAT_BEATS: [number, number][] = [
   [0, 0.72],
   [1.05, 1.76],
   [2.05, 2.77],
@@ -133,6 +133,10 @@ const BUILD_LABELS: LabelSpec[] = [
   { id: 'tape', anchor: 'sb-tape', text: 'Copper grounding grid', dx: 70, dy: 90 },
   { id: 'coat', anchor: 'sb-coat', text: 'High-gloss ESD top coat', dx: 60, dy: -90 },
 ]
+
+/** screens of scroll for each build step, and each step's zoom in a phone's card */
+export const BUILD_STRETCH = [1.4, 1.5, 1.5, 1.7, 1.5, 1.4, 1.6]
+export const BUILD_ZOOM = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]
 
 const threatScene: FailSceneOf = (t, bus, compact, room, live) => <ThreatScene t={t} bus={bus} compact={compact} room={room} live={live} />
 const buildScene: SceneOf = (t, bus, compact, room) => <BuildScene t={t} bus={bus} compact={compact} room={room} />
@@ -264,12 +268,12 @@ export default function SemiconductorPlant() {
           id="build"
           title="How yield is maintained"
           steps={BUILD}
-          stretch={[1.4, 1.5, 1.5, 1.7, 1.5, 1.4, 1.6]}
+          stretch={BUILD_STRETCH}
           labels={BUILD_LABELS}
           barLabel="How the floor is built"
           fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}
           scene={buildScene}
-          phoneZoom={[0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9]}
+          phoneZoom={BUILD_ZOOM}
         />
       </div>
       <div className="fu" data-ground="light">

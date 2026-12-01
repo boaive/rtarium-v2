@@ -17,7 +17,7 @@ import { HERO_TARGET, HeroFloor } from './three/HeroFloor'
 
 const LABELS: LabelSpec[] = [{ id: 'h-mesh', anchor: 'sh-mesh', text: 'RTARIUM', dx: -70, dy: -96, delay: 2600 }]
 
-function shots(compact: boolean): [Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot] {
   return compact
     ? [
         { target: HERO_TARGET, dist: 19, azim: 32, elev: 26, frame: [0.5, 0.53] },
