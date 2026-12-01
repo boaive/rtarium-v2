@@ -9,6 +9,7 @@ import { StepBar } from '../../facade/unitized/StepBar'
 import { useLive } from '../../facade/unitized/live'
 import { Wake } from '../../facade/three/rain/lines'
 import type { BuildRoom } from '../data/three/BuildScene'
+import { StepFilm } from '../../facade/films'
 
 /**
  * A pinned 3D stage in the Data & AI Centres build's form (the Unitized answers' stage): the words
@@ -308,7 +309,7 @@ function StageWide({
 }
 
 /** a phone: the steps as the Unitized page's answers (RunStations: Stations, the solution's card), each played live */
-export function Stage(props: { id: string; title: string; steps: Step[]; stretch: number[]; labels: LabelSpec[]; barLabel: string; fallback: ReactNode; scene: SceneOf; /** a phone: each step's zoom in the card */ phoneZoom?: number[] }) {
+export function Stage(props: { id: string; title: string; steps: Step[]; stretch: number[]; labels: LabelSpec[]; barLabel: string; fallback: ReactNode; scene: SceneOf; /** a phone: each step's zoom in the card */ phoneZoom?: number[]; /** a phone with no 3D: the steps' film (facade/films.tsx StepFilm) in place of `fallback` */ film?: string }) {
   return useIsCompact() ? (
     <RunStations
       id={props.id}
@@ -317,7 +318,7 @@ export function Stage(props: { id: string; title: string; steps: Step[]; stretch
       stretch={props.stretch}
       labels={props.labels}
       scene={(t, bus, room, live) => props.scene(t, bus, false, room as { current: BuildRoom }, live)}
-      fallback={props.fallback}
+      fallback={props.film ? (k, turn, ms) => <StepFilm name={props.film ?? ''} k={k} turn={turn} ms={ms} /> : props.fallback}
       thumbs={`/img/flooring/semi/${props.id}-step`}
       zoom={props.phoneZoom}
     />

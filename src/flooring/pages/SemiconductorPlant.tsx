@@ -261,6 +261,7 @@ export default function SemiconductorPlant() {
           labels={THREAT_LABELS}
           scene={threatScene}
           fallback={<img className="fu-still" src="/img/flooring/sc-cleanroom.webp" alt="" />}
+          film={{ name: 'sc-threat', frames: 240 }}
         />
       </div>
       <div className="fu" data-ground="yellow">
@@ -274,6 +275,7 @@ export default function SemiconductorPlant() {
           fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}
           scene={buildScene}
           phoneZoom={BUILD_ZOOM}
+          film="sc-build"
         />
       </div>
       <div className="fu" data-ground="light">
@@ -283,7 +285,7 @@ export default function SemiconductorPlant() {
         <Voices bands={BANDS} model={<Model />} />
       </div>
       <div className="fu" data-ground="light">
-        <More current="semiconductor" />
+        <More current="semiconductor" films />
       </div>
     </FacadePage>
   )

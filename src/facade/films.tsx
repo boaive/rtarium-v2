@@ -30,6 +30,16 @@ import './films.css'
  *   its poster, the first frame (a film of steps: its first step's end, as the 3D stands before it plays it again):
  *     ffmpeg -i master.mp4 -frames:v 1 -vf "scale=in_color_matrix=bt601:in_range=tv,format=rgb24" -q:v 6 <name>.jpg
  *
+ * From the Semiconductor Plant's films on (Dec 2026), two things more, measured in the browser against the page:
+ *   - every film is marked in full, primaries and transfer as well as matrix: a browser reads a film under 720 lines
+ *     marked with its matrix alone as BT.601 (a 600x472 card's yellow, 248 203 47, showed as 241 208 51);
+ *       VF="...,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"
+ *       TAG="... -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709"
+ *   - the master is kept in RGB, lossless (film-record.mjs's encode with `-c:v libx264rgb -qp 0 -pix_fmt rgb24` in place
+ *     of its libx264 settings), and put into BT.709 once (VF="format=rgb24,scale=out_color_matrix=bt709:..."): by way
+ *     of the BT.601 master the warm white (242 240 233) came out 240 239 230; at once, 242 240 234. The poster is
+ *     taken from the same master with -vf format=rgb24.
+ *
  * The films so far (Nov 2026):
  *   facade-hero          Façade & Cladding's opening: the pour (2.5 s), then its height of scroll (49 frames), 600x1300
  *   systems-<id>         each façade system's card at the foot of the façade pages (More), one 16 s sway, 600x812
@@ -53,7 +63,7 @@ import './films.css'
  *                        600x1300, crf 21
  *   flooring-features    the core features' card (6 steps, RunStations' times from Features' STRETCH), 600x472, crf 22
  *   flooring-<id>        each application's floor in its card at the foot of the flooring overview (data/More), one 16 s
- *                        sway, 600x812; the Data & AI Centres and Automated Warehouse pages' cards play the same
+ *                        sway, 600x812
  *   dc-hero              the Data & AI Centres opening: the piece settling, the rack drawn up (2.5 s), then its scroll,
  *                        600x1300, crf 22
  *   dc-build             the build's 6 steps' card (RunStations' times from Build's STRETCH), 600x472, crf 22
@@ -67,6 +77,14 @@ import './films.css'
  *   aw-solution          how RTARIUM holds, its 7 steps' card (RunStations' times from Solution's STRETCH), 600x472,
  *                        crf 25 (29.6 s of racks and robots: 1.6 MB at 22)
  *   aw-frame             frame to floor's 4 steps (as dc-frame), the whole screen, 600x1300, crf 24
+ *   sc-hero              the Semiconductor Plant opening: the piece settling, the process tool drawn up (2.5 s), then its
+ *                        scroll, 600x1300, crf 22
+ *   sc-threat            where yield is lost (FailCards' phone screen), as aw-fail: the rail's vehicle, the shake, the
+ *                        vapour and the dust move with the scroll; 600x1300, crf 22
+ *   sc-build             how yield is maintained, its 7 steps' card (RunStations' times from the page's BUILD_STRETCH),
+ *                        600x472, crf 22
+ *   sc-frame             floor to facility's 4 steps (as dc-frame), the whole screen, 600x1300, crf 24
+ *   (the Data & AI Centres, Automated Warehouse and Semiconductor Plant pages' cards play the overview's flooring-<id>)
  */
 const DIR = '/video/fallback'
 const FPS = 24
