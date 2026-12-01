@@ -53,7 +53,12 @@ import './films.css'
  *                        600x1300, crf 21
  *   flooring-features    the core features' card (6 steps, RunStations' times from Features' STRETCH), 600x472, crf 22
  *   flooring-<id>        each application's floor in its card at the foot of the flooring overview (data/More), one 16 s
- *                        sway, 600x812
+ *                        sway, 600x812; the Data & AI Centres page's two cards play the same
+ *   dc-hero              the Data & AI Centres opening: the piece settling, the rack drawn up (2.5 s), then its scroll,
+ *                        600x1300, crf 22
+ *   dc-build             the build's 6 steps' card (RunStations' times from Build's STRETCH), 600x472, crf 22
+ *   dc-frame             floor to facility's 4 steps (FrameStations' times from FloorFrame's PHASES and PLAY), the
+ *                        whole screen, 600x1300, crf 24 (a building of fine lines)
  */
 const DIR = '/video/fallback'
 const FPS = 24

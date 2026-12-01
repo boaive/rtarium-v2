@@ -18,14 +18,20 @@ import { LoopFilm } from '../../facade/films'
  * applications in the next two, each with its floor over it as the overview shows it, its number, its
  * line and Explore. Pointing at a column fills it yellow and turns its floor towards the visitor.
  */
-type MoreProps = { current: FlooringAppId | null; id?: string; sectionRef?: RefObject<HTMLElement | null> }
+type MoreProps = {
+  current: FlooringAppId | null
+  id?: string
+  sectionRef?: RefObject<HTMLElement | null>
+  /** a phone with no 3D: the floors' films in the cards (always on the overview); without, their still */
+  films?: boolean
+}
 
 export function More(props: MoreProps) {
   return useIsCompact() ? <MoreCards {...props} /> : <MoreWide {...props} />
 }
 
 /** On a phone: Home's row of cards, as the façade pages' close (WaysCards), a floor on each */
-function MoreCards({ current, id, sectionRef }: MoreProps) {
+function MoreCards({ current, id, sectionRef, films }: MoreProps) {
   const pick = FLOORING_APPS.map((_, n) => n).filter((n) => FLOORING_APPS[n].id !== current)
   const all = pick.length === FLOORING_APPS.length
   return (
@@ -37,9 +43,9 @@ function MoreCards({ current, id, sectionRef }: MoreProps) {
       label="The flooring applications"
       items={pick.map((n) => ({ id: FLOORING_APPS[n].id, title: FLOORING_APPS[n].title, path: FLOORING_APPS[n].path, num: n + 1, of: FLOORING_APPS.length }))}
       model={(i, front, play, live) => (
-        // (no 3D on the overview: the floor's film, its sway on a loop, played while its card is in front: facade/films.tsx;
-        // the application pages' cards keep their still)
-        <Stage3D shadows keyLight={false} fallback={all ? <LoopFilm name={`flooring-${FLOORING_APPS[pick[i]].id}`} front={front} /> : <img className="ways__still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
+        // (no 3D on the overview, or a page that asks for them (`films`): the floor's film, its sway on a loop, played while
+        // its card is in front: facade/films.tsx; the other application pages' cards keep their still)
+        <Stage3D shadows keyLight={false} fallback={(films ?? all) ? <LoopFilm name={`flooring-${FLOORING_APPS[pick[i]].id}`} front={front} /> : <img className="ways__still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
           <FlooringTrio play={play} hover={front ? 0 : null} live={live} pick={[pick[i]]} />
         </Stage3D>
       )}

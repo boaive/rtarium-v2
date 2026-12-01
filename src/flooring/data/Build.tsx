@@ -7,6 +7,7 @@ import { createBus } from '../../facade/three/kit'
 import { smooth, type Progress } from '../../facade/progress'
 import { StepBar } from '../../facade/unitized/StepBar'
 import { BuildScene, type BuildRoom } from './three/BuildScene'
+import { StepFilm } from '../../facade/films'
 
 /**
  * Built up from the slab, on yellow, in the Unitized answers' stage (and the Rainscreen bridge's): one
@@ -353,7 +354,7 @@ export function Build() {
       stretch={STRETCH}
       labels={LABELS}
       scene={(t, bus, room) => <BuildScene t={t} bus={bus} compact={false} room={room} />}
-      fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="dc-build" k={k} turn={turn} ms={ms} />}
       thumbs="/img/flooring/data/build-step"
     />
   ) : (

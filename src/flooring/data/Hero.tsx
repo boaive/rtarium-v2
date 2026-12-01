@@ -8,6 +8,7 @@ import { FollowScroll, useScrollProgress } from '../../facade/progress'
 import { ScrollCue } from '../../components/ScrollCue'
 import { useLive } from '../../facade/unitized/live'
 import { HERO_TARGET, HeroFloor } from './three/HeroFloor'
+import { ScrubFilm } from '../../facade/films'
 
 /**
  * The opening, on yellow, kept to the Façade pages' few things: the page's name and what it is, large,
@@ -41,7 +42,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
   return (
     <section ref={sectionRef} className="fu-hero on-yellow" aria-labelledby="fdc-title">
       <div className="fu-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="dc-hero" section={sectionRef} open={2.5} frames={49} /> : <img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <MovingKeyLight focus={HERO_TARGET} reach={2.2} offset={[-4, 7, 5]} />
           <HeroFloor bus={bus} play />

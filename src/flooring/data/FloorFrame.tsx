@@ -7,6 +7,7 @@ import { useIsCompact } from '../../lib/motion'
 import { FrameStations } from '../FrameStations'
 import type { BuildRoom } from './three/BuildScene'
 import { FRAME, FrameScene } from './three/FrameScene'
+import { StepFilm } from '../../facade/films'
 
 /**
  * From floor to facility, after the build, in the Unitized page's Slab to slab: one scene on the warm white
@@ -125,7 +126,7 @@ export function FloorFrame() {
       Scene={FrameScene}
       labels={LABELS}
       shownAt={(p) => [...(p > FRAME.racks[1] - 0.02 && p < FRAME.grow[0] ? ['piece'] : []), ...(p > FRAME.plant[1] - 0.02 ? ['floor'] : [])]}
-      fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="dc-frame" k={k} turn={turn} ms={ms} />}
     />
   ) : (
     <FloorFrameWide />
