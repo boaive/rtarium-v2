@@ -38,7 +38,7 @@ const AT = {
   out: [10.5, 12.1],
   back: [14.6, 15.9],
 } as const
-const LOOP = 16.6
+export const LOOP = 16.6
 /** under reduced motion: held on the 30 mm panel, whole */
 const STILL = 1.5
 /** a leaf's thickness, how far each stands off the middle while the core goes in, the core's thickness and its 20 mm step */

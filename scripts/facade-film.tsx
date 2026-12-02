@@ -92,6 +92,7 @@ import { PHASES as INSTALL_PHASES, STEP_MS as INSTALL_MS, ZOOM as INSTALL_ZOOM }
 import { INSTALL_FOCUS, INSTALL_REACH, InstallScene, installShot } from '../src/facade/three/rain/InstallScene'
 import { BRIDGE_ZOOM, LAST_AT as BRIDGE_LAST, STEP_MS as BRIDGE_MS } from '../src/facade/rainscreen/Bridge'
 import { BridgeScene, type BridgeAxis } from '../src/facade/three/rain/BridgeScene'
+import { AnswerScene } from '../src/facade/three/unit/AnswerScene'
 import { smooth } from '../src/facade/progress'
 import { shots as studShots } from '../src/facade/studframe/Hero'
 import { HERO_FOCUS as STUD_FOCUS, HeroCornice } from '../src/facade/three/stud/HeroCornice'
@@ -128,7 +129,7 @@ import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScen
 import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
 import { shots as wpShots } from '../src/walls/Hero'
-import { HERO_SIP as WP_SIP, HERO_TARGET as WP_TARGET, HeroPanel as WpHeroPanel } from '../src/walls/three/HeroPanel'
+import { HERO_SIP as WP_SIP, HERO_TARGET as WP_TARGET, HeroPanel as WpHeroPanel, LOOP as WP_LOOP } from '../src/walls/three/HeroPanel'
 import { PHONE_ZOOM as WP_ANSWER_ZOOM, STRETCH as WP_ANSWER_STRETCH } from '../src/walls/Answers'
 import { EnvelopeScene } from '../src/walls/three/EnvelopeScene'
 import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun } from '../src/walls/Panels'
@@ -150,7 +151,10 @@ export const SCRUB_FRAMES = 49
 /** the systems' models sway once in this long (SystemsTrio: 16 s) */
 const SWAY = 16
 
-const scene = new URLSearchParams(window.location.search).get('scene') ?? 'overview-hero'
+const asked = new URLSearchParams(window.location.search).get('scene') ?? 'overview-hero'
+/** `<scene>-wide`: the scene as a wide screen shows it (its wide shots, framing and box), for a wide screen's film */
+const WIDE = asked.endsWith('-wide')
+const scene = WIDE ? asked.slice(0, -'-wide'.length) : asked
 
 /** the yellow the page's openings stand on (tokens.css --yellow) */
 function yellow(g: CanvasRenderingContext2D, w: number, h: number) {
@@ -273,7 +277,7 @@ function ScrollHero({
   return (
     <Frame background="#fdd001">
       <Stage3D shadows keyLight={false} film>
-        <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={0.56} />
+        <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={WIDE ? 1.6 : 0.56} />
         {children(bus, focus)}
       </Stage3D>
     </Frame>
@@ -282,7 +286,7 @@ function ScrollHero({
 
 /** Façade & Cladding's opening (pages/Overview.tsx) */
 function OverviewHero() {
-  const shots = useMemo(() => heroShots(true), [])
+  const shots = useMemo(() => heroShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -297,7 +301,7 @@ function OverviewHero() {
 
 /** the Unitized opening (unitized/Hero.tsx) */
 function UnitizedHero() {
-  const shots = useMemo(() => unitShots(true), [])
+  const shots = useMemo(() => unitShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -488,7 +492,7 @@ function SystemCard({ id }: { id: string }) {
 
 /** the Rainscreen opening (rainscreen/Hero.tsx), its lean in on RTARIUM as the page's own shot makes it */
 function RainscreenHero() {
-  const shots = useMemo(() => rainShots(true), [])
+  const shots = useMemo(() => rainShots(!WIDE), [])
   const shotFor = useMemo(
     () => (s: Shot, p: number, focus: { current: number }) => {
       const f = focus.current * 0.3 * (1 - Math.min(1, p * 3))
@@ -607,7 +611,7 @@ function RainscreenBridge() {
 
 /** the Stud Frame opening (studframe/Hero.tsx), its lean in on RTARIUM's window as the page's own shot makes it */
 function StudHero() {
-  const shots = useMemo(() => studShots(true), [])
+  const shots = useMemo(() => studShots(!WIDE), [])
   const shotFor = useMemo(
     () => (s: Shot, p: number, focus: { current: number }) => {
       const f = focus.current * 0.42 * (1 - Math.min(1, p * 3))
@@ -693,7 +697,7 @@ function StudSite() {
 
 /** the Advanced Flooring opening (flooring/pages/Overview.tsx) */
 function FlooringHero() {
-  const shots = useMemo(() => floorShots(true), [])
+  const shots = useMemo(() => floorShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -751,7 +755,7 @@ function FlooringCard({ id }: { id: string }) {
 
 /** the Data & AI Centres opening (flooring/data/Hero.tsx): the piece settling and the rack drawn up from its feet */
 function DcHero() {
-  const shots = useMemo(() => dcShots(true), [])
+  const shots = useMemo(() => dcShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -812,7 +816,7 @@ function DcFrame() {
 
 /** the Automated Warehouse opening (flooring/warehouse/Hero.tsx): the piece settling and the truck drawn up from its feet */
 function AwHero() {
-  const shots = useMemo(() => awShots(true), [])
+  const shots = useMemo(() => awShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -908,7 +912,7 @@ function AwFrame() {
 
 /** the Semiconductor Plant opening (flooring/semi/Hero.tsx): the piece settling and the process tool drawn up from its feet */
 function ScHero() {
-  const shots = useMemo(() => scShots(true), [])
+  const shots = useMemo(() => scShots(!WIDE), [])
   return (
     <ScrollHero shots={shots}>
       {(bus) => (
@@ -959,7 +963,7 @@ function ScFrame() {
  * played by the scroll), through its height of scroll; it has no opening of its own */
 function WpHero() {
   const shots = useMemo(() => {
-    const [a, b] = wpShots(true)
+    const [a, b] = wpShots(!WIDE)
     return [a, b] as [Shot, Shot]
   }, [])
   const still = useMemo(() => ({ current: false }), [])
@@ -973,6 +977,33 @@ function WpHero() {
         </>
       )}
     </ScrollHero>
+  )
+}
+
+/**
+ * the Wall Panels opening on a wide screen: its panel's own loop in time (30 mm, in on the far end, the core going in,
+ * the SIP panel, back to 30 mm: LOOP s), the camera following it in and out, at the top of the page; one whole loop, so
+ * it loops without a seam (recorded at 25 fps, LOOP s being a whole number of frames there)
+ */
+function WpHeroLoop() {
+  const [s0, s1, s2] = useMemo(() => wpShots(false), [])
+  const bus = useMemo(createBus, [])
+  const zoom = useMemo(() => ({ current: 0 }), [])
+  const live = useMemo(() => ({ current: true }), [])
+  const still = useMemo(() => ({ current: false }), [])
+  const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
+  const shotAt = useMemo(() => (p: number) => mixShot(mixShot(s0, s1, p), s2, zoom.current), [s0, s1, s2, zoom])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  useFilm(WP_LOOP, 0, yellow, step, clockAt)
+  return (
+    <Frame background="#fdd001">
+      <Stage3D shadows keyLight={false} film>
+        <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={1.6} />
+        <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
+        <WpHeroPanel bus={bus} live={live} onPhase={() => {}} zoom={zoom} />
+      </Stage3D>
+    </Frame>
   )
 }
 
@@ -1029,8 +1060,195 @@ function WpCard({ id }: { id: string }) {
   )
 }
 
+/**
+ * a wide screen's view that follows a progress of its own (TrackFilm): `frames` frames, the progress from `from` to `to`
+ * uniformly, each frame settled (the camera's easing run out over `settle` short steps, the scene's own time held while it
+ * is), then the scene's own time one frame on, so what moves in time moves with the frames; its ground painted under it
+ */
+function Track({
+  from,
+  to,
+  frames,
+  ground,
+  background,
+  shadows = true,
+  keyLight = true,
+  settle = 0,
+  children,
+}: {
+  from: number
+  to: number
+  frames: number
+  ground: Ground
+  background: string
+  shadows?: boolean
+  keyLight?: boolean
+  /** short steps (0.05 s) a frame for the camera to come to rest where the progress stands */
+  settle?: number
+  children: (t: Progress, live: { current: boolean }) => ReactNode
+}) {
+  const t = useMemo<Progress>(() => ({ value: from, listeners: new Set() }), [from])
+  const live = useMemo(() => ({ current: true }), [])
+  const clock = useMemo(() => ({ t: 0 }), [])
+  const step = useMemo(
+    () => (seconds: number) => {
+      const j = Math.round(seconds * FPS)
+      t.value = from + (to - from) * Math.min(1, j / Math.max(1, frames - 1))
+      t.listeners.forEach((f) => f())
+      live.current = false
+      for (let k = 0; k < settle; k++) advance((clock.t += 0.05))
+      live.current = true
+      advance((clock.t += 1 / FPS))
+    },
+    [t, from, to, frames, settle, live, clock],
+  )
+  const clockAt = useMemo(() => (s: number) => s, [])
+  useFilm(frames / FPS, 0, ground, step, clockAt)
+  return (
+    <Frame background={background}>
+      <Stage3D shadows={shadows} keyLight={keyLight} film>
+        {children(t, live)}
+      </Stage3D>
+    </Frame>
+  )
+}
+
+/** a wide screen's measured rooms and axes at 1440x900 (each component measures its own from the layout) */
+const WIDE_AXIS = { x: 0.655, y: 0.5569 }
+const WIDE_SPACE = { x: 0.3742, y: 0.2008, w: 0.5838, h: 0.6852 }
+const WIDE_SPACE_SC = { x: 0.4242, y: 0.2008, w: 0.5338, h: 0.6852 }
+const WIDE_FRAME = { x: 0.0903, y: 0.2036, w: 0.8194, h: 0.6764 }
+const WIDE_WALLS = { x: 0.437, y: 0.2052, w: 0.521, h: 0.6763 }
+const WIDE_STREAM = { x: 0.0903, y: 0.1991, w: 0.8194, h: 0.6853 }
+
+/** the wide pinned runs (TrackFilm): a feature, a step a unit, 32 frames a unit; a frame to floor, its whole play */
+function WideRun({ name }: { name: string }) {
+  const bus = useMemo(createBus, [])
+  const axis = useMemo(() => ({ current: WIDE_AXIS }), [])
+  const space = useMemo(() => ({ current: WIDE_SPACE }), [])
+  const spaceSc = useMemo(() => ({ current: WIDE_SPACE_SC }), [])
+  const frame = useMemo(() => ({ current: WIDE_FRAME }), [])
+  const walls = useMemo(() => ({ current: WIDE_WALLS }), [])
+  const units = (n: number) => n * 32 + 1
+  if (name === 'flooring-features')
+    return (
+      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001">
+        {(t) => <FeatureScene t={t} bus={bus} compact={false} axis={axis} />}
+      </Track>
+    )
+  if (name === 'dc-build')
+    return (
+      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001" settle={24}>
+        {(t) => <BuildScene t={t} bus={bus} compact={false} room={space} />}
+      </Track>
+    )
+  if (name === 'aw-solution')
+    return (
+      <Track from={0} to={7} frames={units(7)} ground={yellow} background="#fdd001" keyLight={false} settle={24}>
+        {(t, live) => <AwSolveScene t={t} bus={bus} compact={false} room={space} live={live} />}
+      </Track>
+    )
+  if (name === 'sc-build')
+    return (
+      <Track from={0} to={7} frames={units(7)} ground={yellow} background="#fdd001" settle={24}>
+        {(t) => <ScBuildScene t={t} bus={bus} compact={false} room={spaceSc} />}
+      </Track>
+    )
+  if (name === 'wp-answers')
+    return (
+      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001" keyLight={false} settle={24}>
+        {(t) => <EnvelopeScene t={t} bus={bus} room={walls} />}
+      </Track>
+    )
+  if (name === 'rainscreen-bridge')
+    return (
+      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001" settle={24}>
+        {(t) => <BridgeScene t={t} bus={bus} compact={false} axis={axis} />}
+      </Track>
+    )
+  if (name === 'unitized-answers')
+    return (
+      <Track from={0} to={5} frames={units(5)} ground={yellow} background="#fdd001" settle={24}>
+        {(t) => <AnswerScene t={t} bus={bus} compact={false} axis={axis} />}
+      </Track>
+    )
+  if (name === 'stud-cast')
+    return (
+      <Track from={0} to={1} frames={units(5)} ground={yellow} background="#fdd001" keyLight={false} settle={24}>
+        {(t, live) => <WideCast t={t} live={live} />}
+      </Track>
+    )
+  if (name === 'rainscreen-install' || name === 'stud-site')
+    return (
+      <Track from={0} to={1} frames={(name === 'stud-site' ? 12 : 11) * FPS + 1} ground={hangGround} background={HANG_GROUND} keyLight={false} settle={24}>
+        {(t, live) => <WideInstall t={t} live={live} stud={name === 'stud-site'} />}
+      </Track>
+    )
+  if (name === 'unitized-hang')
+    return (
+      <Track from={0} to={1} frames={units(6)} ground={hangGround} background={HANG_GROUND} keyLight={false} settle={24}>
+        {(t, live) => <WideHang t={t} live={live} bus={bus} />}
+      </Track>
+    )
+  const Frames = { 'dc-frame': DcFrameScene, 'aw-frame': AwFrameScene, 'sc-frame': ScFrameScene }[name]
+  if (Frames)
+    return (
+      <Track from={0} to={1} frames={9 * FPS + 1} ground={hangGround} background={HANG_GROUND} shadows={false} settle={24}>
+        {(t) => <Frames progress={t} bus={bus} room={frame} />}
+      </Track>
+    )
+  return null
+}
+
+/** the casting as a wide screen frames it (Cast: CastWide): its shot from the room right of the words */
+function WideCast({ t, live }: { t: Progress; live: { current: boolean } }) {
+  const shotAt = useMemo(() => (p: number) => castShot(p, false, WIDE_AXIS), [])
+  return (
+    <>
+      <ScrubRig progress={t} shotAt={shotAt} sway={0} live={live} />
+      <CastScene progress={t} live={live} />
+    </>
+  )
+}
+
+/** the install (Rainscreen) or on site (Stud Frame) as a wide screen frames it (InstallWide, SiteWide) */
+function WideInstall({ t, live, stud }: { t: Progress; live: { current: boolean }; stud: boolean }) {
+  const settle = useMemo(() => ({ current: 0 }), [])
+  const shotAt = useMemo(() => (p: number) => (stud ? siteShot : installShot)(p, false, settle.current), [settle, stud])
+  return (
+    <>
+      <ScrubRig progress={t} shotAt={shotAt} sway={0} live={live} aspect={1.6} />
+      {stud ? (
+        <>
+          <MovingKeyLight focus={SITE_FOCUS} reach={SITE_REACH} />
+          <SiteScene progress={t} live={live} settle={settle} />
+        </>
+      ) : (
+        <>
+          <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
+          <InstallScene progress={t} live={live} settle={settle} />
+        </>
+      )}
+    </>
+  )
+}
+
+/** slab to slab as a wide screen frames it (Hang: HangWide on HangStage) */
+function WideHang({ t, live, bus }: { t: Progress; live: { current: boolean }; bus: ReturnType<typeof createBus> }) {
+  const settle = useMemo(() => ({ current: 0 }), [])
+  const shotAt = useMemo(() => (p: number) => hangShot(p, false, settle.current), [settle])
+  return (
+    <>
+      <ScrubRig progress={t} shotAt={shotAt} sway={0} live={live} aspect={1.6} />
+      <MovingKeyLight focus={[12, 12, -2]} reach={24} />
+      <HangScene progress={t} bus={bus} live={live} settle={settle} />
+    </>
+  )
+}
+
 function Film() {
-  if (scene === 'wp-hero') return <WpHero />
+  if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
+  if (scene === 'wp-hero') return WIDE ? <WpHeroLoop /> : <WpHero />
   if (scene === 'wp-answers') return <WpAnswers />
   if (scene === 'wp-panel30') return <WpPanel which={30} />
   if (scene === 'wp-panel100') return <WpPanel which={100} />
