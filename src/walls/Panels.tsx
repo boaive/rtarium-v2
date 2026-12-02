@@ -13,6 +13,7 @@ import { Loupe } from './three/Loupe'
 import { Block, Figures, Sheet, Steps, useSheet } from './Sheet'
 import { PanelPlan, Section100, Section30, TiePlate } from './Diagrams'
 import { PAIRED, REVIEW, SOLID } from './content'
+import { StepFilm } from '../facade/films'
 
 /**
  * The panels, on yellow, pinned for one scroll, in the format of the Unitized page's six layers: on the left the panel's
@@ -199,7 +200,7 @@ function PanelsPhone({ which }: { which: Which }) {
         stretch={stretch}
         labels={NO_LABELS}
         scene={(t, bus, room, live) => <PanelRun which={which} n={n} parts={parts} t={t} bus={bus} room={room as { current: Room }} live={live} />}
-        fallback={null}
+        fallback={(k, turn, ms) => <StepFilm name={`wp-panel${which}`} k={k} turn={turn} ms={ms} />}
         zoom={steps.map(() => 1.35)}
         keyLight={false}
         thumbs={`/img/walls/panel${which}-step`}

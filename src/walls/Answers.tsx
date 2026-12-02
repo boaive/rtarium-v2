@@ -9,6 +9,7 @@ import { EnvelopeScene, spanAt, zoomAt } from './three/EnvelopeScene'
 import type { Room } from './three/fit'
 import { ANSWERS } from './content'
 import { RunStations } from '../flooring/RunStations'
+import { StepFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
@@ -345,7 +346,7 @@ export function Answers() {
       stretch={STRETCH.map((x) => x / 1.5)}
       labels={LABELS}
       scene={(t, bus, room) => <EnvelopeScene t={t} bus={bus} room={room as { current: Room }} />}
-      fallback={null}
+      fallback={(k, turn, ms) => <StepFilm name="wp-answers" k={k} turn={turn} ms={ms} />}
       thumbs="/img/walls/answer-step"
       zoom={PHONE_ZOOM}
       center

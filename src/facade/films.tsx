@@ -85,6 +85,14 @@ import './films.css'
  *                        600x472, crf 22
  *   sc-frame             floor to facility's 4 steps (as dc-frame), the whole screen, 600x1300, crf 24
  *   (the Data & AI Centres, Automated Warehouse and Semiconductor Plant pages' cards play the overview's flooring-<id>)
+ *   wp-hero              the Wall Panels opening: a phone's SIP panel held whole (no opening of its own), its height of
+ *                        scroll, 600x1300, crf 18 (its concrete's grain)
+ *   wp-answers           the answers' 6 steps' card (RunStations' times from Answers' STRETCH, as the phone takes them),
+ *                        600x472, crf 20 (the RTARIUM mesh in close)
+ *   wp-panel30, wp-panel100  the panels' cards (PanelsPhone: opened, each part alone, closed whole), on the grey card,
+ *                        600x452; crf 25 and 28 (textured leaves and the mesh under the card's slow sway, 19 and 26 s)
+ *   wp-<stream>          each stream's building in its card on the Wall Panels page (Streams: StreamsCards), one 16 s
+ *                        sway, 600x812; crf 20 (housing, industrial), 22 (frame)
  */
 const DIR = '/video/fallback'
 const FPS = 24

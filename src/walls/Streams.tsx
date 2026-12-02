@@ -22,6 +22,7 @@ import { HomePlan, InfillSection, PortalSection, ShedElevation } from './Diagram
 import { CASES, REVIEW, STREAMS, type StreamId } from './content'
 import { WaysCards } from '../facade/WaysCards'
 import { FrameStations } from '../flooring/FrameStations'
+import { LoopFilm } from '../facade/films'
 
 /**
  * Streams, on warm white. First the choice: three cards, as the overview's systems stand, each with a still of its
@@ -670,7 +671,9 @@ function StreamsCards({ id, title, leave, onChoose }: BlockProps) {
         go: () => onChoose(STREAMS[n].id),
       }))}
       model={(i, front, play, live) => (
-        <Stage3D shadows keyLight={false}>
+        // (no 3D on the Wall Panels page itself: each building's film, its sway on a loop, played while its card is in front:
+        // facade/films.tsx; a stream's own page, which leaves itself out of the block, keeps its cards as they were)
+        <Stage3D shadows keyLight={false} fallback={leave ? undefined : <LoopFilm name={`wp-${STREAMS[pick[i]].id}`} front={front} />}>
           <WallsTrio ids={[TRIO[pick[i]]]} play={play} hover={front ? 0 : null} live={live} fill={0.9} />
         </Stage3D>
       )}
