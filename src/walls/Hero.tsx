@@ -20,7 +20,7 @@ import { HERO_END, HERO_SIP, HERO_TARGET, HeroPanel } from './three/HeroPanel'
 const noPhase = () => {}
 
 /** the whole panel, as the scroll leaves it and as it ends; and the camera in on its far end */
-function shots(compact: boolean): [Shot, Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot, Shot] {
   return compact
     ? [
         // (a phone: the SIP panel whole, floating, the whole of it in the screen between the words, as the other openings)

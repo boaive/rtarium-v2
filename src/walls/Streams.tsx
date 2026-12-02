@@ -631,7 +631,7 @@ function BuildPinned({
 }
 
 /** each stream's own build, in the columns' order: the home, the logistics hub, the RC frame infilled */
-const TRIO: BuildId[] = ['housing', 'hub', 'rc']
+export const TRIO: BuildId[] = ['housing', 'hub', 'rc']
 
 /**
  * The streams' close (the façade and flooring pages' `fu-more` grammar): a band under the header, its line, the heading's

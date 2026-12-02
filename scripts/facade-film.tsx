@@ -57,6 +57,10 @@
 //   sc-threat       where yield is lost on a phone (FailCards: FailScreen), as aw-fail (--size 300x650)
 //   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
 //   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
+//   wp-hero         the Wall Panels opening (--size 300x650): the SIP panel held whole, through its height of scroll
+//   wp-answers      the Wall Panels answers' card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
+//   wp-panel30, wp-panel100 the panels' cards on a phone (walls/Panels: PanelsPhone), on the grey card (--size 300x226)
+//   wp-<stream>     a stream's building in its card (walls/Streams: StreamsCards), as systems-<id> (--size 300x406)
 //
 // Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene and performance.now (the models'
 // sway, the panel's float) while it records.
@@ -123,6 +127,14 @@ import { ThreatScene as ScThreatScene } from '../src/flooring/semi/three/ThreatS
 import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScene'
 import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
+import { shots as wpShots } from '../src/walls/Hero'
+import { HERO_SIP as WP_SIP, HERO_TARGET as WP_TARGET, HeroPanel as WpHeroPanel } from '../src/walls/three/HeroPanel'
+import { PHONE_ZOOM as WP_ANSWER_ZOOM, STRETCH as WP_ANSWER_STRETCH } from '../src/walls/Answers'
+import { EnvelopeScene } from '../src/walls/three/EnvelopeScene'
+import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun } from '../src/walls/Panels'
+import { TRIO as WP_TRIO } from '../src/walls/Streams'
+import { STREAMS as WP_STREAMS } from '../src/walls/content'
+import { WallsTrio } from '../src/walls/three/WallsTrio'
 
 declare global {
   interface Window {
@@ -943,7 +955,86 @@ function ScFrame() {
   )
 }
 
+/** the Wall Panels opening (walls/Hero.tsx): a phone holds the SIP panel whole (HERO_SIP), its float still (the film is
+ * played by the scroll), through its height of scroll; it has no opening of its own */
+function WpHero() {
+  const shots = useMemo(() => {
+    const [a, b] = wpShots(true)
+    return [a, b] as [Shot, Shot]
+  }, [])
+  const still = useMemo(() => ({ current: false }), [])
+  const zoom = useMemo(() => ({ current: 0 }), [])
+  return (
+    <ScrollHero shots={shots} open={0}>
+      {(bus) => (
+        <>
+          <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
+          <WpHeroPanel bus={bus} live={still} onPhase={() => {}} zoom={zoom} hold={WP_SIP} />
+        </>
+      )}
+    </ScrollHero>
+  )
+}
+
+/** the answers' card on a phone (walls/Answers: RunStations, on the yellow solution card), each slide at its zoom; the water runs in time */
+function WpAnswers() {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: CARD_ROOM }), [])
+  // (the phone's stretch: the wide screen's, a third shorter, as Answers gives it)
+  const plan = useMemo(() => runPlan(WP_ANSWER_STRETCH.map((x) => x / 1.5)), [])
+  return (
+    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
+      {(t, _live, k) => (
+        <>
+          <EnvelopeScene t={t} bus={bus} room={room} />
+          <Zoom by={WP_ANSWER_ZOOM[k]} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** a panel's card on a phone (walls/Panels: PanelsPhone, RunStations on the grey card): opened, each part alone, closed whole */
+function WpPanel({ which }: { which: 30 | 100 }) {
+  const parts = which === 30 ? WP_PARTS30 : WP_PARTS100
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: CARD_ROOM }), [])
+  const plan = useMemo(() => runPlan([WP_OPEN[which] / 1.6, ...parts.map(() => 0.9), WP_CLOSE / 1.4]), [which, parts])
+  return (
+    <StepRun plan={plan} ground={layersCard} background={LAYERS_CARD}>
+      {(t, live) => (
+        <>
+          <WpPanelRun which={which} n={parts.length} parts={parts} t={t} bus={bus} room={room} live={live} />
+          <Zoom by={1.35} />
+        </>
+      )}
+    </StepRun>
+  )
+}
+
+/** one stream's building in its phone card, as the card in front shows it (walls/Streams: StreamsCards), as SystemCard */
+function WpCard({ id }: { id: string }) {
+  const n = Math.max(0, WP_STREAMS.findIndex((s) => s.id === id))
+  const live = useMemo(() => ({ current: true }), [])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  // (WallsTrio sways once in 16 s, as SystemsTrio; a phone's card has no spin)
+  useFilm(SWAY, 4, cardWindow, step, clockAt)
+  return (
+    <Frame background="radial-gradient(ellipse 90% 70% at 50% 28%, #ffffff 0%, #f2f1ee 72%)">
+      <Stage3D shadows keyLight={false} film>
+        <WallsTrio ids={[WP_TRIO[n]]} play hover={0} live={live} fill={0.9} />
+      </Stage3D>
+    </Frame>
+  )
+}
+
 function Film() {
+  if (scene === 'wp-hero') return <WpHero />
+  if (scene === 'wp-answers') return <WpAnswers />
+  if (scene === 'wp-panel30') return <WpPanel which={30} />
+  if (scene === 'wp-panel100') return <WpPanel which={100} />
+  if (scene.startsWith('wp-')) return <WpCard id={scene.slice('wp-'.length)} />
   if (scene === 'sc-hero') return <ScHero />
   if (scene === 'sc-threat') return <ScThreat />
   if (scene === 'sc-build') return <ScBuild />

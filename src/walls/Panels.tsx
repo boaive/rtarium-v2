@@ -45,7 +45,7 @@ interface Part {
   /** which row its number stands in: over the panel (a layer, numbered at its top edge) or under it (what is in a layer) */
   row: 'top' | 'foot'
 }
-const PARTS30: Part[] = [
+export const PARTS30: Part[] = [
   { id: 'pp-cover', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7.5 mm.', about: 'Concrete over the mesh on the inside face.', value: '7.5 mm', row: 'top' },
   { id: 'pp-tie', name: 'Tie hole, to lift by', short: 'Tie hole', head: 'Lifted by its tie hole.', about: 'A 20 mm hole through the panel, to lift and place it by.', value: '20 mm', row: 'foot' },
   { id: 'pp-ferrule', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast in at set intervals: the panel is fixed by them.', value: 'M8', row: 'foot' },
@@ -53,7 +53,7 @@ const PARTS30: Part[] = [
   { id: 'pp-grp', name: 'GRP grid: 4 rods 120 mm apart, across every 600', short: 'GRP grid', head: 'A GRP grid, 3 mm.', about: 'Four rods 120 mm apart, and across every 600 mm.', value: '3 mm', row: 'foot' },
   { id: 'pp-back', name: 'Cover, outer face', short: 'Outer cover', head: 'Covered outside, 7.5 mm.', about: 'Concrete over the mesh on the outside face.', value: '7.5 mm', row: 'top' },
 ]
-const PARTS100: Part[] = [
+export const PARTS100: Part[] = [
   { id: 'pp-inner7', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7 mm.', about: "The inner leaf's face: concrete over its mesh.", value: '7 mm', row: 'top' },
   { id: 'pp-ferrule100', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast into the leaf, to fix the panel by.', value: 'M8', row: 'foot' },
   { id: 'pp-mesh6i', name: 'RTARIUM, 3D basalt mesh', short: 'RTARIUM', head: 'RTARIUM in each leaf.', about: 'A 6 mm 3D basalt mesh, reinforcing each concrete leaf.', value: '6 mm', row: 'top' },
@@ -83,8 +83,8 @@ const tAt = (which: Which, s: number) => {
   return c0 + (c1 - c0) * Math.min(1, s - 1)
 }
 /** how long, on its own clock (s): the panel opening (the SIP panel's change and its opening, longer); closing up, or opening again */
-const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 4.6 }
-const CLOSE_S = 1.5
+export const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 4.6 }
+export const CLOSE_S = 1.5
 /** eased at both ends over `k` of the way, steady between, so a long change keeps one pace */
 const glide = (u: number, k = 0.24) => {
   const v = 1 / (1 - k)
@@ -227,7 +227,7 @@ const NO_LABELS: LabelSpec[] = []
 /** the parts too small to read whole in the card: picked, each is drawn close in a circle (Loupe) */
 const SMALL_PARTS = ['pp-tie', 'pp-ferrule', 'pp-ferrule100', 'pp-grp', 'pp-rod', 'pp-clip'] as const
 
-function PanelRun({ which, n, parts, t, bus, room, live }: { which: Which; n: number; parts: Part[]; t: Progress; bus: ReturnType<typeof createBus>; room: { current: Room }; live: { current: boolean } }) {
+export function PanelRun({ which, n, parts, t, bus, room, live }: { which: Which; n: number; parts: Part[]; t: Progress; bus: ReturnType<typeof createBus>; room: { current: Room }; live: { current: boolean } }) {
   const piece = useMemo<Progress>(() => ({ value: tAt(which, 0), listeners: new Set() }), [which])
   const focus = useRef<string | null>(null)
   useEffect(() => {

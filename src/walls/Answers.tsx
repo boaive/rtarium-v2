@@ -68,7 +68,7 @@ const MEDIA: Record<string, { src: string; alt: string }> = {
 }
 
 /** screens of scroll for each slide: the ones with a close look in them run longer */
-const STRETCH = [1.7, 2.6, 2.2, 1.8, 1.7, 1.4].map((x) => x * 1.5)
+export const STRETCH = [1.7, 2.6, 2.2, 1.8, 1.7, 1.4].map((x) => x * 1.5)
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -329,6 +329,9 @@ function AnswersWide() {
   )
 }
 
+/** a phone: each slide's zoom in the card */
+export const PHONE_ZOOM = [1.08, 1.08, 1.08, 0.95, 1.08, 1.08]
+
 /**
  * a phone: the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
  * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card
@@ -344,7 +347,7 @@ export function Answers() {
       scene={(t, bus, room) => <EnvelopeScene t={t} bus={bus} room={room as { current: Room }} />}
       fallback={null}
       thumbs="/img/walls/answer-step"
-      zoom={[1.08, 1.08, 1.08, 0.95, 1.08, 1.08]}
+      zoom={PHONE_ZOOM}
       center
       controls
     />
