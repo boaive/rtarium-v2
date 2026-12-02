@@ -276,6 +276,7 @@ export default function SemiconductorPlant() {
           scene={buildScene}
           phoneZoom={BUILD_ZOOM}
           film="sc-build"
+          wideFilm="sc-build-wide"
         />
       </div>
       <div className="fu" data-ground="light">

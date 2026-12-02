@@ -7,7 +7,7 @@ import { useIsCompact } from '../../lib/motion'
 import { FrameStations } from '../FrameStations'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { FRAME, FrameScene } from './three/FrameScene'
-import { StepFilm } from '../../facade/films'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * From floor to facility, after the build, as on the Data & AI Centres page: one scene on the warm white page,
@@ -95,7 +95,7 @@ function FloorFrameWide() {
           From floor to facility.
         </h2>
         <div className="fu-hang__stage" aria-hidden="true">
-          <Stage3D fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
+          <Stage3D fallback={<TrackFilm name="sc-frame-wide" t={progress} from={0} to={1} frames={217} />}>
             <FrameScene progress={progress} bus={bus} room={room} />
             <FollowScroll progress={progress} />
             <LabelProjector bus={bus} bottom={110} />

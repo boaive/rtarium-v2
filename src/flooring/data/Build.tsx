@@ -7,7 +7,7 @@ import { createBus } from '../../facade/three/kit'
 import { smooth, type Progress } from '../../facade/progress'
 import { StepBar } from '../../facade/unitized/StepBar'
 import { BuildScene, type BuildRoom } from './three/BuildScene'
-import { StepFilm } from '../../facade/films'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * Built up from the slab, on yellow, in the Unitized answers' stage (and the Rainscreen bridge's): one
@@ -289,7 +289,7 @@ function BuildWide() {
     <section data-done={done} ref={section} id="build" className="fu-ans on-yellow fdc-build" aria-labelledby="fdc-build-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="dc-build-wide" t={t} from={0} to={6} frames={193} />}>
             <BuildScene t={t} bus={bus} compact={compact} room={space} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

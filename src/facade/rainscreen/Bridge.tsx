@@ -10,7 +10,7 @@ import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from '../unitized/StepBar'
 import { Stations } from '../unitized/Stations'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * How RTARIUM bridges the gap, on yellow, in the Unitized answers' own stage (EnduroSat's space
@@ -283,7 +283,7 @@ function BridgeWide() {
     <section ref={section} id="bridge" className="fu-ans on-yellow" data-done={done} aria-labelledby="fr-bridge-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/facade/panel-face.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="rainscreen-bridge-wide" t={t} from={0} to={6} frames={193} />}>
             <BridgeScene t={t} bus={bus} compact={compact} axis={axis} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

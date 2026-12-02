@@ -126,7 +126,7 @@ export default function Overview() {
       <section ref={hero} className="fco-hero on-yellow" aria-labelledby="fco-title">
         <div className="fco-hero__stage">
           {/* (no 3D: on a phone, the film of it played by the scroll, its pour first; a wide screen keeps its still) */}
-          <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="facade-hero" section={hero} open={2.5} frames={49} /> : <img className="fco-still" src="/img/shoot/mould-mesh-press.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="facade-hero" section={hero} open={2.5} frames={49} /> : <ScrubFilm name="facade-hero-wide" section={hero} open={2.5} frames={49} />}>
             <ScrubRig progress={heroP} shotAt={heroShot} sway={3} live={heroLive} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
             <MovingKeyLight focus={[0, 0, 0]} reach={0.9} />
             <HeroPanel bus={heroBus} play />

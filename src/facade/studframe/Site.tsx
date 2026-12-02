@@ -10,7 +10,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
 import { REPLAY_HINT, StepBar } from '../unitized/StepBar'
 import { StepFloor } from '../unitized/StepFloor'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * On site: the Rainscreen page's wall to skin, the same stage and the same run. One scene on the warm
@@ -82,7 +82,7 @@ function SiteWide() {
           <ReviewNote>{REVIEW.profiles}</ReviewNote>
         </h2>
         <div ref={stage} className="fu-hang__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="stud-site-wide" t={progress} from={0} to={1} frames={289} />}>
             <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
             <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
             <InstallScene progress={progress} live={live} settle={settle} />

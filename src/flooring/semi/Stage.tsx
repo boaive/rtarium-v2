@@ -9,7 +9,7 @@ import { StepBar } from '../../facade/unitized/StepBar'
 import { useLive } from '../../facade/unitized/live'
 import { Wake } from '../../facade/three/rain/lines'
 import type { BuildRoom } from '../data/three/BuildScene'
-import { StepFilm } from '../../facade/films'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * A pinned 3D stage in the Data & AI Centres build's form (the Unitized answers' stage): the words
@@ -42,6 +42,7 @@ function StageWide({
   barLabel,
   fallback,
   scene,
+  wideFilm,
 }: {
   id: string
   title: string
@@ -52,6 +53,8 @@ function StageWide({
   barLabel: string
   fallback: ReactNode
   scene: SceneOf
+  /** with no 3D: the run's film (facade/films.tsx TrackFilm, 32 frames a step) in place of `fallback` */
+  wideFilm?: string
 }) {
   const N = steps.length
   const { RUN, START } = useMemo(() => ({ RUN: stretch.reduce((a, b) => a + b, 0), START: stretch.map((_, k) => stretch.slice(0, k).reduce((a, b) => a + b, 0)) }), [stretch])
@@ -269,7 +272,7 @@ function StageWide({
     >
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={fallback}>
+          <Stage3D shadows fallback={wideFilm ? <TrackFilm name={wideFilm} t={t} from={0} to={N} frames={N * 32 + 1} /> : fallback}>
             <Wake live={live} />
             {scene(t, bus, compact, space, live)}
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
@@ -309,7 +312,7 @@ function StageWide({
 }
 
 /** a phone: the steps as the Unitized page's answers (RunStations: Stations, the solution's card), each played live */
-export function Stage(props: { id: string; title: string; steps: Step[]; stretch: number[]; labels: LabelSpec[]; barLabel: string; fallback: ReactNode; scene: SceneOf; /** a phone: each step's zoom in the card */ phoneZoom?: number[]; /** a phone with no 3D: the steps' film (facade/films.tsx StepFilm) in place of `fallback` */ film?: string }) {
+export function Stage(props: { id: string; title: string; steps: Step[]; stretch: number[]; labels: LabelSpec[]; barLabel: string; fallback: ReactNode; scene: SceneOf; /** a phone: each step's zoom in the card */ phoneZoom?: number[]; /** a phone with no 3D: the steps' film (facade/films.tsx StepFilm) in place of `fallback` */ film?: string; /** a wide screen with no 3D: the run's film (TrackFilm) */ wideFilm?: string }) {
   return useIsCompact() ? (
     <RunStations
       id={props.id}
@@ -323,6 +326,6 @@ export function Stage(props: { id: string; title: string; steps: Step[]; stretch
       zoom={props.phoneZoom}
     />
   ) : (
-    <StageWide id={props.id} title={props.title} steps={props.steps} stretch={props.stretch} labels={props.labels} barLabel={props.barLabel} fallback={props.fallback} scene={props.scene} />
+    <StageWide id={props.id} title={props.title} steps={props.steps} stretch={props.stretch} labels={props.labels} barLabel={props.barLabel} fallback={props.fallback} scene={props.scene} wideFilm={props.wideFilm} />
   )
 }

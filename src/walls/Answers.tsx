@@ -9,7 +9,7 @@ import { EnvelopeScene, spanAt, zoomAt } from './three/EnvelopeScene'
 import type { Room } from './three/fit'
 import { ANSWERS } from './content'
 import { RunStations } from '../flooring/RunStations'
-import { StepFilm } from '../facade/films'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
@@ -290,7 +290,7 @@ function AnswersWide() {
     <section data-done={done} ref={section} id="wall-answers" className="fu-ans wp-ans on-yellow" aria-labelledby="wp-answers-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={6} frames={193} />}>
             <EnvelopeScene t={t} bus={bus} room={room} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

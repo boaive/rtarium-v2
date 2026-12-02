@@ -10,7 +10,7 @@ import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from '../unitized/StepBar'
 import { Stations } from '../unitized/Stations'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 import { useLive } from '../unitized/live'
 
 /**
@@ -235,7 +235,7 @@ function CastWide() {
     <section ref={section} id="casting" className="fu-ans on-yellow" data-done={done} aria-labelledby="fs-cast-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div ref={stage} className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/mesh-on-face-coat.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="stud-cast-wide" t={progress} from={0} to={1} frames={161} />}>
             <ScrubRig progress={progress} shotAt={shotAt} sway={0.6} live={live} aspect={compact ? 0.75 : undefined} />
             <CastScene progress={progress} live={live} />
             <FollowScroll progress={progress} />

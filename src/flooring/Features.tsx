@@ -7,7 +7,7 @@ import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
 import { FeatureScene, N_FEATURES, type FeatureAxis } from './three/FeatureScene'
 import { RunStations } from './RunStations'
-import { StepFilm } from '../facade/films'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * The core features, on yellow, in the Rainscreen bridge's stage (and the Unitized answers'): one
@@ -278,7 +278,7 @@ function FeaturesWide({ sectionRef }: { sectionRef: RefObject<HTMLElement | null
     <section data-done={done} ref={sectionRef} id="features" className="fu-ans on-yellow" aria-labelledby="ffo-features-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/site-strip.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="flooring-features-wide" t={t} from={0} to={6} frames={193} />}>
             <FeatureScene t={t} bus={bus} compact={compact} axis={axis} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

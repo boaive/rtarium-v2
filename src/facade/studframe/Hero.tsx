@@ -55,7 +55,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
       <div className="fu-hero__stage">
         {/* (no 3D: on a phone, the film of it played by the scroll, the element settling, its window opening and the look
             at RTARIUM first; a wide screen keeps its still) */}
-        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="stud-hero" section={sectionRef} open={6.5} frames={49} /> : <img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="stud-hero" section={sectionRef} open={6.5} frames={49} /> : <ScrubFilm name="stud-hero-wide" section={sectionRef} open={6.5} frames={49} />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.1} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <HeroCornice bus={bus} play focus={focus} />
           <FollowScroll progress={progress} />

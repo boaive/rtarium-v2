@@ -47,7 +47,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
       <div className="fu-hero__stage">
         {/* (no 3D: on a phone, the film of it played by the scroll, the unit settling and its cut opening first; a wide
             screen keeps its still) */}
-        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="unitized-hero" section={sectionRef} open={2.5} frames={49} /> : <img className="fu-still" src="/img/facade/panel-ivory.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="unitized-hero" section={sectionRef} open={2.5} frames={49} /> : <ScrubFilm name="unitized-hero-wide" section={sectionRef} open={2.5} frames={49} />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <MovingKeyLight focus={HERO_TARGET} reach={4.2} offset={[6, 9, 7]} />
           {/* (a phone: the panel whole, its cover never drawn back off the cut, and no label on it) */}

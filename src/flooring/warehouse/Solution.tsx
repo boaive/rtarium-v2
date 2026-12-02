@@ -9,7 +9,7 @@ import { useLive } from '../../facade/unitized/live'
 import { StepBar } from '../../facade/unitized/StepBar'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { SolveScene } from './three/SolveScene'
-import { StepFilm } from '../../facade/films'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * The solution, on yellow with black: the same stage and bar as the failure, the change of ground the
@@ -271,7 +271,7 @@ function SolutionWide() {
     <section data-done={done} ref={section} id="solution" className="fu-ans on-yellow fdc-build" aria-labelledby="faw-solve-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/flooring/aw-site-pour.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="aw-solution-wide" t={t} from={0} to={7} frames={225} />}>
             <SolveScene t={t} bus={bus} compact={compact} room={space} live={live} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

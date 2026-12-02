@@ -11,7 +11,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from './live'
 import { REPLAY_HINT, StepBar } from './StepBar'
 import { StepFloor } from './StepFloor'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * Slab to slab, and onto the building. One scene on the warm white page, edge to edge and sharp (the
@@ -122,7 +122,7 @@ function HangWide() {
           <ReviewNote>{REVIEW.connection}</ReviewNote>
         </h2>
         <div ref={stage} className="fu-hang__stage" aria-hidden="true">
-          <HangStage progress={progress} live={live} compact={false} />
+          <HangStage progress={progress} live={live} compact={false} fallback={<TrackFilm name="unitized-hang-wide" t={progress} from={0} to={1} frames={193} />} />
         </div>
         <StepBar
           label="How a unit is hung, and the façade goes up"

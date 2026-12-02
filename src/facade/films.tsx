@@ -370,6 +370,66 @@ export function StepFilm({ name, k, turn, ms }: { name: string; k: number; turn:
   )
 }
 
+/**
+ * A view that follows a progress of its own (a wide screen's pinned run, played by the scroll or on its own clock; a
+ * card's beat), its film that progress's range, `from` to `to`, recorded uniformly in `frames` frames: it shows the frame
+ * where `t` stands, sought there each time `t` moves, as the 3D draws itself then. Fetched as it comes near, streamed (a
+ * wide screen seeks quickly); its poster, `<name>.jpg`, until then. Under reduced motion `t` itself holds, and so does it.
+ */
+export function TrackFilm({ name, t, from, to, frames }: { name: string; t: Progress; from: number; to: number; frames: number }) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    v.muted = true
+    const ahead = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '150% 0px' })
+    ahead.observe(v)
+    return () => ahead.disconnect()
+  }, [])
+  useEffect(() => {
+    const v = video.current
+    if (!v || !near) return
+    // (the frame for where `t` stands: a step of the film's, landed inside it, never on its edge)
+    const timeAt = (x: number) => (Math.round(Math.min(1, Math.max(0, (x - from) / Math.max(1e-6, to - from))) * (frames - 1)) + 0.3) / FPS
+    let want = -1
+    const seek = () => {
+      want = timeAt(t.value)
+      if (v.readyState >= 1 && !v.seeking && Math.abs(v.currentTime - want) > 0.5 / FPS) v.currentTime = want
+    }
+    // (a seek asked for while one was under way: made once that one has landed)
+    const landed = () => {
+      if (want >= 0 && Math.abs(v.currentTime - want) > 0.5 / FPS) v.currentTime = want
+    }
+    // (decoded once, so the first seek paints: some browsers show nothing of a film never played)
+    const prime = () => void v.play().then(() => v.pause(), () => {}).finally(seek)
+    v.addEventListener('loadeddata', prime, { once: true })
+    v.addEventListener('seeked', landed)
+    t.listeners.add(seek)
+    if (v.readyState >= 2) prime()
+    return () => {
+      t.listeners.delete(seek)
+      v.removeEventListener('loadeddata', prime)
+      v.removeEventListener('seeked', landed)
+    }
+  }, [near, t, from, to, frames])
+
+  return (
+    <video
+      ref={video}
+      className="fc-film"
+      src={near ? `${DIR}/${name}.mp4` : undefined}
+      poster={`${DIR}/${name}.jpg`}
+      muted
+      playsInline
+      preload={near ? 'auto' : 'none'}
+      aria-hidden="true"
+      disablePictureInPicture
+      disableRemotePlayback
+    />
+  )
+}
+
 /** a film fetched whole once for the page, shared by every view that shows a part of it (a listing's points) */
 const whole = new Map<string, Promise<string>>()
 function useWholeFilm(name: string) {

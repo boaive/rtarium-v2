@@ -42,7 +42,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
   return (
     <section ref={sectionRef} className="fu-hero on-yellow" aria-labelledby="fsc-title">
       <div className="fu-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="sc-hero" section={sectionRef} open={2.5} frames={49} /> : <img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="sc-hero" section={sectionRef} open={2.5} frames={49} /> : <ScrubFilm name="sc-hero-wide" section={sectionRef} open={2.5} frames={49} />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <MovingKeyLight focus={HERO_TARGET} reach={2.6} offset={[-4, 7, 5]} />
           <HeroFloor bus={bus} play />

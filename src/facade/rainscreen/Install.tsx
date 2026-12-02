@@ -10,7 +10,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
 import { REPLAY_HINT, StepBar } from '../unitized/StepBar'
 import { StepFloor } from '../unitized/StepFloor'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * From structure to facade: the rainscreen put up, in the order the installation films show. One scene on the
@@ -80,7 +80,7 @@ function InstallWide() {
           <ReviewNote>{REVIEW.subframe}</ReviewNote>
         </h2>
         <div ref={stage} className="fu-hang__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="rainscreen-install-wide" t={progress} from={0} to={1} frames={265} />}>
             <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
             <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
             <InstallScene progress={progress} live={live} settle={settle} />
