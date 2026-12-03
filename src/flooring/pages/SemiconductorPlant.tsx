@@ -262,6 +262,7 @@ export default function SemiconductorPlant() {
           scene={threatScene}
           fallback={<img className="fu-still" src="/img/flooring/sc-cleanroom.webp" alt="" />}
           film={{ name: 'sc-threat', frames: 240 }}
+          wideFilm="sc-threat-card"
         />
       </div>
       <div className="fu" data-ground="yellow">

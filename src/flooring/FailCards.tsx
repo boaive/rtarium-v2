@@ -8,7 +8,7 @@ import { CardNav, cardState, loopAt, OPEN_REACH, useCardClock, useCardFocus, use
 import { RiseWords, useRise } from '../facade/unitized/Rise'
 import { Wake } from '../facade/three/rain/lines'
 import type { BuildRoom } from './data/three/BuildScene'
-import { PointFilm } from '../facade/films'
+import { PointFilm, TrackFilm } from '../facade/films'
 
 /**
  * Where the conventional floor fails, as the Unitized page's four problems: on black, on one screen, the title along
@@ -41,9 +41,11 @@ interface CardProps {
   live: { current: boolean }
   open: number | null
   onOpen: (k: number | null) => void
+  /** with no 3D, a wide screen: the card's film (its beat played out, 82 frames) in place of `fallback` */
+  film?: string
 }
 
-function Card({ k, total, beat, reason, labels, scene, fallback, play, live, open, onOpen }: CardProps) {
+function Card({ k, total, beat, reason, labels, scene, fallback, play, live, open, onOpen, film }: CardProps) {
   const isOpen = open === k
   const bus = useMemo(createBus, [])
   const t = useMemo<Progress>(() => ({ value: beat[0], listeners: new Set() }), [beat])
@@ -79,7 +81,7 @@ function Card({ k, total, beat, reason, labels, scene, fallback, play, live, ope
     <li className={`fu-prob ${hover ? 'is-hover' : ''} ${cardState(k, open)}`} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(false)}>
       <div className="fu-prob__stage" aria-hidden="true">
         <div className="fu-prob__frame">
-          <Stage3D shadows fallback={fallback}>
+          <Stage3D shadows fallback={film ? <TrackFilm name={film} t={t} from={beat[0]} to={beat[1]} frames={82} /> : fallback}>
             <Wake live={live} />
             {scene(t, bus, false, room, live)}
             <LabelProjector bus={bus} bottom={8} />
@@ -120,6 +122,8 @@ type FailCardsProps = {
   /** a phone with no 3D: the screen's film, its whole run of scroll (`frames` of it), played as one point by where the
    * page is in the run (facade/films.tsx PointFilm), in place of `fallback`; a wide screen keeps `fallback` */
   film?: { name: string; frames: number }
+  /** a wide screen with no 3D: the cards' films, `<wideFilm>-<n>-wide` (TrackFilm), in place of `fallback` */
+  wideFilm?: string
 }
 
 export function FailCards(props: FailCardsProps) {
@@ -225,7 +229,7 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
   )
 }
 
-function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback }: FailCardsProps) {
+function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback, wideFilm }: FailCardsProps) {
   const compact = false
   const section = useRef<HTMLElement>(null)
   const head = useRef<HTMLHeadingElement>(null)
@@ -258,6 +262,7 @@ function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback }:
               live={live}
               open={open}
               onOpen={setOpen}
+              film={wideFilm ? `${wideFilm}-${k + 1}-wide` : undefined}
             />
           ))}
         </ol>
