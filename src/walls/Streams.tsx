@@ -715,7 +715,7 @@ function StreamsColumns({ id, title, leave, chosen, onChoose }: BlockProps) {
       </header>
       <div ref={stage} className="wp-streams__stage">
         <div className="wp-streams__canvas" aria-hidden="true" style={room ? { height: room } : undefined}>
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<LoopFilm name={leave ? `wp-streams-more-${leave}-wide` : 'wp-streams-more-wide'} front />}>
             <WallsTrio ids={ids} play={inView} hover={hover} live={live} />
           </Stage3D>
         </div>
