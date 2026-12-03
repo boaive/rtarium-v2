@@ -80,7 +80,7 @@ function MoreWide({ current, id, sectionRef }: MoreProps) {
         </header>
         <div ref={stage} className="fct__stage fu-more__stage">
           <div className="fct__canvas" aria-hidden="true">
-            <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
+            <Stage3D shadows keyLight={false} fallback={<LoopFilm name={all ? 'flooring-more-wide' : `flooring-more-${current}-wide`} front />}>
               {compact ? (
                 // a phone: the chosen one alone, large in the middle, rising in each time another is chosen
                 <FlooringTrio key={chosen} play={inView} hover={0} live={live} pick={[pick[Math.min(chosen, pick.length - 1)]]} />

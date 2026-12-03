@@ -58,7 +58,7 @@ function MoreColumns({ current = 'unitized', id, sectionRef }: MoreProps) {
         </header>
         <div className="fct__stage fu-more__stage">
           <div className="fct__canvas" aria-hidden="true">
-            <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-ivory.webp" alt="" />}>
+            <Stage3D shadows keyLight={false} fallback={<LoopFilm name={all ? 'systems-more-wide' : `systems-more-${current}-wide`} front />}>
               <SystemsTrio play={inView} hover={hover} live={live} pick={pick} fill={fill} headroom={0.13} />
             </Stage3D>
           </div>
