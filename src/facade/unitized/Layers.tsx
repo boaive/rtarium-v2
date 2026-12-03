@@ -15,7 +15,7 @@ import { useCornerBox, useLive } from './live'
 import { paintCards } from './stack'
 import { HintTag, Skip, type Hint } from './StepBar'
 import { RunStations } from '../../flooring/RunStations'
-import { StepFilm } from '../films'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * Six layers, one unit, on yellow. Pinned for its run: on the left the layers as sticky stacking
@@ -438,7 +438,7 @@ function LayersWide() {
         <figure className="fu-sheet" aria-label="The unit, put together layer by layer">
           <div ref={box} className="fu-box fu-sheet__box">
             <div className="fu-box__clip fu-sheet__view on-black">
-              <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+              <Stage3D shadows keyLight={false} fallback={<TrackFilm name="unitized-layers-wide" t={progress} from={0} to={1} frames={193} />}>
                 <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} />
                 <MovingKeyLight focus={[1.2, 1.6, 1.6]} reach={6.5} offset={[-5, 10, 8]} />
                 <BurstUnit progress={progress} focus={focus} bus={bus} live={live} />
