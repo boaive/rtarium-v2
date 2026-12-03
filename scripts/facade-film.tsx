@@ -525,7 +525,7 @@ const LISTING_BLACK = '#080808'
  */
 const BARRIER = [WaterScene, ThermalScene, StructureScene]
 const COMPONENTS = [AnchorScene, DayScene, NightScene]
-function ListingPointFilm({ scenes, n, shadows = false, ground = LISTING_BLACK }: { scenes: typeof BARRIER | typeof COMPONENTS; n: number; shadows?: boolean; ground?: string }) {
+function ListingPointFilm({ scenes, n, shadows = false, ground = LISTING_BLACK, keyLight = false }: { scenes: typeof BARRIER | typeof COMPONENTS; n: number; shadows?: boolean; ground?: string; /** a wide screen's barrier box keeps the key light (Barrier: ListingView) */ keyLight?: boolean }) {
   const Scene = scenes[n]
   const bus = useMemo(createBus, [])
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
@@ -550,8 +550,8 @@ function ListingPointFilm({ scenes, n, shadows = false, ground = LISTING_BLACK }
   useFilm(POINT_FRAMES / FPS, 0, paint, step, clockAt)
   return (
     <Frame background={ground}>
-      <Stage3D shadows={shadows} keyLight={false} film>
-        <Scene t={t} bus={bus} live={live} compact />
+      <Stage3D shadows={shadows} keyLight={keyLight} film>
+        <Scene t={t} bus={bus} live={live} compact={!WIDE} />
       </Stage3D>
     </Frame>
   )
@@ -1355,7 +1355,7 @@ function Film() {
   if (scene === 'unitized-layers') return <UnitizedLayers />
   if (scene === 'unitized-hang') return <UnitizedHang />
   if (scene === 'rainscreen-hero') return <RainscreenHero />
-  if (scene.startsWith('rainscreen-barrier-')) return <ListingPointFilm scenes={BARRIER} n={Number(scene.slice(-1)) - 1} />
+  if (scene.startsWith('rainscreen-barrier-')) return <ListingPointFilm scenes={BARRIER} n={Number(scene.slice(-1)) - 1} keyLight={WIDE} />
   if (scene === 'rainscreen-install') return <RainscreenInstall />
   if (scene === 'rainscreen-bridge') return <RainscreenBridge />
   if (scene === 'stud-hero') return <StudHero />
