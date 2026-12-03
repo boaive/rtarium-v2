@@ -138,6 +138,10 @@ import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS3
 import { TRIO as WP_TRIO } from '../src/walls/Streams'
 import { STREAMS as WP_STREAMS } from '../src/walls/content'
 import { WallsTrio } from '../src/walls/three/WallsTrio'
+import { BurstUnit, burstShot } from '../src/facade/three/unit/BurstUnit'
+import { PieceStage, RUN_AT as WP_RUN_AT, STILL100 as WP_STILL100, STILL30 as WP_STILL30 } from '../src/walls/three/PieceStage'
+import { StreamScene } from '../src/walls/three/StreamScene'
+import { buildingOf, type BuildId } from '../src/walls/three/buildings'
 
 declare global {
   interface Window {
@@ -1327,7 +1331,105 @@ function WideTrade({ t, k, bus, live }: { t: Progress; k: number; bus: ReturnTyp
   )
 }
 
+/** a ground painted as a CSS radial-gradient(rx% ry% at cx% cy%, stops) is */
+const radialGround = (rx: number, ry: number, cx: number, cy: number, stops: [number, string][]) => (g: CanvasRenderingContext2D, w: number, h: number) => {
+  g.save()
+  g.fillStyle = stops[stops.length - 1][1]
+  g.fillRect(0, 0, w, h)
+  g.translate(w * cx, h * cy)
+  g.scale(w * rx, h * ry)
+  const r = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+  for (const [at, c] of stops) r.addColorStop(at, c)
+  g.fillStyle = r
+  g.fillRect(-4, -4, 8, 8)
+  g.restore()
+}
+/** a wide screen's black box (unitized.css `.fu-box__clip`): the six layers' and the panels' */
+const BOX_GROUND = 'radial-gradient(120% 90% at 50% 34%, #1e1e1d 0%, #151515 52%, #101010 100%)'
+const boxGround = radialGround(1.2, 0.9, 0.5, 0.34, [
+  [0, '#1e1e1d'],
+  [0.52, '#151515'],
+  [1, '#101010'],
+])
+
+/** the six layers in a wide screen's box (unitized/Layers: LayersWide), put together by the run of scroll, 0..1 */
+function WideLayers() {
+  const bus = useMemo(createBus, [])
+  // (LayersWide's shot: burstShot, its distance by the box's ROOM, 1.08)
+  const shotAt = useMemo(
+    () => (p: number) => {
+      const s = burstShot(p, false)
+      return { ...s, dist: s.dist * 1.08 }
+    },
+    [],
+  )
+  return (
+    <Track from={0} to={1} frames={8 * FPS + 1} ground={boxGround} background={BOX_GROUND} keyLight={false} settle={24}>
+      {(t, live) => (
+        <>
+          <ScrubRig progress={t} shotAt={shotAt} sway={0} live={live} />
+          <MovingKeyLight focus={[1.2, 1.6, 1.6]} reach={6.5} offset={[-5, 10, 8]} />
+          <BurstUnit progress={t} focus={null} bus={bus} live={live} />
+        </>
+      )}
+    </Track>
+  )
+}
+
+/** where a panel's story stands at its clock `s` (walls/Panels: tAt): 0 whole, coming in; 1 opened; 2 closed up whole */
+function wpTAt(which: 30 | 100, s: number) {
+  if (s <= 1) {
+    const a = Math.max(0, s)
+    return which === 30 ? WP_STILL30 * a : WP_RUN_AT.close30[1] + (WP_STILL100 - WP_RUN_AT.close30[1]) * a
+  }
+  const [c0, c1] = which === 30 ? WP_RUN_AT.close30 : WP_RUN_AT.close100
+  return c0 + (c1 - c0) * Math.min(1, s - 1)
+}
+/** PanelsWide's room in its box: clear of the read-out at the top left, its rows of numbers, the hint at the foot */
+const WIDE_PANEL_ROOM = { x: 0.04, y: 0.15, w: 0.92, h: 0.66 }
+
+/** a panel in a wide screen's box (walls/Panels: PanelsWide), its story's clock from coming in (0) to opened (1) to closed (2) */
+function WidePanel({ which }: { which: 30 | 100 }) {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: WIDE_PANEL_ROOM }), [])
+  const focus = useMemo<{ current: string | null }>(() => ({ current: null }), [])
+  return (
+    <Track from={0} to={2} frames={Math.round((WP_OPEN[which] + WP_CLOSE) * FPS) + 1} ground={boxGround} background={BOX_GROUND} keyLight={false} settle={24}>
+      {(s, live) => <PanelStory s={s} which={which} bus={bus} room={room} focus={focus} live={live} />}
+    </Track>
+  )
+}
+function PanelStory({ s, which, bus, room, focus, live }: { s: Progress; which: 30 | 100; bus: ReturnType<typeof createBus>; room: { current: typeof WIDE_PANEL_ROOM }; focus: { current: string | null }; live: { current: boolean } }) {
+  const t = useMemo<Progress>(() => ({ value: wpTAt(which, 0), listeners: new Set() }), [which])
+  useEffect(() => {
+    const on = () => {
+      t.value = wpTAt(which, s.value)
+      t.listeners.forEach((f) => f())
+    }
+    on()
+    s.listeners.add(on)
+    return () => void s.listeners.delete(on)
+  }, [s, t, which])
+  return <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
+}
+
+/** a stream's building going up on a wide screen (walls/Streams: BuildPinned), its whole play (9 s) */
+function WideStreamBuild({ id }: { id: BuildId }) {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: WIDE_STREAM }), [])
+  const building = useMemo(() => buildingOf(id), [id])
+  return (
+    <Track from={0} to={1} frames={9 * FPS + 1} ground={hangGround} background={HANG_GROUND} keyLight={false} settle={24}>
+      {(t) => <StreamScene progress={t} bus={bus} room={room} building={building} />}
+    </Track>
+  )
+}
+
 function Film() {
+  if (WIDE && scene === 'unitized-layers') return <WideLayers />
+  if (WIDE && (scene === 'wp-panel30' || scene === 'wp-panel100')) return <WidePanel which={scene === 'wp-panel30' ? 30 : 100} />
+  const build = WIDE ? /^wp-(housing|hub|rc|peb)-build$/.exec(scene) : null
+  if (build) return <WideStreamBuild id={build[1] as BuildId} />
   const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
   if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
   if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
