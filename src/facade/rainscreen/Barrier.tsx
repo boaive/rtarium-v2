@@ -5,6 +5,7 @@ import { Stage3D, LabelProjector, Labels, type LabelSpec } from '../three/Stage3
 import { createBus, type LabelBus } from '../three/kit'
 import { StructureScene, ThermalScene, WaterScene } from '../three/rain/BarrierScenes'
 import { listingStops, smooth, type Progress } from '../progress'
+import { TrackFilm } from '../films'
 import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
@@ -201,7 +202,7 @@ function ListingView({ item, k, L, compact, refs }: { item: Listing; k: number; 
         >
           <div ref={(el) => void (refs.viewIn[k] = el)} className="fr-bw__in">
             <div className="fr-bw__win">
-              <Stage3D>
+              <Stage3D fallback={<TrackFilm name={`rainscreen-barrier-${k + 1}-wide`} t={refs.t[k]} from={0} to={1} frames={48} />}>
                 <Scene t={refs.t[k]} bus={bus} live={live} compact={compact} />
                 <LabelProjector bus={bus} bottom={8} />
               </Stage3D>

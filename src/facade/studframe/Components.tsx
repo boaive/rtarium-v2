@@ -5,6 +5,7 @@ import { Stage3D } from '../three/Stage3D'
 import { createBus, type LabelBus } from '../three/kit'
 import { AnchorScene, DayScene, NightScene } from '../three/stud/ComponentScenes'
 import { listingStops, smooth, type Progress } from '../progress'
+import { TrackFilm } from '../films'
 import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
@@ -176,7 +177,7 @@ function ListingView({ item, k, L, compact, refs }: { item: Listing; k: number; 
         >
           <div ref={(el) => void (refs.viewIn[k] = el)} className="fr-bw__in">
             <div className="fr-bw__win">
-              <Stage3D shadows keyLight={false}>
+              <Stage3D shadows keyLight={false} fallback={<TrackFilm name={`stud-components-${k + 1}-wide`} t={refs.t[k]} from={0} to={1} frames={48} />}>
                 <Scene t={refs.t[k]} bus={bus} live={live} compact={compact} />
               </Stage3D>
             </div>
