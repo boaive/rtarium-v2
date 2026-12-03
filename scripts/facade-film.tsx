@@ -1425,7 +1425,31 @@ function WideStreamBuild({ id }: { id: BuildId }) {
   )
 }
 
+/** the systems' or the floors' band on a wide screen (unitized/More: MoreColumns; data/More: MoreWide): all but the
+ * page's own (`current`), each swaying once in 16 s on the page's ground, as the band shows them once risen */
+function WideMore({ kind, current }: { kind: 'systems' | 'flooring'; current: string | null }) {
+  const live = useMemo(() => ({ current: true }), [])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  useFilm(SWAY, 4, hangGround, step, clockAt)
+  const ids: string[] = kind === 'systems' ? SYSTEMS.map((s) => s.id) : FLOORING_APPS.map((a) => a.id)
+  const pick = ids.map((_, n) => n).filter((n) => ids[n] !== current)
+  return (
+    <Frame background={HANG_GROUND}>
+      <Stage3D shadows keyLight={false} film>
+        {kind === 'systems' ? (
+          <SystemsTrio play hover={null} live={live} pick={pick} fill={pick.length === ids.length ? 0.62 : 0.7} headroom={0.13} />
+        ) : (
+          <FlooringTrio play hover={null} live={live} pick={pick} />
+        )}
+      </Stage3D>
+    </Frame>
+  )
+}
+
 function Film() {
+  const more = WIDE ? /^(systems|flooring)-more(?:-(\w+))?$/.exec(scene) : null
+  if (more) return <WideMore kind={more[1] as 'systems' | 'flooring'} current={more[2] ?? null} />
   if (WIDE && scene === 'unitized-layers') return <WideLayers />
   if (WIDE && (scene === 'wp-panel30' || scene === 'wp-panel100')) return <WidePanel which={scene === 'wp-panel30' ? 30 : 100} />
   const build = WIDE ? /^wp-(housing|hub|rc|peb)-build$/.exec(scene) : null
