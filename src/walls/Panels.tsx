@@ -13,7 +13,7 @@ import { Loupe } from './three/Loupe'
 import { Block, Figures, Sheet, Steps, useSheet } from './Sheet'
 import { PanelPlan, Section100, Section30, TiePlate } from './Diagrams'
 import { PAIRED, REVIEW, SOLID } from './content'
-import { StepFilm } from '../facade/films'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * The panels, on yellow, pinned for one scroll, in the format of the Unitized page's six layers: on the left the panel's
@@ -265,6 +265,8 @@ function PanelsWide({ which }: { which: Which }) {
   const STILL = which === 30 ? STILL30 : STILL100
   const t = useMemo<Progress>(() => ({ value: compact ? STILL : which === 30 ? 0 : RUN_AT.close30[1], listeners: new Set() }), [compact, STILL, which])
   const bus = useMemo(createBus, [])
+  /** the story's clock (0..2), for the panel's film where there is no 3D */
+  const story = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   /** which of its parts is picked */
   const [part, setPart] = useState<number | null>(null)
   /** where its story is going: 0 whole, coming in; 1 opened; 2 closed up whole */
@@ -315,6 +317,10 @@ function PanelsWide({ which }: { which: Which }) {
       if (t.value !== v) {
         t.value = v
         t.listeners.forEach((f) => f())
+      }
+      if (story.value !== s) {
+        story.value = s
+        story.listeners.forEach((f) => f())
       }
       // (a render only when it changes: every render of the section draws its stage again)
       if (atRest !== (s === 1)) {
@@ -388,7 +394,7 @@ function PanelsWide({ which }: { which: Which }) {
       window.removeEventListener('scroll', on)
       window.removeEventListener('resize', resized)
     }
-  }, [compact, t, which])
+  }, [compact, t, which, story])
 
   // closed up (or not yet opened), no part is picked
   useEffect(() => {
@@ -498,7 +504,7 @@ function PanelsWide({ which }: { which: Which }) {
           <figure className="fu-sheet" aria-label={`The ${which === 30 ? 'solid' : 'SIP insulated'} panel, opened, its parts numbered`}>
             <div ref={box} className="fu-box fu-sheet__box">
               <div className="fu-box__clip fu-sheet__view on-black" onClick={pickNumber}>
-                <Stage3D shadows keyLight={false} sharp>
+                <Stage3D shadows keyLight={false} sharp fallback={<TrackFilm name={`wp-panel${which}-wide`} t={story} from={0} to={2} frames={which === 30 ? 95 : 147} />}>
                   <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
                   <LabelProjector bus={bus} bottom={58} top={20} rows={34} />
                 </Stage3D>

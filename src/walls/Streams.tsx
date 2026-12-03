@@ -22,7 +22,7 @@ import { HomePlan, InfillSection, PortalSection, ShedElevation } from './Diagram
 import { CASES, REVIEW, STREAMS, type StreamId } from './content'
 import { WaysCards } from '../facade/WaysCards'
 import { FrameStations } from '../flooring/FrameStations'
-import { LoopFilm } from '../facade/films'
+import { LoopFilm, TrackFilm } from '../facade/films'
 
 /**
  * Streams, on warm white. First the choice: three cards, as the overview's systems stand, each with a still of its
@@ -617,7 +617,7 @@ function BuildPinned({
           </div>
         </div>
         <div className="fu-hang__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm key={which} name={`wp-${which}-build-wide`} t={progress} from={0} to={1} frames={217} />}>
             <StreamScene progress={progress} bus={bus} room={room} building={building} />
             <FollowScroll progress={progress} />
             <LabelProjector bus={bus} bottom={110} />
