@@ -85,6 +85,8 @@ import { HERO_TARGET, HeroUnit } from '../src/facade/three/unit/HeroUnit'
 import { LayerRun } from '../src/facade/unitized/Layers'
 import { CLIP_MS, PHASES } from '../src/facade/unitized/Hang'
 import { HangScene, hangShot } from '../src/facade/three/unit/HangScene'
+import { FlawPanel, type FlawMix } from '../src/facade/three/unit/FlawPanel'
+import { TradePanel } from '../src/facade/three/rain/TradePanel'
 import { shots as rainShots } from '../src/facade/rainscreen/Hero'
 import { HERO_FOCUS as RAIN_FOCUS, HERO_TARGET as RAIN_TARGET, HeroWall } from '../src/facade/three/rain/HeroWall'
 import { StructureScene, ThermalScene, WaterScene } from '../src/facade/three/rain/BarrierScenes'
@@ -1246,7 +1248,88 @@ function WideHang({ t, live, bus }: { t: Progress; live: { current: boolean }; b
   )
 }
 
+/** a card on black (unitized.css `.fu-prob__frame`): radial-gradient(60% 50% at 50% 42%, rgb(242 240 233 / 0.07), transparent 72%) on --black */
+const CARD_ON_BLACK = 'radial-gradient(60% 50% at 50% 42%, rgba(242, 240, 233, 0.07), rgba(242, 240, 233, 0) 72%), #080808'
+function cardOnBlack(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.save()
+  g.fillStyle = '#080808'
+  g.fillRect(0, 0, w, h)
+  g.translate(w * 0.5, h * 0.42)
+  g.scale(w * 0.6, h * 0.5)
+  const r = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+  r.addColorStop(0, 'rgba(242, 240, 233, 0.07)')
+  r.addColorStop(0.72, 'rgba(242, 240, 233, 0)')
+  r.addColorStop(1, 'rgba(242, 240, 233, 0)')
+  g.fillStyle = r
+  g.fillRect(-2, -2, 4, 4)
+  g.restore()
+}
+/** a card's loop, played (CardOpen LOOP.play: 3.4 s), a frame for each 24th of a second */
+const CARD_FRAMES = 82
+/** FailCards' room in a card: the scene keeps to the whole of it */
+const FAIL_CARD_ROOM: BuildRoom = { x: 0.05, y: 0.06, w: 0.9, h: 0.86 }
+
+/** a card of a wide screen's row (Flaws, Trade, FailCards: Card), its loop's play from start to played out */
+function WideCard({ kind, k }: { kind: string; k: number }) {
+  const bus = useMemo(createBus, [])
+  const room = useMemo(() => ({ current: FAIL_CARD_ROOM }), [])
+  if (kind === 'unitized-flaw')
+    return (
+      <Track from={0} to={1} frames={CARD_FRAMES} ground={cardOnBlack} background={CARD_ON_BLACK} keyLight={false}>
+        {(t, live) => <WideFlaw t={t} k={k} bus={bus} live={live} />}
+      </Track>
+    )
+  if (kind === 'rainscreen-trade')
+    return (
+      <Track from={0} to={1} frames={CARD_FRAMES} ground={cardOnBlack} background={CARD_ON_BLACK} keyLight={false}>
+        {(t, live) => <WideTrade t={t} k={k} bus={bus} live={live} />}
+      </Track>
+    )
+  const beat = (kind === 'aw-fail-card' ? AW_BEATS : SC_BEATS)[k]
+  return (
+    <Track from={beat[0]} to={beat[1]} frames={CARD_FRAMES} ground={cardOnBlack} background={CARD_ON_BLACK}>
+      {(t, live) => (kind === 'aw-fail-card' ? <AwFailScene t={t} bus={bus} compact={false} room={room} live={live} /> : <ScThreatScene t={t} bus={bus} compact={false} room={room} live={live} />)}
+    </Track>
+  )
+}
+
+/** a problem's card (unitized/Flaws: Card), its panel showing its own flaw as it plays */
+function WideFlaw({ t, k, bus, live }: { t: Progress; k: number; bus: ReturnType<typeof createBus>; live: { current: boolean } }) {
+  const mix = useRef<FlawMix>({ w: [0, 1, 2, 3].map((i) => Number(i === k)), act: [0, 0, 0, 0] })
+  useEffect(() => {
+    const on = () => void (mix.current.act = [0, 1, 2, 3].map((i) => (i === k ? t.value : 0)))
+    on()
+    t.listeners.add(on)
+    return () => void t.listeners.delete(on)
+  }, [t, k])
+  return (
+    <>
+      <MovingKeyLight focus={[0, 0, 0]} reach={1.6} />
+      <FlawPanel mix={mix} hover={null} bus={bus} live={live} compact={false} card />
+    </>
+  )
+}
+
+/** a material's card (rainscreen/Trade: Card), its panel showing what it costs as it plays */
+function WideTrade({ t, k, bus, live }: { t: Progress; k: number; bus: ReturnType<typeof createBus>; live: { current: boolean } }) {
+  const act = useRef(0)
+  useEffect(() => {
+    const on = () => void (act.current = t.value)
+    on()
+    t.listeners.add(on)
+    return () => void t.listeners.delete(on)
+  }, [t])
+  return (
+    <>
+      <MovingKeyLight focus={[0, 0, 0]} reach={1.6} />
+      <TradePanel k={k} act={act} hover={false} bus={bus} live={live} compact={false} card />
+    </>
+  )
+}
+
 function Film() {
+  const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
+  if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
   if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
   if (scene === 'wp-hero') return WIDE ? <WpHeroLoop /> : <WpHero />
   if (scene === 'wp-answers') return <WpAnswers />
