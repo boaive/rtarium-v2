@@ -15,6 +15,7 @@ import './styles/consent.css'
 import { App } from './App'
 import { startSmoothScroll } from './lib/scroll'
 import { startAnalytics } from './lib/analytics'
+import { startMarketing } from './lib/marketing'
 import { runOpener } from './opener'
 import { startSettle } from './lib/settle'
 import { startGlDebug } from './dev/gldebug'
@@ -23,6 +24,9 @@ import { startGlDebug } from './dev/gldebug'
 startGlDebug()
 startSmoothScroll()
 startAnalytics()
+// the ad platforms (Meta), behind the same answer. (The arrival's campaign tags and ad click ID were read as the code
+// loaded, before the app renders and its router drops the query: src/lib/arrival.ts)
+startMarketing()
 // (a phone: a pinned section that reads best at rest on a stop is glided there slowly once the scroll stops)
 startSettle()
 

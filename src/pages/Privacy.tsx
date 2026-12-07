@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
-import { GA_ID, openConsentSettings, useConsent } from '../lib/analytics'
+import { GA_ID } from '../lib/analytics'
+import { openConsentSettings, useConsent } from '../lib/consent'
 import { SITE } from '../content/site'
 
 /**
  * The privacy notice. It says only what the site does today: the enquiry form, the check that a person is sending it,
- * the host, and Google Analytics (off until accepted). HEMISPHERE ONE should read it before launch and add anything its
- * own policy requires (the company's registered details, how long enquiries are kept).
+ * the host, and Google Analytics and the Meta Pixel (both off until accepted, one answer for both). HEMISPHERE ONE
+ * should read it before launch and add anything its own policy requires (the company's registered details, how long
+ * enquiries are kept). Anything new that the cookie notice covers raises CONSENT_VERSION (src/lib/consent.ts).
  */
 export function PrivacyPage() {
   const { choice } = useConsent()
@@ -49,7 +51,15 @@ export function PrivacyPage() {
         </div>
 
         <div className="legal__section">
-          <h2>Analytics, only if you accept</h2>
+          <h2>Analytics and advertising, only if you accept</h2>
+          <p>
+            The cookie notice asks once, for both of the uses below. If you decline, or do not answer, neither Google
+            Analytics nor the Meta Pixel is loaded, and nothing is sent to Google or Meta.
+          </p>
+        </div>
+
+        <div className="legal__section">
+          <h2>Analytics (Google)</h2>
           <p>
             If you accept, we use Google Analytics to count visits and see which pages and sections are read and for how
             long, which links and buttons are used, how far people get through the enquiry form (the step reached, never what
@@ -58,12 +68,53 @@ export function PrivacyPage() {
             <code>_ga</code> and <code>{cookie}</code>. We do not send what you type into the enquiry form, or your name or
             email address.
           </p>
+        </div>
+
+        <div className="legal__section">
+          <h2>Advertising measurement (Meta)</h2>
           <p>
-            If you decline, or do not answer, Google Analytics is not loaded and nothing is sent to Google. You can
-            change your answer at any time. Declining removes the cookies it set.
+            If you accept, we use the Meta Pixel, from Meta Platforms, to measure the adverts we run on Facebook and
+            Instagram and to show them to people likely to be interested. It tells Meta which pages of this site you
+            open, which of our application pages you view (and which area they belong to), when you use our email
+            link, when you start the enquiry form and when an enquiry is sent (with the area of interest you chose).
+            Your browser also sends Meta what it sends any site: the page address, the page you came from, your
+            network address and the kind of device and browser. It sets two cookies, <code>_fbp</code> and, if you
+            arrive from one of our adverts, <code>_fbc</code>, kept for up to 90 days.
           </p>
           <p>
-            Your answer is kept in your browser only{choice ? `. At the moment it is: ${choice === 'granted' ? 'accepted' : 'declined'}` : ', and none has been given yet'}.
+            We never send Meta your name, email address, phone number, company or message, not even in coded form. Meta
+            may combine what it receives with what it knows from your use of its own services and use it for its own
+            purposes, including advertising, as its{' '}
+            <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noreferrer">
+              privacy policy
+            </a>{' '}
+            explains. You can control the adverts Meta shows you in your{' '}
+            <a href="https://www.facebook.com/adpreferences/" target="_blank" rel="noreferrer">
+              Meta ad preferences
+            </a>
+            , and about interest-based advertising in general at{' '}
+            <a href="https://youronlinechoices.eu/" target="_blank" rel="noreferrer">
+              youronlinechoices.eu
+            </a>{' '}
+            or{' '}
+            <a href="https://optout.aboutads.info/" target="_blank" rel="noreferrer">
+              aboutads.info
+            </a>
+            .
+          </p>
+        </div>
+
+        <div className="legal__section">
+          <h2>Changing your mind</h2>
+          <p>
+            You can change your answer at any time, here or under Cookie settings at the foot of every page.
+            Withdrawing stops Google Analytics and the Meta Pixel at once and removes the cookies they set in your
+            browser. It does not undo what was sent before.
+          </p>
+          <p>
+            Your answer is kept in your browser only, with the day you give it.{' '}
+            {choice ? `At the moment it is: ${choice === 'granted' ? 'accepted' : 'declined'}.` : 'None has been given yet.'} When
+            this notice changes to cover something new, you are asked again.
           </p>
           <button type="button" className="pill pill--solid legal__button" onClick={openConsentSettings}>
             Change my choice
@@ -78,7 +129,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <p className="legal__updated">Last updated 16 November 2026.</p>
+        <p className="legal__updated">Last updated 7 December 2026.</p>
       </div>
     </section>
   )
