@@ -4,7 +4,8 @@ import { LIVE } from './live'
 import type { MarketingEvent, Platform } from './marketing'
 
 /**
- * The Meta Pixel (dataset "RTARIUM"), one of the ad platforms behind src/lib/marketing.ts. It is Meta's own base code,
+ * The Meta Pixel (dataset "RTARIUM - rtarium.com", owned by the Rtarium business portfolio with the Page, Instagram
+ * account and ad account), one of the ad platforms behind src/lib/marketing.ts. It is Meta's own base code,
  * loaded only once the visitor accepts, with these differences:
  *
  * - Its own PageView on loading is left out: the site sends one per page opened (marketing.ts), and Meta's watch on
@@ -13,12 +14,15 @@ import type { MarketingEvent, Platform } from './marketing'
  * - Its `<noscript>` image is left out: it would report a visit before, and without, any answer.
  * - Automatic configuration is off (`autoConfig`, "manual only"): Meta does not read the page's buttons, their words
  *   or its metadata, and sends only the events listed in `send`. Automatic advanced matching must also stay off in
- *   Events Manager (the dataset's Settings); nothing here ever passes an email or phone, hashed or not.
+ *   Events Manager (the dataset's Settings), with "Automatic events" and "Automatically include more detailed page and
+ *   product info"; nothing here ever passes an email or phone, hashed or not.
  * - Withdrawing consent tells Meta to stop (`consent`, `revoke`) and removes its cookies, `_fbp` and `_fbc`.
  * - Off the real site (localhost, a preview address) Meta's script is not loaded; every call is logged as `[meta]`.
  */
 
-export const META_PIXEL_ID = '1912788123047159'
+/** dataset "RTARIUM - rtarium.com" in the Rtarium business portfolio (2832122947188979), connected to the RTarium ad
+ *  account. (An earlier dataset, 1912788123047159, sits in the Hemisphere.One portfolio and is not used.) */
+export const META_PIXEL_ID = '2267930890803190'
 const SRC = 'https://connect.facebook.net/en_US/fbevents.js'
 
 type Fbq = {
