@@ -1,4 +1,4 @@
-import { arrival, campaignTagsOf } from './arrival'
+import { arrival, campaignTagsOf, markReported, wasReported } from './arrival'
 import { clearCookie, consentGranted, getConsent, subscribeConsent } from './consent'
 import { LIVE } from './live'
 import { marketingContact, marketingEnquiryStart, marketingLead, type ContactMethod } from './marketing'
@@ -88,19 +88,20 @@ export function sectionOf(path: string) {
   return GROUPS.has(first) ? first : 'not-found'
 }
 
-/** a page view has gone out on this load: the arrival's campaign has been reported */
-let attributed = false
+/** a page view has gone out: the arrival's campaign has been reported (on this load, or before a reload of this tab) */
+let attributed = wasReported()
 /**
  * the arrival's ad details (ad, ad set, placement: src/lib/arrival.ts), which Google has no field for: with every
  * event from the first page view on, so a lead can be read by the ad that brought it (event-scoped custom dimensions)
  */
-let adDetails: Record<string, string> = {}
+const adDetails: Record<string, string> = { ...arrival.ad }
 
 /**
  * The campaign tags a shared link may carry ("?utm_source=linkedin&utm_medium=social&utm_campaign=launch"), and nothing
  * else of the query (src/lib/arrival.ts lists them). The page's own address, or, for the first page view of the visit,
- * the arrival's: the router drops the query on its first move, so a visitor who accepted only after moving on would
- * otherwise be counted as direct.
+ * the arrival's: the router drops the query on its first move, so a visitor who accepted only after moving on (or
+ * reloaded a later page: src/lib/arrival.ts keeps the tags in the tab's history) would otherwise be counted as direct.
+ * The arrival's tags go out once a visit, not again on a reload.
  */
 function campaignQuery() {
   const now = campaignTagsOf(window.location.search)
@@ -119,8 +120,8 @@ export function trackPage(path: string) {
   if (!granted()) return
   const at = withSlash(path)
   const location = `${window.location.origin}${at}${campaignQuery()}`
-  if (!attributed) adDetails = { ...arrival.ad }
   attributed = true
+  markReported()
   // (every event after it on this page, clicks, sections and the form, is reported on the same address)
   send('set', { page_location: location, page_path: at })
   send('event', 'page_view', {

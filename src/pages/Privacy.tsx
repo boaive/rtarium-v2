@@ -37,6 +37,14 @@ export function PrivacyPage() {
             confirmation, and a record is kept so it is not lost.
           </p>
           <p>
+            With the enquiry we also send how you reached the site: the campaign tags of the link you followed (for one of
+            our adverts, also the advert's and ad set's numbers and where it was shown), or the name of the site that sent
+            you; the page you landed on; and the day. Our server adds the country your connection comes from. We keep
+            these with the enquiry to learn which posts and adverts bring enquiries. They go with every enquiry, whether
+            or not you accepted cookies; if you accepted, the enquiry also carries the first such link that brought you,
+            within the last 90 days.
+          </p>
+          <p>
             Before an enquiry is accepted, Cloudflare Turnstile checks that a person is sending it, and your network
             address is used to limit how many enquiries one address can send in a minute.
           </p>
@@ -63,10 +71,11 @@ export function PrivacyPage() {
           <p>
             If you accept, we use Google Analytics to count visits and see which pages and sections are read and for how
             long, which links and buttons are used, how far people get through the enquiry form (the step reached, never what
-            is typed), when a page or a script fails, how people arrive, and the kind of device and browser they use, so we
-            can improve the site. It sets two cookies,{' '}
-            <code>_ga</code> and <code>{cookie}</code>. We do not send what you type into the enquiry form, or your name or
-            email address.
+            is typed), when an enquiry is sent (with the area of interest chosen), when a page or a script fails, how people
+            arrive (the link's campaign tags and, for our adverts, the advert's and ad set's numbers and where it was shown),
+            and the kind of device and browser they use, so we can improve the site. It sets two cookies,{' '}
+            <code>_ga</code> and <code>{cookie}</code>, kept for up to two years. We do not send what you type into the
+            enquiry form, or your name or email address.
           </p>
         </div>
 
@@ -75,8 +84,9 @@ export function PrivacyPage() {
           <p>
             If you accept, we use the Meta Pixel, from Meta Platforms, to measure the adverts we run on Facebook and
             Instagram and to show them to people likely to be interested. It tells Meta which pages of this site you
-            open, which of our application pages you view (and which area they belong to), when you use our email
-            link, when you start the enquiry form and when an enquiry is sent (with the area of interest you chose).
+            open, which of our application pages you view (and which area they belong to), when you use one of our
+            contact links (email, or phone or WhatsApp where the site shows one), when you start the enquiry form and when
+            an enquiry is sent (with the area of interest you chose).
             Your browser also sends Meta what it sends any site: the page address, the page you came from, your
             network address and the kind of device and browser. It sets two cookies, <code>_fbp</code> and, if you
             arrive from one of our adverts, <code>_fbc</code>, kept for up to 90 days.
@@ -105,11 +115,39 @@ export function PrivacyPage() {
         </div>
 
         <div className="legal__section">
+          <h2>What is kept in your browser</h2>
+          <ul>
+            <li>
+              Your answer to the cookie notice, with the day and the version of the notice you answered, until you change
+              it or clear your browser's data.
+            </li>
+            <li>
+              How you reached the site (described under enquiries above): held in this tab's own page history while it is
+              open, so that reloading a page does not lose it. It is not a cookie, is gone when the tab is closed, and
+              leaves your browser only with an enquiry you send, or, if you accept, to Google and Meta as described above.
+              An advert's click number (<code>fbclid</code>), which is unique to one click, is held only in the open page
+              until you accept, and is then kept in Meta's <code>_fbc</code> cookie.
+            </li>
+            <li>
+              Only if you accept: the cookies of Google Analytics and the Meta Pixel described above; the first and the
+              latest link that brought you here, each for 90 days, to send with an enquiry; and, for the open tab, the
+              references of enquiries already reported to Meta, so none is counted twice.
+            </li>
+            <li>
+              A few notes the site needs to work, kept for the open tab only and never sent: whether the opening animation
+              has played, whether your device is shown the lighter version of the 3D views, which hints you have seen, and
+              whether a page had to be reloaded after the site was updated.
+            </li>
+          </ul>
+        </div>
+
+        <div className="legal__section">
           <h2>Changing your mind</h2>
           <p>
             You can change your answer at any time, here or under Cookie settings at the foot of every page.
-            Withdrawing stops Google Analytics and the Meta Pixel at once and removes the cookies they set in your
-            browser. It does not undo what was sent before.
+            Withdrawing stops Google Analytics and the Meta Pixel at once, removes the cookies they set in your browser
+            and the first and latest links kept for enquiries. It does not undo what was sent before, and an enquiry you
+            send still carries how you reached the site on this visit.
           </p>
           <p>
             Your answer is kept in your browser only, with the day you give it.{' '}

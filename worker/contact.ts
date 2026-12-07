@@ -1,4 +1,5 @@
 import { checkEnquiry, type Enquiry } from '../src/content/enquiry'
+import { cleanTouches, type Touches } from '../src/content/touch'
 import { alert } from './alert'
 import { db, type Sql } from './db'
 import type { Env } from './env'
@@ -165,8 +166,18 @@ async function verifyTurnstile(env: Env, token: string, ip: string | null, host:
   return 'ok'
 }
 
+/** where the enquiry came from: the visitor's first and latest campaign touches (src/content/touch.ts) and the country
+ *  Cloudflare places the request in. Kept with the enquiry so it can be traced to a campaign; nothing personal */
+type EnquirySource = { source: Touches; country: string | null }
+
+/** a two-letter country, never Cloudflare's "unknown" (XX) or Tor (T1) */
+function countryOf(request: Request): string | null {
+  const c = (request as Request & { cf?: { country?: unknown } }).cf?.country
+  return typeof c === 'string' && /^[A-Z]{2}$/.test(c) && c !== 'XX' ? c : null
+}
+
 /** step 7: the enquiry and its email jobs, saved in one transaction; or the same enquiry's reference, if it is a repeat */
-async function save(sql: Sql, e: Enquiry): Promise<{ ref: string; jobIds: string[] }> {
+async function save(sql: Sql, e: Enquiry, from: EnquirySource): Promise<{ ref: string; jobIds: string[] }> {
   const email = e.email.toLowerCase()
   for (let attempt = 1; ; attempt++) {
     try {
@@ -196,9 +207,14 @@ async function save(sql: Sql, e: Enquiry): Promise<{ ref: string; jobIds: string
           console.warn(`[contact] confirmation left out (this address ${sent.address} today, ${sent.hour} in all this hour; @${domainOf(email)})`)
 
         const ref = reference(new Date())
+        // (each touch goes as JSON text, read by the database as jsonb: `::text` first, or the driver, seeing a jsonb
+        // parameter, would encode the text again and the column would hold one quoted string, not an object)
         const [row] = await tx<{ id: string }[]>`
-          insert into enquiries (ref, name, email, phone, company, interest, message)
-          values (${ref}, ${e.name}, ${e.email}, ${e.phone || null}, ${e.company || null}, ${e.interest}, ${e.message})
+          insert into enquiries (ref, name, email, phone, company, interest, message, first_touch, latest_touch, country)
+          values (${ref}, ${e.name}, ${e.email}, ${e.phone || null}, ${e.company || null}, ${e.interest}, ${e.message},
+                  ${from.source.first ? JSON.stringify(from.source.first) : null}::text::jsonb,
+                  ${from.source.latest ? JSON.stringify(from.source.latest) : null}::text::jsonb,
+                  ${from.country})
           returning id`
         const jobs = confirm
           ? await tx<{ id: string }[]>`
@@ -293,7 +309,8 @@ export async function handleContact(request: Request, env: Env, ctx: ExecutionCo
   // 7. saved, then 8. queued
   const sql = db(env)
   try {
-    const saved = await save(sql, checked.enquiry)
+    // the source is never a reason to refuse an enquiry: anything malformed is simply left out
+    const saved = await save(sql, checked.enquiry, { source: cleanTouches(body.source), country: countryOf(request) })
     if (saved.jobIds.length) {
       try {
         await env.EMAIL_QUEUE.sendBatch(saved.jobIds.map((jobId) => ({ body: { jobId } })))

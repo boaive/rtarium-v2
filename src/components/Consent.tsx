@@ -35,8 +35,9 @@ export function Consent() {
       </h2>
       <p className="consent__text">
         With your agreement we use Google Analytics to see how the site is used, and the Meta Pixel to measure our ads
-        on Facebook and Instagram, which Meta may also use for advertising. Both set cookies. Nothing is sent to Google
-        or Meta unless you accept. You can change your mind at any time under Cookie settings.{' '}
+        on Facebook and Instagram, which Meta may also use for its own advertising. Both set cookies, and we keep a note
+        in your browser of the link that first and last brought you here. Nothing is sent to Google or Meta unless you
+        accept. You can change your mind at any time under Cookie settings.{' '}
         <Link to="/privacy">Privacy</Link>
       </p>
       <div className="consent__actions">

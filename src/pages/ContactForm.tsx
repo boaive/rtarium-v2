@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { prefersReducedMotion } from '../lib/motion'
 import { trackEnquiry, trackForm } from '../lib/analytics'
+import { touches } from '../lib/touch'
 import { ENQUIRY_FIELDS, INTERESTS, cleanField, enquiryField, fieldProblem, type Enquiry } from '../content/enquiry'
 import { ENQUIRY_ADDRESS, SITE, TURNSTILE_SITE_KEY } from '../content/site'
 import { Turnstile, type TurnstileHandle } from '../components/Turnstile'
@@ -254,7 +255,7 @@ export function Contact({ labelledBy, points }: { labelledBy: string; points?: R
       const r = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...cleaned(v), website: trap, turnstileToken: token }),
+        body: JSON.stringify({ ...cleaned(v), website: trap, turnstileToken: token, source: touches() }),
         signal: stop.signal,
       })
       const out = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; field?: string }
