@@ -20,7 +20,9 @@ import { COMPACT_QUERY, useIsCompact } from './lib/motion'
 import { ScrollLine } from './components/ScrollLine'
 import { Consent } from './components/Consent'
 import { PrivacyPage } from './pages/Privacy'
-import { startSectionTimer, trackPage, useConsent } from './lib/analytics'
+import { startSectionTimer, trackPage } from './lib/analytics'
+import { useConsent } from './lib/consent'
+import { marketingPage, notePage } from './lib/marketing'
 import { startStepTimer } from './lib/stepTimer'
 
 /** Façade & Cladding (overview and its three systems): its own chunk (src/lib/pages.ts) */
@@ -128,15 +130,21 @@ function PhoneLine() {
 }
 
 /**
- * One page view per route, once the visitor has accepted analytics. It waits a moment so the page has set its own
- * title (the lazy pages set it as they load), and the first one goes out the moment consent is given.
+ * One page view per route, once the visitor has accepted. It waits a moment so the page has set its own title (the
+ * lazy pages set it as they load), and the first one goes out the moment consent is given. The ad platforms get theirs
+ * at the same moment (src/lib/marketing.ts), once per page opened: an answer changed and changed back on the same
+ * page sends Google a second view, as before, but never the ad platforms.
  */
 function PageViews() {
   const { path } = useRoute()
   const { choice } = useConsent()
+  useEffect(() => notePage(path), [path])
   useEffect(() => {
     if (choice !== 'granted') return
-    const t = window.setTimeout(() => trackPage(path), 700)
+    const t = window.setTimeout(() => {
+      trackPage(path)
+      marketingPage()
+    }, 700)
     return () => window.clearTimeout(t)
   }, [path, choice])
   // time on each section of the page, once it has laid out

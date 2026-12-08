@@ -2,12 +2,13 @@ import { consentGranted, subscribeConsent } from './consent'
 
 /**
  * How this visit arrived: the campaign tags and ad details in the address the site was first opened at, the site that
- * sent the visitor (a referring site's name only), the page landed on and the day.
+ * sent the visitor (a referring site's name only), the page landed on and the day; and an ad's click ID.
  *
  * - Read once, when this module is first loaded (before the app renders). The router keeps only the path when it moves
- *   to another page, so without this a visitor who accepted after moving on would be counted as direct.
- * - The one place the arrival's address is read, for Google Analytics (src/lib/analytics.ts). An ad platform's click
- *   ID (fbclid for Meta, gclid for Google Ads) is added to CLICK_IDS in the release that adds that platform.
+ *   to another page, so without this a visitor who accepted after moving on would be counted as direct, and Meta
+ *   would lose its ad click.
+ * - The one place the arrival's address is read, for Google Analytics (src/lib/analytics.ts) and the ad platforms
+ *   (src/lib/meta.ts). A new platform's click ID (gclid for Google Ads, li_fat_id for LinkedIn) is added to CLICK_IDS.
  *
  * Where it is held (the owner's rule: nothing about the arrival is written anywhere on the device before Accept):
  * - Until the visitor accepts, everything here is held in memory only, in the open page. Moving between pages keeps it;
@@ -17,7 +18,8 @@ import { consentGranted, subscribeConsent } from './consent'
  *   the tab's own history entries (`history.state`, see `carried`): the current one at once, and each page the router
  *   opens after, so a later reload still knows them. They go when the tab is closed. Declining or withdrawing removes
  *   them from the current entry, and none is read back without acceptance.
- * - Click IDs are never written to history.
+ * - The ad's click ID (`fbclid`) is never written to history: after acceptance it goes into Meta's own click cookie
+ *   (src/lib/meta.ts).
  *
  * Meta's dynamic URL parameters, as the ads use them:
  *   utm_source={{site_source_name}}  utm_medium=paid_social  utm_campaign={{campaign.name}}  utm_term={{adset.name}}
@@ -41,8 +43,8 @@ export const CAMPAIGN_TAGS = [
 ] as const
 /** ad details it has no field for: sent as event parameters of the same names */
 export const AD_DETAILS = ['ad_id', 'adset_id', 'placement'] as const
-/** the ad platforms' click IDs, for their own scripts: none yet (the Meta Pixel release adds fbclid) */
-export const CLICK_IDS: readonly string[] = []
+/** the ad platforms' click IDs, for their own scripts */
+export const CLICK_IDS = ['fbclid'] as const
 
 const MAX = 100
 /** control characters and characters that change how text reads without showing */

@@ -1,34 +1,42 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * The visitor's answer to the cookie notice, for Google Analytics. Nothing optional runs until it is "granted";
- * "denied" or no answer leaves the page untouched.
+ * The visitor's one answer to the cookie notice, covering both optional kinds of tracking: analytics (Google Analytics)
+ * and advertising measurement (the Meta Pixel; later LinkedIn, Google Ads). Nothing optional runs until it is
+ * "granted"; "denied" or no answer leaves the page untouched.
  *
- * - The answer is kept in this browser only, under `rtarium:consent`, as the bare word "granted" or "denied": the same
- *   form the site has always used, so answers already given still count and an earlier version of the site reads them.
- * - When the notice starts to cover something new (an ad platform, a new purpose), the answer must be asked again:
- *   that release stores a versioned answer instead, and treats this bare word as no answer.
+ * - The answer is kept in this browser only, with the version of the notice it was given to and the day.
+ * - CONSENT_VERSION goes up whenever the notice starts to cover something new (a new platform, a new purpose). Every
+ *   answer given to an older notice then counts as no answer, and the notice asks again. Version 1 was the
+ *   Google-only notice (stored as the bare word "granted" or "denied").
  * - The answer can be changed at any time ("Cookie settings" in the footer, "Change my choice" on the privacy page).
  *   Whoever runs tracking subscribes here, and starts or stops it as the answer changes.
  */
 
+export const CONSENT_VERSION = 2
 const KEY = 'rtarium:consent'
 
 export type Choice = 'granted' | 'denied' | null
 type State = { choice: Choice; open: boolean }
+type Saved = { v: number; choice: 'granted' | 'denied'; day: string }
 
 function read(): Choice {
   try {
-    const v = window.localStorage.getItem(KEY)
-    return v === 'granted' || v === 'denied' ? v : null
+    const raw = window.localStorage.getItem(KEY)
+    if (!raw) return null
+    const saved = JSON.parse(raw) as Partial<Saved>
+    // an answer to an older notice (or anything unreadable, such as version 1's bare word) is no answer
+    if (saved?.v !== CONSENT_VERSION) return null
+    return saved.choice === 'granted' || saved.choice === 'denied' ? saved.choice : null
   } catch {
     return null
   }
 }
 
 function save(choice: 'granted' | 'denied') {
+  const saved: Saved = { v: CONSENT_VERSION, choice, day: new Date().toISOString().slice(0, 10) }
   try {
-    window.localStorage.setItem(KEY, choice)
+    window.localStorage.setItem(KEY, JSON.stringify(saved))
   } catch {}
 }
 
@@ -49,13 +57,13 @@ export function useConsent() {
   return useSyncExternalStore(subscribeConsent, getConsent, getConsent)
 }
 
-/** the visitor accepts analytics */
+/** the visitor accepts analytics and advertising measurement */
 export function acceptTracking() {
   save('granted')
   set({ choice: 'granted', open: false })
 }
 
-/** the visitor declines, or withdraws an earlier acceptance: analytics stops and its cookies are removed */
+/** the visitor declines, or withdraws an earlier acceptance: everything optional stops and its cookies are removed */
 export function declineTracking() {
   save('denied')
   set({ choice: 'denied', open: false })

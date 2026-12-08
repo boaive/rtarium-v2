@@ -1,10 +1,12 @@
 import { arrival, campaignTagsOf, markReported, wasReported } from './arrival'
 import { clearCookie, consentGranted, getConsent, subscribeConsent } from './consent'
 import { LIVE } from './live'
+import { marketingContact, marketingEnquiryStart, marketingLead, type ContactMethod } from './marketing'
 import { withSlash } from './url'
 
 /**
- * Google Analytics 4, behind the visitor's consent (src/lib/consent.ts).
+ * Google Analytics 4, behind the visitor's consent (src/lib/consent.ts: one answer covers analytics and advertising
+ * measurement).
  *
  * - Google's script is not loaded, and nothing is sent, until the visitor accepts. A refusal (or no answer) leaves the
  *   page exactly as it was.
@@ -14,6 +16,8 @@ import { withSlash } from './url'
  *   switch off "Page changes based on browser history events" under Enhanced measurement in the data stream, or each
  *   move would count twice.
  * - No personal data goes into an event: no form content, no email address, only what happened and where.
+ * - The same triggers (an email link, the enquiry form's start, an enquiry sent) also tell the ad platforms
+ *   (src/lib/marketing.ts), which keep their own count and send nothing twice.
  */
 
 /** the data stream's Measurement ID (public: it is in every page that uses it) */
@@ -105,9 +109,8 @@ const adDetails: Record<string, string> = { ...arrival.ad }
 /**
  * The campaign tags a shared link may carry ("?utm_source=linkedin&utm_medium=social&utm_campaign=launch"), and nothing
  * else of the query (src/lib/arrival.ts lists them). The page's own address, or, for the first page view of the visit,
- * the arrival's: the router drops the query on its first move, so a visitor who accepted only after moving on (or, once
- * accepted, reloaded a later page: src/lib/arrival.ts keeps the tags in the tab's history) would otherwise be counted as
- * direct.
+ * the arrival's: the router drops the query on its first move, so a visitor who accepted only after moving on (or
+ * reloaded a later page: src/lib/arrival.ts keeps the tags in the tab's history) would otherwise be counted as direct.
  * The arrival's tags go out once a visit, not again on a reload.
  */
 function campaignQuery() {
@@ -146,12 +149,20 @@ export function track(name: string, params: Record<string, string | number | boo
   send('event', name, { ...adDetails, ...params })
 }
 
-/** an enquiry reached the team (the server confirmed it was saved): Google's own "lead" event, a key event in the property */
-export const trackEnquiry = (interest?: string) => track('generate_lead', { method: 'enquiry_form', ...(interest ? { interest } : {}) })
+/**
+ * an enquiry reached the team: Google's own "lead" event, marked as a key event in the property; and the ad platforms'
+ * Lead, once per enquiry reference (the server's, the same one for a resent enquiry)
+ */
+export function trackEnquiry(interest?: string, ref?: string) {
+  track('generate_lead', { method: 'enquiry_form', ...(interest ? { interest } : {}) })
+  marketingLead(ref, interest)
+}
 
 /** the enquiry form: where in it a visitor got to, and what stopped them (field names and steps only, never what was typed) */
-export const trackForm = (name: 'form_start' | 'form_step' | 'form_error' | 'form_send_failed', params: Record<string, string | number> = {}) =>
+export function trackForm(name: 'form_start' | 'form_step' | 'form_error' | 'form_send_failed', params: Record<string, string | number> = {}) {
   track(name, { page_path: window.location.pathname, ...params })
+  if (name === 'form_start') marketingEnquiryStart()
+}
 
 /** a page that does not exist was asked for (the address is the path only) */
 export const trackNotFound = () => track('not_found', { page_path: window.location.pathname })
@@ -160,7 +171,7 @@ export const trackNotFound = () => track('not_found', { page_path: window.locati
 let errors = 0
 export function startErrorReport() {
   window.addEventListener('error', (e) => {
-    // ("Script error." is all a browser tells of an error in another site's script, such as Google's: nothing to act on)
+    // ("Script error." is all a browser tells of an error in another site's script, Google's or Meta's: nothing to act on)
     if (!granted() || errors >= 3 || !e.message || e.message === 'Script error.') return
     errors++
     track('exception', { description: clean(e.message, 100), fatal: false, page_path: window.location.pathname })
@@ -296,14 +307,28 @@ function linkOf(a: HTMLAnchorElement) {
   }
 }
 
+/** a link that reaches the team directly: email, phone or WhatsApp */
+function contactOf(a: HTMLAnchorElement): ContactMethod | undefined {
+  if (a.href.startsWith('mailto:')) return 'email'
+  if (a.href.startsWith('tel:')) return 'phone'
+  try {
+    const host = new URL(a.href).hostname
+    if (host === 'wa.me' || host === 'api.whatsapp.com' || host === 'whatsapp.com' || host.endsWith('.whatsapp.com')) return 'whatsapp'
+  } catch {}
+  return undefined
+}
+
 /**
  * Every click on a link or button: what it said, where it led, and where it was (header, footer, or which section).
- * Email links are `click_email`; the analytics notice's own buttons are not counted.
+ * Email links are `click_email`; the analytics notice's own buttons are not counted. An email, phone or WhatsApp link
+ * is also a contact for the ad platforms.
  */
 function onClick(e: MouseEvent) {
   const el = (e.target as Element | null)?.closest?.('a, button') as HTMLAnchorElement | HTMLButtonElement | null
   if (!el || el.closest('.consent')) return
   const where = whereOf(el)
+  const contact = el instanceof HTMLAnchorElement ? contactOf(el) : undefined
+  if (contact) marketingContact(contact, where.click_location)
   if (el instanceof HTMLAnchorElement && el.href.startsWith('mailto:')) {
     track('click_email', { page_path: window.location.pathname, link_location: where.click_location })
     return
