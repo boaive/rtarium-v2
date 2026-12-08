@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from 'react'
+import { carried } from './arrival'
 import { scrollToY } from './scroll'
 import { SITE_URL, withSlash } from './url'
 
@@ -43,12 +44,13 @@ export function Router({ children }: { children: ReactNode }) {
       const next = url.pathname.replace(/\/+$/, '') || '/'
       if (next === path) {
         if (url.hash) {
-          history.replaceState(null, '', url.hash)
+          history.replaceState(carried(), '', url.hash)
           scrollToHash(url.hash)
         } else scrollToY(0)
         return
       }
-      history.pushState(null, '', withSlash(url.pathname) + url.hash)
+      // (each page's history entry carries how the visit arrived, src/lib/arrival.ts, so a reload still knows it)
+      history.pushState(carried(), '', withSlash(url.pathname) + url.hash)
       setPath(next)
       // the new page renders first, then lands on its chapter (or its top)
       requestAnimationFrame(() => requestAnimationFrame(() => (url.hash ? scrollToHash(url.hash) : scrollToY(0, true))))
