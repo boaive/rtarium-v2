@@ -6,9 +6,9 @@ import { getConsent, subscribeConsent } from './consent'
  * Where a visitor came from, for the enquiry form to send with an enquiry (src/content/touch.ts).
  *
  * - This visit's touch is how it arrived (src/lib/arrival.ts): the link's campaign tags and ad details, or the other
- *   site that sent the visitor, the page landed on and the day. It is held as the arrival is (in memory and the tab's
- *   own history entries, never in cookies or storage), and leaves the browser only inside an enquiry the visitor sends,
- *   whether or not they accepted cookies.
+ *   site that sent the visitor, the page landed on and the day. It is held as the arrival is: in memory only until the
+ *   visitor accepts (a reload before then loses it), in the tab's history entries after. It leaves the browser only
+ *   inside an enquiry the visitor sends, whether or not they accepted cookies.
  * - Only if the visitor accepted are touches kept between visits (localStorage): the first one known and the latest,
  *   each for 90 days from the visit it records. Declining or withdrawing removes them.
  * - A direct visit (no tags, no other site) changes nothing, so a later direct return keeps the campaign that brought

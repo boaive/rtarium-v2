@@ -1,3 +1,5 @@
+import { consentGranted, subscribeConsent } from './consent'
+
 /**
  * How this visit arrived: the campaign tags and ad details in the address the site was first opened at, the site that
  * sent the visitor (a referring site's name only), the page landed on and the day; and an ad's click ID.
@@ -9,16 +11,16 @@
  *   (src/lib/meta.ts) and the enquiry's source (src/lib/touch.ts). A new platform's click ID (gclid for Google Ads,
  *   li_fat_id for LinkedIn) is added to CLICK_IDS.
  *
- * What survives a reload, and where it is held:
- * - The labels (campaign tags, ad details, referring site, landing page, day) describe the link or advert, not the
- *   person: everyone who follows the same link carries the same ones. The router carries them to each page it opens
- *   in the tab's own history entry (`history.state`, see `carried`), as the address carried them on arrival, so a
- *   reload of any later page still knows them. They are never sent anywhere before an answer: to Google and Meta only
- *   after the visitor accepts, and to our own server only inside an enquiry the visitor sends. The history entry is
- *   the browser's own and goes when the tab is closed; nothing is put in cookies or localStorage for this.
- * - The ad's click ID (`fbclid`) is unique to one click, so it is not carried: it is held in memory only until the
- *   visitor accepts, then kept in Meta's own click cookie (src/lib/meta.ts). A visitor who opens another page AND
- *   reloads it before answering loses it (the page they landed on still has it in its address).
+ * Where it is held (the owner's rule: nothing about the arrival is written anywhere on the device before Accept):
+ * - Until the visitor accepts, everything here is held in memory only, in the open page. Moving between pages keeps it;
+ *   a reload, or leaving the site, loses it (the page they landed on still has the tags in its own address). Nothing
+ *   is sent before an answer, except inside an enquiry the visitor sends (src/lib/touch.ts).
+ * - Once the visitor accepts, the labels (campaign tags, ad details, referring site, landing page, day) are written to
+ *   the tab's own history entries (`history.state`, see `carried`): the current one at once, and each page the router
+ *   opens after, so a later reload still knows them. They go when the tab is closed. Declining or withdrawing removes
+ *   them from the current entry, and none is read back without acceptance.
+ * - The ad's click ID (`fbclid`) is never written to history: after acceptance it goes into Meta's own click cookie
+ *   (src/lib/meta.ts).
  *
  * Meta's dynamic URL parameters, as the ads use them:
  *   utm_source={{site_source_name}}  utm_medium=paid_social  utm_campaign={{campaign.name}}  utm_term={{adset.name}}
@@ -126,8 +128,8 @@ function read(): { labels?: Labels; clicks: Picked<(typeof CLICK_IDS)[number]> }
     const now = new Date()
     return { labels: { campaign, ad, ...(referringSite() ? { from: referringSite() } : {}), page: window.location.pathname, day: now.toISOString().slice(0, 10), at: now.getTime() }, clicks }
   }
-  // a page this tab opened earlier, reloaded (or returned to): its entry still holds what the visit arrived with
-  const kept = fromState(window.history.state)
+  // a page this tab opened earlier, reloaded (or returned to) after the visitor accepted: its entry holds the arrival
+  const kept = consentGranted() ? fromState(window.history.state) : undefined
   if (kept) return { labels: kept, clicks }
   const from = referringSite()
   if (from) {
@@ -155,18 +157,31 @@ export const arrivalLabels = (): Readonly<Labels> | undefined => labels
 
 /**
  * The history entry for a page the router opens (`history.pushState`) or a hash it moves to (`replaceState`): the
- * labels, so a reload of that page still knows how the visit arrived. Nothing for a direct visit.
+ * labels, so a reload of that page still knows how the visit arrived. Only once the visitor has accepted; nothing
+ * before an answer, after a refusal, or for a direct visit.
  */
 export function carried(): Record<string, unknown> | null {
-  return labels ? { [STATE_KEY]: labels } : null
+  return labels && consentGranted() ? { [STATE_KEY]: labels } : null
+}
+
+/** the current history entry, with the labels (accepted) or without them (declined, withdrawn, no answer) */
+function syncEntry() {
+  try {
+    const { [STATE_KEY]: _old, ...rest } = (window.history.state ?? {}) as Record<string, unknown>
+    void _old
+    const next = { ...rest, ...carried() }
+    window.history.replaceState(Object.keys(next).length ? next : null, '')
+  } catch {}
+}
+if (typeof window !== 'undefined') {
+  if (consentGranted()) syncEntry()
+  subscribeConsent(syncEntry)
 }
 
 /** Google Analytics has had the arrival's campaign: a reload of a later page does not report it again */
 export function markReported() {
   if (!labels || labels.reported) return
   labels = { ...labels, reported: true }
-  try {
-    window.history.replaceState({ ...(window.history.state ?? {}), ...carried() }, '')
-  } catch {}
+  syncEntry()
 }
 export const wasReported = () => labels?.reported === true

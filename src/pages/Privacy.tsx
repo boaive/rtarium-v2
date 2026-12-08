@@ -37,12 +37,17 @@ export function PrivacyPage() {
             confirmation, and a record is kept so it is not lost.
           </p>
           <p>
-            With the enquiry we also send how you reached the site: the campaign tags of the link you followed (for one of
-            our adverts, also the advert's and ad set's numbers and where it was shown), or the name of the site that sent
-            you; the page you landed on; and the day. Our server adds the country your connection comes from. We keep
-            these with the enquiry to learn which posts and adverts bring enquiries. They go with every enquiry, whether
-            or not you accepted cookies; if you accepted, the enquiry also carries the first such link that brought you,
-            within the last 90 days.
+            With every enquiry, whether or not you accept cookies, we also send how you reached the site on this visit:
+            the campaign tags of the link you followed (for one of our adverts, also the advert's and ad set's numbers
+            and where it was shown), or the name of the site that sent you; the page you landed on; and the day. Our
+            server adds the country your connection comes from. We keep these with the enquiry to learn which posts and
+            adverts bring enquiries. They never include an advert's click number, your network address or anything you
+            typed elsewhere.
+          </p>
+          <p>
+            If you decline or have not answered, we know how you reached the site only until you reload a page or leave
+            the site; after that the enquiry goes without it. If you accept, it is kept across reloads in the same tab,
+            and the enquiry also carries the first link that brought you here within the last 90 days.
           </p>
           <p>
             Before an enquiry is accepted, Cloudflare Turnstile checks that a person is sending it, and your network
@@ -122,16 +127,15 @@ export function PrivacyPage() {
               it or clear your browser's data.
             </li>
             <li>
-              How you reached the site (described under enquiries above): held in this tab's own page history while it is
-              open, so that reloading a page does not lose it. It is not a cookie, is gone when the tab is closed, and
-              leaves your browser only with an enquiry you send, or, if you accept, to Google and Meta as described above.
-              An advert's click number (<code>fbclid</code>), which is unique to one click, is held only in the open page
-              until you accept, and is then kept in Meta's <code>_fbc</code> cookie.
+              Before you answer, or if you decline: nothing about how you reached the site. It is held only in the open
+              page, and is gone when you reload or leave.
             </li>
             <li>
-              Only if you accept: the cookies of Google Analytics and the Meta Pixel described above; the first and the
-              latest link that brought you here, each for 90 days, to send with an enquiry; and, for the open tab, the
-              references of enquiries already reported to Meta, so none is counted twice.
+              Only if you accept: the cookies of Google Analytics and the Meta Pixel described above (an advert's click
+              number, <code>fbclid</code>, goes into Meta's <code>_fbc</code> cookie); how you reached the site on this
+              visit, in this tab's own page history, so a reload does not lose it (it is gone when the tab is closed);
+              the first and the latest link that brought you here, each for 90 days, to send with an enquiry; and, for
+              the open tab, the references of enquiries already reported to Meta, so none is counted twice.
             </li>
             <li>
               A few notes the site needs to work, kept for the open tab only and never sent: whether the opening animation
@@ -145,9 +149,10 @@ export function PrivacyPage() {
           <h2>Changing your mind</h2>
           <p>
             You can change your answer at any time, here or under Cookie settings at the foot of every page.
-            Withdrawing stops Google Analytics and the Meta Pixel at once, removes the cookies they set in your browser
-            and the first and latest links kept for enquiries. It does not undo what was sent before, and an enquiry you
-            send still carries how you reached the site on this visit.
+            Withdrawing stops Google Analytics and the Meta Pixel at once, and removes the cookies they set, the first
+            and latest links kept for enquiries, and how you reached the site from this tab's page history. It does not
+            undo what was sent before. An enquiry you send afterwards still carries how you reached the site, as long as
+            you have not reloaded the page since.
           </p>
           <p>
             Your answer is kept in your browser only, with the day you give it.{' '}
