@@ -90,7 +90,8 @@ async function sendJob(sql: Sql, env: Env, jobId: string): Promise<Outcome> {
     const [job] = await tx<Job[]>`
       select o.id as job_id, o.kind, o.status, o.attempts,
              e.ref, e.name, e.email, coalesce(e.phone, '') as phone, coalesce(e.company, '') as company,
-             e.interest, e.message, e.created_at
+             e.interest, e.message, e.created_at,
+             e.first_touch::text as first_touch, e.latest_touch::text as latest_touch, e.country
       from email_outbox o join enquiries e on e.id = o.enquiry_id
       where o.id = ${jobId}
       for update of o skip locked`

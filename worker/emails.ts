@@ -1,4 +1,5 @@
 import { ENQUIRY_FIELDS, type Enquiry } from '../src/content/enquiry'
+import { cleanTouch, describeTouch } from '../src/content/touch'
 
 /**
  * The two emails an enquiry sends, as HTML (on the site's colours, plain enough for any mail program) and as text.
@@ -8,7 +9,32 @@ import { ENQUIRY_FIELDS, type Enquiry } from '../src/content/enquiry'
  *    is deliberately not copied back, so the form cannot be used to send arbitrary text to someone else's inbox.
  */
 
-export type EnquiryRecord = Enquiry & { ref: string; created_at: Date }
+export type EnquiryRecord = Enquiry & {
+  ref: string
+  created_at: Date
+  /** the touches as JSON text (worker/mailer.ts selects them ::text), and the country; empty on older enquiries */
+  first_touch?: string | null
+  latest_touch?: string | null
+  country?: string | null
+}
+
+/** "Came from" lines for the team: latest touch, first touch (when different), country */
+function cameFrom(e: EnquiryRecord): [string, string][] {
+  const read = (raw?: string | null) => {
+    try {
+      return raw ? cleanTouch(JSON.parse(raw)) : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const latest = read(e.latest_touch)
+  const first = read(e.first_touch)
+  const lines: [string, string][] = []
+  lines.push(['Latest source', latest ? describeTouch(latest) : 'Not known (direct visit, or tags not kept)'])
+  if (first && JSON.stringify(first) !== JSON.stringify(latest)) lines.push(['First source', describeTouch(first)])
+  if (e.country) lines.push(['Country', e.country])
+  return lines
+}
 
 export interface Mail {
   subject: string
@@ -63,6 +89,14 @@ export function clientMail(e: EnquiryRecord): Mail {
         <div style="font:400 13px/1.5 Arial,sans-serif;color:#6f6d66;margin-top:4px">${esc(e.interest)} &middot; ${esc(when(e.created_at))}</div>
       </td></tr>
       <tr><td style="padding:16px 32px 8px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${rows}</table></td></tr>
+      <tr><td style="padding:8px 32px 0"><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${cameFrom(e)
+        .map(
+          ([k, v]) => `<tr>
+        <td style="padding:6px 16px 6px 0;width:184px;vertical-align:top;font:600 12px/1.5 Arial,sans-serif;color:#6f6d66">${esc(k)}</td>
+        <td style="padding:6px 0;vertical-align:top;font:400 12px/1.5 Arial,sans-serif;color:#6f6d66">${esc(v)}</td>
+      </tr>`,
+        )
+        .join('')}</table></td></tr>
       <tr><td style="padding:16px 32px 32px;font:400 13px/1.5 Arial,sans-serif;color:#6f6d66">
         Reply to this email to answer ${esc(e.name)} directly.
       </td></tr>`,
@@ -73,6 +107,8 @@ export function clientMail(e: EnquiryRecord): Mail {
     when(e.created_at),
     '',
     ...ENQUIRY_FIELDS.map((f, i) => `${String(i + 1).padStart(2, '0')}  ${f.label}: ${e[f.key] || '-'}`),
+    '',
+    ...cameFrom(e).map(([k, v]) => `${k}: ${v}`),
     '',
     `Reply to this email to answer ${e.name} directly.`,
   ].join('\n')
