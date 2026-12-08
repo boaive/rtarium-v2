@@ -53,14 +53,22 @@ export function PrivacyPage() {
           <p>
             If you accept, we use Google Analytics to count visits and see which pages and sections are read and for how
             long, which links and buttons are used, how far people get through the enquiry form (the step reached, never what
-            is typed), when a page or a script fails, how people arrive, and the kind of device and browser they use, so we
-            can improve the site. It sets two cookies,{' '}
-            <code>_ga</code> and <code>{cookie}</code>. We do not send what you type into the enquiry form, or your name or
-            email address.
+            is typed), when an enquiry is sent (with the area of interest chosen, and only once our server has saved it),
+            when a page or a script fails, how people arrive, and the kind of device and browser they use, so we can
+            improve the site. It sets two cookies, <code>_ga</code> and <code>{cookie}</code>, kept for up to two years.
+            We do not send what you type into the enquiry form, or your name or email address.
+          </p>
+          <p>
+            How people arrive means the campaign tags of the link you followed (for one of our adverts, also the advert's
+            and ad set's numbers and where it was shown) or the name of the site that sent you, and the page you landed
+            on. Before you answer, this is held only in the open page: nothing about it is stored in your browser, and it
+            is lost if you reload or leave. If you accept, it is kept in this tab's own page history, so that reloading
+            a page does not lose it; it is not a cookie and is gone when you close the tab.
           </p>
           <p>
             If you decline, or do not answer, Google Analytics is not loaded and nothing is sent to Google. You can
-            change your answer at any time. Declining removes the cookies it set.
+            change your answer at any time. Declining removes the cookies it set, and how you arrived from this tab's
+            page history. It does not undo what was sent before.
           </p>
           <p>
             Your answer is kept in your browser only{choice ? `. At the moment it is: ${choice === 'granted' ? 'accepted' : 'declined'}` : ', and none has been given yet'}.
@@ -78,7 +86,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <p className="legal__updated">Last updated 16 November 2026.</p>
+        <p className="legal__updated">Last updated 8 December 2026.</p>
       </div>
     </section>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from '../lib/router'
-import { acceptAnalytics, closeConsentSettings, declineAnalytics, useConsent } from '../lib/analytics'
+import { acceptTracking, closeConsentSettings, declineTracking, useConsent } from '../lib/consent'
 
 /**
  * The analytics notice: one small plate at the foot of the screen until the visitor has answered, and again whenever
@@ -37,10 +37,10 @@ export function Consent() {
         <Link to="/privacy">Privacy</Link>
       </p>
       <div className="consent__actions">
-        <button type="button" className="consent__btn" onClick={declineAnalytics}>
+        <button type="button" className="consent__btn" onClick={declineTracking}>
           Decline
         </button>
-        <button type="button" className="consent__btn" onClick={acceptAnalytics}>
+        <button type="button" className="consent__btn" onClick={acceptTracking}>
           Accept
         </button>
       </div>
