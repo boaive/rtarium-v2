@@ -2,9 +2,11 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { CHAPTERS } from '../components/Chapter'
 import { getShared, subscribeShared } from '../three/stageStore'
 import { granted, sectionName, sectionOf, track } from './analytics'
+import { activeTotal } from './engagement'
 
 /**
- * Time on each step of the stepped sections (the six layers, the five stations, the steps of a build): the page's own
+ * Active time (src/lib/engagement.ts: tab in front, visitor doing something; marks are 1 + the visit's active seconds
+ * so 0 means "not timing") on each step of the stepped sections (the six layers, the five stations, the steps of a build): the page's own
  * store knows which chapter and step hold the middle of the screen. When it moves on (or the page changes, or the tab
  * is hidden) one `step_view` goes out with the seconds it was read; under a second is a pass, not a read.
  */
@@ -17,7 +19,7 @@ export function startStepTimer(path: string) {
 
   const flush = () => {
     if (key && since) {
-      const seconds = Math.round((performance.now() - since) / 1000)
+      const seconds = activeTotal() + 1 - since
       if (seconds >= 1) {
         const found = CHAPTERS.get(chapter)
         track('step_view', {
@@ -41,11 +43,11 @@ export function startStepTimer(path: string) {
     key = next
     chapter = s.chapter
     step = s.step
-    since = key && document.visibilityState === 'visible' ? performance.now() : 0
+    since = key ? activeTotal() + 1 : 0
   }
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') flush()
-    else if (key) since = performance.now()
+    else if (key) since = activeTotal() + 1
   }
   const off = subscribeShared(read)
   document.addEventListener('visibilitychange', onVisibility)
@@ -75,7 +77,7 @@ export function useStepView(nav: RefObject<Element | null>, label: string, names
   const flush = () => {
     const c = now.current
     if (c.since) {
-      const seconds = Math.round((performance.now() - c.since) / 1000)
+      const seconds = activeTotal() + 1 - c.since
       if (seconds >= 1) {
         const path = window.location.pathname
         track('step_view', {
@@ -91,7 +93,7 @@ export function useStepView(nav: RefObject<Element | null>, label: string, names
     c.since = 0
   }
   const resume = () => {
-    now.current.since = now.current.inView && document.visibilityState === 'visible' ? performance.now() : 0
+    now.current.since = now.current.inView && document.visibilityState === 'visible' ? activeTotal() + 1 : 0
   }
 
   useEffect(() => {

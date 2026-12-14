@@ -259,7 +259,7 @@ export function Contact({ labelledBy, points }: { labelledBy: string; points?: R
       })
       const out = (await r.json().catch(() => ({}))) as { ok?: boolean; ref?: string; error?: string; field?: string }
       if (r.ok && out.ok) {
-        trackEnquiry(v.interest)
+        trackEnquiry(v.interest, out.ref)
         setState({ kind: 'sent', ref: out.ref })
       }
       else {

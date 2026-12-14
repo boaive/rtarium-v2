@@ -3,9 +3,11 @@ import { Link } from '../lib/router'
 import { acceptTracking, closeConsentSettings, declineTracking, useConsent } from '../lib/consent'
 
 /**
- * The analytics notice: one small plate at the foot of the screen until the visitor has answered, and again whenever
- * "Cookie settings" in the footer is chosen. Accept and Decline are the same size and weight, and neither is pre-chosen;
- * until Accept, nothing is measured and Google is not contacted.
+ * The cookie notice: one small plate at the foot of the screen until the visitor has answered, and again whenever
+ * "Cookie settings" in the footer is chosen. One answer covers both kinds of optional tracking, analytics (Google) and
+ * advertising measurement (Meta, LinkedIn). Accept and Decline are the same size and weight, and neither is pre-chosen; until
+ * Accept, nothing optional runs and none of Google, Meta or LinkedIn is contacted. A notice that names something new raises
+ * CONSENT_VERSION (src/lib/consent.ts), so earlier answers are asked again.
  */
 export function Consent() {
   const { choice, open } = useConsent()
@@ -29,11 +31,12 @@ export function Consent() {
   return (
     <section ref={ref} className="consent" aria-labelledby="consent-title">
       <h2 id="consent-title" className="consent__title">
-        Measuring this site
+        Cookies on this site
       </h2>
       <p className="consent__text">
-        With your agreement we use Google Analytics to count visits and see which pages are read. It sets cookies. Nothing is
-        sent to Google unless you accept.{' '}
+        With your agreement we use Google Analytics to see how the site is used, and the Meta Pixel and LinkedIn Insight
+        Tag to measure our ads on Facebook, Instagram and LinkedIn, which Meta and LinkedIn may also use for their own
+        advertising. They set cookies. Nothing is sent to Google, Meta or LinkedIn unless you accept. You can change your mind at any time under Cookie settings.{' '}
         <Link to="/privacy">Privacy</Link>
       </p>
       <div className="consent__actions">
