@@ -27,6 +27,12 @@ const w = window as unknown as Record<string, unknown> & { dataLayer?: unknown[]
 /* ---- the Google tag ---------------------------------------------------------------------------- */
 
 let loaded = false
+/**
+ * the tag's own first page view off (above), and no Google signals or ad personalisation: the privacy notice covers
+ * analytics only, so nothing goes to Google's advertising services (doubleclick.net, google.com/ads), and the site's
+ * policy (scripts/write-headers.mjs) would block it anyway
+ */
+const NO_EXTRAS = { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false }
 
 // gtag.js reads the `arguments` object itself, so the call has to be pushed as one (not as an array)
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -45,9 +51,9 @@ function load() {
   // loads as well as in `config`: the tag's settings in Google's admin otherwise send their own page view as it loads
   // (counting the first page twice, and with the address as it stands, which has lost the campaign tags if the visitor
   // moved on before accepting)
-  send('set', { send_page_view: false })
+  send('set', NO_EXTRAS)
   send('js', new Date())
-  send('config', GA_ID, { send_page_view: false })
+  send('config', GA_ID, NO_EXTRAS)
   if (!LIVE) return
   const s = document.createElement('script')
   s.async = true
