@@ -51,6 +51,9 @@ function load() {
   // loads as well as in `config`: the tag's settings in Google's admin otherwise send their own page view as it loads
   // (counting the first page twice, and with the address as it stands, which has lost the campaign tags if the visitor
   // moved on before accepting)
+  // Google's own consent settings: analytics only. The property is linked to Google Ads, which would otherwise make the
+  // tag set Google Ads' cookie (_gcl_au) and ping its advertising services; the visitor agreed to analytics only
+  send('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' })
   send('set', NO_EXTRAS)
   send('js', new Date())
   send('config', GA_ID, NO_EXTRAS)
@@ -63,7 +66,8 @@ function load() {
 
 /** Google's cookies for this property, removed when a visitor who had accepted changes their mind */
 function clearCookies() {
-  for (const n of ['_ga', `_ga_${GA_ID.replace('G-', '')}`]) clearCookie(n)
+  // (and Google Ads' _gcl_au, in case an earlier version of the site let the tag set it)
+  for (const n of ['_ga', `_ga_${GA_ID.replace('G-', '')}`, '_gcl_au']) clearCookie(n)
 }
 
 /** the visitor accepted: Google is switched on and its script loaded (once) */
