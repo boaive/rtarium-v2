@@ -3,7 +3,7 @@ import { clearCookie, consentGranted, getConsent, subscribeConsent } from './con
 import { LIVE } from './live'
 import { applicationOf } from '../content/areas'
 import { onActiveSecond } from './engagement'
-import { marketingContact, marketingDownload, marketingEngaged, marketingEnquiryStart, marketingLead, marketingSectionEngaged, type ContactMethod } from './marketing'
+import { leadReported, marketingContact, marketingDownload, marketingEngaged, marketingEnquiryStart, marketingLead, marketingSectionEngaged, type ContactMethod } from './marketing'
 import { withSlash } from './url'
 
 /**
@@ -159,7 +159,8 @@ export function track(name: string, params: Record<string, string | number | boo
  * Lead, once per enquiry reference (the server's, the same one for a resent enquiry)
  */
 export function trackEnquiry(interest?: string, ref?: string) {
-  track('generate_lead', { method: 'enquiry_form', ...(interest ? { interest } : {}) })
+  // (the same enquiry sent again, a retry after a lost answer or a double send, is one lead, as on the ad platforms)
+  if (!leadReported(ref)) track('generate_lead', { method: 'enquiry_form', ...(interest ? { interest } : {}) })
   marketingLead(ref, interest)
 }
 

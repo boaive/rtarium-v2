@@ -3,6 +3,7 @@ import { CHAPTERS } from '../components/Chapter'
 import { getShared, subscribeShared } from '../three/stageStore'
 import { granted, sectionName, sectionOf, track } from './analytics'
 import { activeTotal } from './engagement'
+import { withSlash } from './url'
 
 /**
  * Active time (src/lib/engagement.ts: tab in front, visitor doing something; marks are 1 + the visit's active seconds
@@ -26,7 +27,7 @@ export function startStepTimer(path: string) {
           chapter_name: found?.title ?? chapter,
           step_name: tidy(found?.labels[step] ?? `Step ${step + 1}`),
           step_number: step + 1,
-          page_path: path,
+          page_path: withSlash(path),
           content_group: sectionOf(path),
           step_seconds: seconds,
         })
@@ -84,7 +85,7 @@ export function useStepView(nav: RefObject<Element | null>, label: string, names
           chapter_name: c.section || live.current.label.replace(/,? steps$/i, '').replace(/\s+/g, ' ').trim().slice(0, 80),
           step_name: tidy(live.current.names[c.step] ?? `Step ${c.step + 1}`),
           step_number: c.step + 1,
-          page_path: path,
+          page_path: withSlash(path),
           content_group: sectionOf(path),
           step_seconds: seconds,
         })

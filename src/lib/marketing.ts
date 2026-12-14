@@ -155,6 +155,9 @@ export function marketingEnquiryStart() {
 
 const LEADS = 'rtarium:leads'
 
+/** an enquiry reference already reported on this tab (a resent enquiry gets the same reference from the server) */
+export const leadReported = (ref: string | undefined) => !!ref && leadsSent().includes(ref)
+
 function leadsSent(): string[] {
   try {
     const v = JSON.parse(window.sessionStorage.getItem(LEADS) ?? '[]')
