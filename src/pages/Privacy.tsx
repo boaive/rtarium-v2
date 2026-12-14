@@ -5,7 +5,7 @@ import { SITE } from '../content/site'
 
 /**
  * The privacy notice. It says only what the site does today: the enquiry form, the check that a person is sending it,
- * the host, and Google Analytics and the Meta Pixel (both off until accepted, one answer for both). HEMISPHERE ONE
+ * the host, and Google Analytics, the Meta Pixel and the LinkedIn Insight Tag (all off until accepted, one answer for all). HEMISPHERE ONE
  * should read it before launch and add anything its own policy requires (the company's registered details, how long
  * enquiries are kept). Anything new that the cookie notice covers raises CONSENT_VERSION (src/lib/consent.ts).
  */
@@ -53,8 +53,9 @@ export function PrivacyPage() {
         <div className="legal__section">
           <h2>Analytics and advertising, only if you accept</h2>
           <p>
-            The cookie notice asks once, for both of the uses below. If you decline, or do not answer, neither Google
-            Analytics nor the Meta Pixel is loaded, and nothing is sent to Google or Meta.
+            The cookie notice asks once, for all of the uses below. If you decline, or do not answer, none of Google
+            Analytics, the Meta Pixel or the LinkedIn Insight Tag is loaded, and nothing is sent to Google, Meta or
+            LinkedIn.
           </p>
         </div>
 
@@ -109,6 +110,29 @@ export function PrivacyPage() {
         </div>
 
         <div className="legal__section">
+          <h2>Advertising measurement (LinkedIn)</h2>
+          <p>
+            If you accept, we use the LinkedIn Insight Tag, from LinkedIn, to measure the adverts we run on LinkedIn and
+            to show them to people likely to be interested. It tells LinkedIn which pages of this site you open. Your
+            browser also sends LinkedIn what it sends any site: the page address, the page you came from, your network
+            address and the kind of device and browser. LinkedIn sets its own cookies on linkedin.com and, if you arrive
+            from one of our LinkedIn adverts, a cookie on this site, <code>li_fat_id</code>.
+          </p>
+          <p>
+            We never send LinkedIn your name, email address, phone number, company or message. LinkedIn may combine what
+            it receives with what it knows from your use of LinkedIn, as its{' '}
+            <a href="https://www.linkedin.com/legal/privacy-policy" target="_blank" rel="noreferrer">
+              privacy policy
+            </a>{' '}
+            explains. You can control the adverts LinkedIn shows you in your{' '}
+            <a href="https://www.linkedin.com/psettings/advertising" target="_blank" rel="noreferrer">
+              LinkedIn advertising settings
+            </a>
+            .
+          </p>
+        </div>
+
+        <div className="legal__section">
           <h2>What is kept in your browser</h2>
           <ul>
             <li>
@@ -122,7 +146,8 @@ export function PrivacyPage() {
               when you reload or leave.
             </li>
             <li>
-              Only if you accept: the cookies of Google Analytics and the Meta Pixel described above (an advert's click
+              Only if you accept: the cookies of Google Analytics, the Meta Pixel and the LinkedIn Insight Tag described
+              above (an advert's click
               number, <code>fbclid</code>, goes into Meta's <code>_fbc</code> cookie); how you reached the site on this
               visit, in this tab's own page history, so a reload does not lose it (it is gone when the tab is closed);
               and, for the open tab, the references of enquiries already reported to Meta, so none is counted twice.
@@ -139,8 +164,10 @@ export function PrivacyPage() {
           <h2>Changing your mind</h2>
           <p>
             You can change your answer at any time, here or under Cookie settings at the foot of every page.
-            Withdrawing stops Google Analytics and the Meta Pixel at once, and removes the cookies and notes they keep in
-            your browser and how you reached the site from this tab's page history. It does not undo what was sent before.
+            Withdrawing stops Google Analytics, the Meta Pixel and the LinkedIn Insight Tag at once (the page reloads
+            once, as LinkedIn's tag cannot otherwise be stopped), and removes the cookies and notes they keep on this site
+            and how you reached the site from this tab's page history. Cookies LinkedIn and Meta keep on their own sites
+            are managed there. It does not undo what was sent before.
           </p>
           <p>
             Your answer is kept in your browser only, with the day you give it.{' '}
@@ -160,7 +187,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <p className="legal__updated">Last updated 7 December 2026.</p>
+        <p className="legal__updated">Last updated 14 December 2026.</p>
       </div>
     </section>
   )

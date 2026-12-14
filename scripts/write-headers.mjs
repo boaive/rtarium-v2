@@ -3,8 +3,8 @@
 //
 // Content-Security-Policy: the page may run only its own scripts, the inline scripts of index.html (allowed by their
 // exact hash, worked out here from the built file, so editing one can never quietly break it), Cloudflare Turnstile,
-// Cloudflare's own analytics beacon, Google Analytics and the Meta Pixel; it may talk only to itself, Turnstile and those
-// three measurement services; nothing may frame it. The rest: no
+// Cloudflare's own analytics beacon, Google Analytics, the Meta Pixel and the LinkedIn Insight Tag; it may talk only to
+// itself, Turnstile and those four measurement services; nothing may frame it. The rest: no
 // sniffing, no framing, no referrer beyond this site, no camera/microphone/location, HTTPS only.
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -28,14 +28,18 @@ const GA_REPORT = 'https://*.google-analytics.com https://analytics.google.com h
 // www.facebook.com (by request, or as an image). Likewise only ever loaded after a visitor accepts.
 const META_SCRIPT = 'https://connect.facebook.net'
 const META_REPORT = 'https://www.facebook.com'
+// The LinkedIn Insight Tag (src/lib/linkedin.ts): its script from snap.licdn.com, its reports to px.ads.linkedin.com.
+// Likewise only ever loaded after a visitor accepts.
+const LINKEDIN_SCRIPT = 'https://snap.licdn.com'
+const LINKEDIN_REPORT = 'https://px.ads.linkedin.com'
 const csp = [
   "default-src 'self'",
-  `script-src 'self' ${hashes.join(' ')} ${TURNSTILE} https://static.cloudflareinsights.com ${GA_SCRIPT} ${META_SCRIPT}`.replace(/\s+/g, ' '),
+  `script-src 'self' ${hashes.join(' ')} ${TURNSTILE} https://static.cloudflareinsights.com ${GA_SCRIPT} ${META_SCRIPT} ${LINKEDIN_SCRIPT}`.replace(/\s+/g, ' '),
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com ${META_REPORT}`,
+  `img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com ${META_REPORT} ${LINKEDIN_REPORT}`,
   "font-src 'self' data:",
   "media-src 'self' blob:",
-  `connect-src 'self' ${TURNSTILE} https://cloudflareinsights.com ${GA_REPORT} ${META_SCRIPT} ${META_REPORT}`,
+  `connect-src 'self' ${TURNSTILE} https://cloudflareinsights.com ${GA_REPORT} ${META_SCRIPT} ${META_REPORT} ${LINKEDIN_REPORT}`,
   `frame-src ${TURNSTILE}`,
   "worker-src 'self' blob:",
   "object-src 'none'",

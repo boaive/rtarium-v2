@@ -1,9 +1,10 @@
 import { areaOf, applicationOf } from '../content/areas'
 import { consentGranted, getConsent, subscribeConsent } from './consent'
+import { linkedin } from './linkedin'
 import { meta } from './meta'
 
 /**
- * Advertising measurement: the one place between the site and the ad platforms (Meta now; LinkedIn, Google Ads
+ * Advertising measurement: the one place between the site and the ad platforms (Meta and LinkedIn now; Google Ads
  * later), behind the same consent as Google Analytics (src/lib/consent.ts).
  *
  * - The site says what happened, in its own words (`MarketingEvent`). Each platform turns that into its own event, so
@@ -38,7 +39,7 @@ export interface Platform {
   send(event: MarketingEvent, eventId: string): void
 }
 
-const PLATFORMS: Platform[] = [meta]
+const PLATFORMS: Platform[] = [meta, linkedin]
 
 /** the page being shown: its path and a count that goes up each time another page opens */
 let page = { path: '', seq: 0 }
