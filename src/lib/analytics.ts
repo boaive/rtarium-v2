@@ -1,7 +1,9 @@
 import { arrival, campaignTagsOf, markReported, wasReported } from './arrival'
 import { clearCookie, consentGranted, getConsent, subscribeConsent } from './consent'
 import { LIVE } from './live'
-import { marketingContact, marketingEnquiryStart, marketingLead, type ContactMethod } from './marketing'
+import { applicationOf } from '../content/areas'
+import { onActiveSecond } from './engagement'
+import { marketingContact, marketingDownload, marketingEngaged, marketingEnquiryStart, marketingLead, marketingSectionEngaged, type ContactMethod } from './marketing'
 import { withSlash } from './url'
 
 /**
@@ -130,6 +132,7 @@ export function trackPage(path: string) {
   if (!granted()) return
   const at = withSlash(path)
   const location = `${window.location.origin}${at}${campaignQuery()}`
+  const app = applicationOf(path)
   attributed = true
   markReported()
   // (every event after it on this page, clicks, sections and the form, is reported on the same address)
@@ -140,6 +143,8 @@ export function trackPage(path: string) {
     page_path: at,
     page_title: document.title,
     content_group: sectionOf(path),
+    // an application page: which one and its area, so interest can be read by campaign
+    ...(app ? { application_name: app.name, application_area: app.area } : {}),
   })
 }
 
@@ -235,31 +240,61 @@ function whereOf(el: Element) {
   return { click_location: 'page', section_name: top ? sectionName(top, all.indexOf(top)) : '' }
 }
 
+/** a section's stable ID for reports: its own `id`, else its name in lower case with dashes */
+export const sectionIdOf = (el: Element, name: string) =>
+  el.id || name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'section'
+
+/** sections about the material's data: reading one for 15 s counts as technical interest for the ad platforms */
+const TECHNICAL = /technical|specification|data sheet|datasheet|properties|performance|tested|testing|load|strength|thickness/i
+/** active seconds in one section on one page that make it "engaged" for the ad platforms */
+const SECTION_ENGAGED = 15
+
 /**
- * Time on each section: the section that holds the middle of the screen is the one being read. When another takes
- * its place (or the page changes, or the tab is hidden), one `section_view` goes out with the seconds it was read;
- * under a second is a pass, not a read, and is not sent.
+ * Time on each section, in active seconds (src/lib/engagement.ts: the tab in front and the visitor doing something in
+ * the last 30 s). The section that holds the middle of the screen is the one being read; only one at a time, so
+ * sections never overlap. When another takes its place (or the page changes, or the tab is hidden), one
+ * `section_view` goes out with the active seconds it was read and which visit to that section on this page it was
+ * (`section_visit`: 2 and up are revisits); under a second is a pass, not a read, and is not sent. A section's
+ * running total on this page reaching 15 s tells the ad platforms once (SectionEngaged).
  */
 export function startSectionTimer(path: string) {
   if (!granted() || typeof IntersectionObserver === 'undefined') return () => {}
   const names = new Map<Element, string>()
+  const visits = new Map<Element, number>()
+  const totals = new Map<Element, number>()
   let current: Element | null = null
-  let since = 0
+  let seconds = 0
 
   const flush = () => {
-    if (current && since) {
-      const seconds = Math.round((performance.now() - since) / 1000)
-      if (seconds >= 1)
-        track('section_view', { section_name: names.get(current) ?? '', page_path: withSlash(path), content_group: sectionOf(path), section_seconds: seconds })
+    if (current && seconds >= 1) {
+      const name = names.get(current) ?? ''
+      track('section_view', {
+        section_name: name,
+        section_id: sectionIdOf(current, name),
+        section_visit: visits.get(current) ?? 1,
+        page_path: withSlash(path),
+        content_group: sectionOf(path),
+        section_seconds: seconds,
+      })
     }
-    since = 0
+    seconds = 0
   }
   const enter = (el: Element | null) => {
     if (el === current) return
     flush()
     current = el
-    since = el && document.visibilityState === 'visible' ? performance.now() : 0
+    if (el) visits.set(el, (visits.get(el) ?? 0) + 1)
   }
+  const stopTick = onActiveSecond(() => {
+    if (!current) return
+    seconds += 1
+    const total = (totals.get(current) ?? 0) + 1
+    totals.set(current, total)
+    if (total === SECTION_ENGAGED) {
+      const name = names.get(current) ?? ''
+      marketingSectionEngaged(name, TECHNICAL.test(name))
+    }
+  })
 
   // a line across the middle of the screen: a section is "in" while it crosses it
   const io = new IntersectionObserver(
@@ -278,9 +313,9 @@ export function startSectionTimer(path: string) {
       io.observe(el)
     })
 
+  // (a hidden tab adds no seconds; what was read so far goes out as it hides, so a closed tab loses nothing)
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') flush()
-    else if (current) since = performance.now()
   }
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', flush)
@@ -291,10 +326,53 @@ export function startSectionTimer(path: string) {
   return () => {
     window.clearTimeout(later)
     flush()
+    stopTick()
     io.disconnect()
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', flush)
   }
+}
+
+/**
+ * How far down a page was scrolled: one `scroll` event per threshold (25, 50, 75, 90 %) per page opened, with
+ * `percent_scrolled` as Google's own scroll event has it. (Google's automatic "Scrolls", which sends only 90 % and only on
+ * the first page of a visit, is switched off in the data stream so 90 % is not counted twice.)
+ */
+const SCROLL_STEPS = [25, 50, 75, 90]
+export function startScrollDepth(path: string) {
+  if (!granted()) return () => {}
+  const done = new Set<number>()
+  let frame = 0
+  const measure = () => {
+    frame = 0
+    const doc = document.documentElement
+    const height = Math.max(doc.scrollHeight, document.body?.scrollHeight ?? 0)
+    if (height <= window.innerHeight) return
+    const pct = ((window.scrollY + window.innerHeight) / height) * 100
+    for (const step of SCROLL_STEPS)
+      if (pct >= step && !done.has(step)) {
+        done.add(step)
+        track('scroll', { percent_scrolled: step, page_path: withSlash(path), content_group: sectionOf(path) })
+      }
+  }
+  const onScroll = () => {
+    if (!frame) frame = window.requestAnimationFrame(measure)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  return () => {
+    window.removeEventListener('scroll', onScroll)
+    if (frame) window.cancelAnimationFrame(frame)
+  }
+}
+
+/** active engagement this visit crossing 30, 90 and 180 s: one `engagement_milestone` each, once a visit */
+const MILESTONES = [30, 90, 180]
+function startMilestones() {
+  onActiveSecond((total) => {
+    if (!granted() || !MILESTONES.includes(total)) return
+    track('engagement_milestone', { engagement_threshold: total, page_path: window.location.pathname })
+    marketingEngaged(total)
+  })
 }
 
 /** a link's address as reports read it: a path on this site, the whole address elsewhere */
@@ -329,6 +407,9 @@ function onClick(e: MouseEvent) {
   const where = whereOf(el)
   const contact = el instanceof HTMLAnchorElement ? contactOf(el) : undefined
   if (contact) marketingContact(contact, where.click_location)
+  // a file (the data sheet): a download for the ad platforms (Google counts it as file_download itself)
+  if (el instanceof HTMLAnchorElement && (el.hasAttribute('download') || /\.pdf($|[?#])/i.test(el.href)))
+    marketingDownload(linkOf(el).split('/').pop() || 'file', where.click_location)
   if (el instanceof HTMLAnchorElement && el.href.startsWith('mailto:')) {
     track('click_email', { page_path: window.location.pathname, link_location: where.click_location })
     return
@@ -346,6 +427,7 @@ function onClick(e: MouseEvent) {
 export function startAnalytics() {
   document.addEventListener('click', onClick, { capture: true })
   startErrorReport()
+  startMilestones()
   let was = getConsent().choice
   if (was === 'granted') load()
   else if (was === 'denied') w[`ga-disable-${GA_ID}`] = true

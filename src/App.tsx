@@ -20,7 +20,7 @@ import { COMPACT_QUERY, useIsCompact } from './lib/motion'
 import { ScrollLine } from './components/ScrollLine'
 import { Consent } from './components/Consent'
 import { PrivacyPage } from './pages/Privacy'
-import { startSectionTimer, trackPage } from './lib/analytics'
+import { startScrollDepth, startSectionTimer, trackPage } from './lib/analytics'
 import { useConsent } from './lib/consent'
 import { marketingPage, notePage } from './lib/marketing'
 import { startStepTimer } from './lib/stepTimer'
@@ -151,10 +151,15 @@ function PageViews() {
   useEffect(() => {
     if (choice !== 'granted') return
     let stop = () => {}
-    const t = window.setTimeout(() => (stop = startSectionTimer(path)), 900)
+    let stopScroll = () => {}
+    const t = window.setTimeout(() => {
+      stop = startSectionTimer(path)
+      stopScroll = startScrollDepth(path)
+    }, 900)
     return () => {
       window.clearTimeout(t)
       stop()
+      stopScroll()
     }
   }, [path, choice])
   // time on each step of the stepped sections

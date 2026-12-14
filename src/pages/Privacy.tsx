@@ -63,7 +63,8 @@ export function PrivacyPage() {
           <h2>Analytics (Google)</h2>
           <p>
             If you accept, we use Google Analytics to count visits and see which pages and sections are read and for how
-            long, which links and buttons are used, how far people get through the enquiry form (the step reached, never what
+            long (time counts only while the page is in front and you are using it), how far pages are scrolled, which
+            links and buttons are used, how far people get through the enquiry form (the step reached, never what
             is typed), when an enquiry is sent (with the area of interest chosen, and only once our server has saved it), when a page or a script fails, how people
             arrive (the link's campaign tags and, for our adverts, the advert's and ad set's numbers and where it was shown),
             and the kind of device and browser they use, so we can improve the site. It sets two cookies,{' '}
@@ -78,8 +79,10 @@ export function PrivacyPage() {
             If you accept, we use the Meta Pixel, from Meta Platforms, to measure the adverts we run on Facebook and
             Instagram and to show them to people likely to be interested. It tells Meta which pages of this site you
             open, which of our application pages you view (and which area they belong to), when you use one of our
-            contact links (email, or phone or WhatsApp where the site shows one), when you start the enquiry form and when
-            an enquiry is sent (with the area of interest you chose).
+            contact links (email, or phone or WhatsApp where the site shows one), when you download our data sheet, when you
+            start the enquiry form and when an enquiry is sent (with the area of interest you chose), and how engaged a
+            visit is: when you have spent 30, 90 and 180 seconds actively on the site, read a section for 15 seconds, or
+            opened three pages.
             Your browser also sends Meta what it sends any site: the page address, the page you came from, your
             network address and the kind of device and browser. It sets two cookies, <code>_fbp</code> and, if you
             arrive from one of our adverts, <code>_fbc</code>, kept for up to 90 days, and keeps notes in your browser
@@ -113,7 +116,8 @@ export function PrivacyPage() {
           <h2>Advertising measurement (LinkedIn)</h2>
           <p>
             If you accept, we use the LinkedIn Insight Tag, from LinkedIn, to measure the adverts we run on LinkedIn and
-            to show them to people likely to be interested. It tells LinkedIn which pages of this site you open. Your
+            to show them to people likely to be interested. It tells LinkedIn which pages of this site you open, and when
+            you send an enquiry, download our data sheet or use one of our contact links. Your
             browser also sends LinkedIn what it sends any site: the page address, the page you came from, your network
             address and the kind of device and browser. LinkedIn sets its own cookies on linkedin.com and, if you arrive
             from one of our LinkedIn adverts, a cookie on this site, <code>li_fat_id</code>.
@@ -150,7 +154,8 @@ export function PrivacyPage() {
               above (an advert's click
               number, <code>fbclid</code>, goes into Meta's <code>_fbc</code> cookie); how you reached the site on this
               visit, in this tab's own page history, so a reload does not lose it (it is gone when the tab is closed);
-              and, for the open tab, the references of enquiries already reported to Meta, so none is counted twice.
+              and, for the open tab, a count of the seconds you have been active, the pages you have opened and the
+              measurements already reported, so none is counted twice.
             </li>
             <li>
               A few notes the site needs to work, kept for the open tab only and never sent: whether the opening animation

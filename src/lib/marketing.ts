@@ -28,6 +28,18 @@ export type MarketingEvent =
   | { kind: 'contact'; method: ContactMethod; location: string; area?: string }
   | { kind: 'enquiry_start'; area?: string }
   | { kind: 'lead'; interest?: string }
+  /** active engagement this visit reached 30, 90 or 180 s (src/lib/engagement.ts) */
+  | { kind: 'engaged'; seconds: number }
+  /** a section was read for 15 s of active time on one page */
+  | { kind: 'section_engaged'; section: string; area?: string }
+  /** a third distinct page this visit */
+  | { kind: 'multi_page'; pages: number }
+  /** technical content: the data sheet, or a technical section read for 15 s */
+  | { kind: 'technical_interest'; via: string; area?: string }
+  /** a step towards contact: a contact link, the enquiry form started, a download */
+  | { kind: 'high_intent'; via: string; area?: string }
+  /** a file (the data sheet) was downloaded */
+  | { kind: 'download'; name: string; location: string; area?: string }
 
 /** an ad platform: started when the visitor accepts (loading its script once), stopped when they withdraw */
 export interface Platform {
@@ -70,21 +82,73 @@ export function notePage(path: string) {
   page = { path, seq: page.seq + 1 }
 }
 
+/* ---- once a visit: kept for the open tab (sessionStorage), after Accept only ------------------------------------ */
+
+const VISIT = 'rtarium:signals'
+const PAGES = 'rtarium:pages'
+
+function readList(key: string): string[] {
+  try {
+    const v = JSON.parse(window.sessionStorage.getItem(key) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+function addTo(key: string, item: string, max = 50) {
+  try {
+    window.sessionStorage.setItem(key, JSON.stringify([...readList(key), item].slice(-max)))
+  } catch {}
+}
+
+/** a signal sent at most once a visit (this tab), whatever reloads happen */
+function oncePerVisit(event: MarketingEvent, key: string) {
+  if (!consentGranted() || readList(VISIT).includes(key)) return
+  addTo(VISIT, key)
+  emit(event, `visit:${key}`, idFor(event.kind))
+}
+
 /** the page view, sent with Google Analytics' own; on an application page, that it was viewed and which area it is in */
 export function marketingPage() {
   const app = applicationOf(page.path)
   emit({ kind: 'page' }, `page:${page.seq}`, idFor('page'))
   if (app) emit({ kind: 'application', ...app }, `application:${page.seq}`, idFor('view'))
+  // distinct pages this visit: the third one is a multi-page visit
+  if (consentGranted() && !readList(PAGES).includes(page.path)) addTo(PAGES, page.path)
+  const pages = readList(PAGES).length
+  if (pages >= 3) oncePerVisit({ kind: 'multi_page', pages }, 'multi_page')
+}
+
+/** active engagement this visit crossed 30, 90 or 180 s */
+export const marketingEngaged = (seconds: number) => oncePerVisit({ kind: 'engaged', seconds }, `engaged:${seconds}`)
+
+/** a section read for 15 s of active time on this page; a technical one is also technical interest */
+export function marketingSectionEngaged(section: string, technical: boolean) {
+  const area = areaOf(page.path)
+  emit({ kind: 'section_engaged', section, area }, `section:${page.seq}:${section}`, idFor('section'))
+  if (technical) oncePerVisit({ kind: 'technical_interest', via: 'section', area }, 'technical_interest')
+}
+
+const highIntent = (via: string) => oncePerVisit({ kind: 'high_intent', via, area: areaOf(page.path) }, 'high_intent')
+
+/** a file was downloaded (the data sheet): a download, technical interest and high intent */
+export function marketingDownload(name: string, location: string) {
+  const area = areaOf(page.path)
+  emit({ kind: 'download', name, location, area }, `download:${page.seq}:${name}`, idFor('download'))
+  oncePerVisit({ kind: 'technical_interest', via: 'download', area }, 'technical_interest')
+  highIntent('download')
 }
 
 /** an email (later a phone or WhatsApp) link was used; `location` is header, footer, page or dialog */
 export function marketingContact(method: ContactMethod, location: string) {
   emit({ kind: 'contact', method, location, area: areaOf(page.path) }, `contact:${page.seq}:${method}`, idFor('contact'))
+  highIntent('contact')
 }
 
 /** the visitor started on the enquiry form */
 export function marketingEnquiryStart() {
   emit({ kind: 'enquiry_start', area: areaOf(page.path) }, `enquiry_start:${page.seq}`, idFor('enquiry'))
+  highIntent('enquiry_start')
 }
 
 /* ---- leads: once per enquiry, even across a reload of the tab ---------------------------------------------------- */
@@ -124,6 +188,13 @@ export function startMarketing() {
     if (now === was) return
     was = now
     if (now === 'granted') each((p) => p.start())
-    else if (now === 'denied') each((p) => p.stop())
+    else if (now === 'denied') {
+      // what was kept for this visit goes with the answer
+      for (const k of [VISIT, PAGES, LEADS])
+        try {
+          window.sessionStorage.removeItem(k)
+        } catch {}
+      each((p) => p.stop())
+    }
   })
 }

@@ -95,6 +95,8 @@ function keepClick() {
 /* ---- the platform ------------------------------------------------------------------------------------------------ */
 
 let started = false
+/** Meta's names for the engagement thresholds (src/lib/engagement.ts) */
+const ENGAGED: Record<number, string> = { 30: 'EngagedVisit', 90: 'DeepEngagement', 180: 'HighEngagement' }
 const eventId = (id: string) => ({ eventID: id })
 
 export const meta: Platform = {
@@ -154,6 +156,18 @@ export const meta: Platform = {
         return call('trackCustom', 'EnquiryStart', e.area ? { content_category: e.area } : {}, eventId(id))
       case 'lead':
         return call('track', 'Lead', e.interest ? { content_category: e.interest } : {}, eventId(id))
+      case 'engaged':
+        return call('trackCustom', ENGAGED[e.seconds] ?? 'EngagedVisit', { engaged_seconds: e.seconds }, eventId(id))
+      case 'section_engaged':
+        return call('trackCustom', 'SectionEngaged', { section_name: e.section, ...(e.area ? { content_category: e.area } : {}) }, eventId(id))
+      case 'multi_page':
+        return call('trackCustom', 'MultiPageVisit', { pages: e.pages }, eventId(id))
+      case 'technical_interest':
+        return call('trackCustom', 'TechnicalInterest', { via: e.via, ...(e.area ? { content_category: e.area } : {}) }, eventId(id))
+      case 'high_intent':
+        return call('trackCustom', 'HighIntent', { via: e.via, ...(e.area ? { content_category: e.area } : {}) }, eventId(id))
+      case 'download':
+        return call('trackCustom', 'Download', { content_name: e.name, link_location: e.location, ...(e.area ? { content_category: e.area } : {}) }, eventId(id))
     }
   },
 }

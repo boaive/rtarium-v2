@@ -8,9 +8,9 @@ import type { MarketingEvent, Platform } from './marketing'
  *
  * - Its `<noscript>` image is left out: it would report a visit before, and without, any answer.
  * - Page views are LinkedIn's own: its script counts the page it is loaded on and each later move the site makes.
- * - Conversions (an enquiry sent, a contact link used, an enquiry started) are sent only for the conversions created in
- *   Campaign Manager (Signals manager, "Website actions", event-specific), by their IDs in CONVERSIONS. Until one is
- *   created, nothing but page views goes to LinkedIn.
+ * - Conversions (an enquiry sent, the data sheet downloaded, a contact link used) are sent for the event-specific
+ *   conversions created in Campaign Manager, by their IDs in CONVERSIONS; everything else is page views only.
+ *   (Retargeting audiences on LinkedIn are built from page addresses, which LinkedIn records itself.)
  * - LinkedIn has no switch to tell its script to stop. Withdrawing removes its first-party cookies and stops every
  *   conversion; if its script was already running on this page, the page is reloaded once so it is gone (the visitor
  *   stays on the same page).
@@ -20,11 +20,18 @@ import type { MarketingEvent, Platform } from './marketing'
  */
 
 /** the Insight Tag's Partner ID (Campaign Manager, Signals manager, Insight Tag) */
-export const LINKEDIN_PARTNER_ID: string = (import.meta.env.VITE_LINKEDIN_PARTNER_ID as string | undefined) || ''
+export const LINKEDIN_PARTNER_ID: string = (import.meta.env.VITE_LINKEDIN_PARTNER_ID as string | undefined) || '11512657'
 const SRC = 'https://snap.licdn.com/li.lms-analytics/insight.min.js'
 
-/** event-specific conversions created in Campaign Manager, by what happened on the site; none yet */
-const CONVERSIONS: Partial<Record<MarketingEvent['kind'], number>> = {}
+/** event-specific conversions created in Campaign Manager (RTARIUM ad account 560954386), by what happened on the site */
+const CONVERSIONS: Partial<Record<MarketingEvent['kind'], number>> = {
+  // "RTARIUM - Enquiry sent (website form)", category Lead
+  lead: 33557833,
+  // "RTARIUM - Brochure or datasheet download", category Download
+  download: 33557841,
+  // "RTARIUM - Contact link (email, phone, WhatsApp)", category Contact
+  contact: 33557849,
+}
 
 /** LinkedIn's first-party cookies on this site, removed when a visitor withdraws */
 const COOKIES = ['li_fat_id', 'li_giant', 'ln_or']
