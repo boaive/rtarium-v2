@@ -22,7 +22,8 @@ const TURNSTILE = 'https://challenges.cloudflare.com'
 // Google Analytics (src/lib/analytics.ts): its script, and the addresses it reports to and the pixel it falls back to.
 // The script is only ever loaded after a visitor accepts, but the policy has to allow it for when they do.
 const GA_SCRIPT = 'https://www.googletagmanager.com'
-const GA_REPORT = 'https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com'
+// (Google's tag reports to analytics.google.com itself as well as its subdomains: the bare host is listed too)
+const GA_REPORT = 'https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com'
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${hashes.join(' ')} ${TURNSTILE} https://static.cloudflareinsights.com ${GA_SCRIPT}`.replace(/\s+/g, ' '),
