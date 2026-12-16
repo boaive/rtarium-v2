@@ -28,10 +28,11 @@ const GA_REPORT = 'https://*.google-analytics.com https://analytics.google.com h
 // www.facebook.com (by request, or as an image). Likewise only ever loaded after a visitor accepts.
 const META_SCRIPT = 'https://connect.facebook.net'
 const META_REPORT = 'https://www.facebook.com'
-// The LinkedIn Insight Tag (src/lib/linkedin.ts): its script from snap.licdn.com, its reports to px.ads.linkedin.com.
-// Likewise only ever loaded after a visitor accepts.
+// The LinkedIn Insight Tag (src/lib/linkedin.ts): its script from snap.licdn.com, its reports to px.ads.linkedin.com and
+// the same report again to px4.ads.linkedin.com, its IPv6 address (both on LinkedIn's list of the tag's domains,
+// linkedin.com/help/lms/answer/a425696). Likewise only ever loaded after a visitor accepts.
 const LINKEDIN_SCRIPT = 'https://snap.licdn.com'
-const LINKEDIN_REPORT = 'https://px.ads.linkedin.com'
+const LINKEDIN_REPORT = 'https://px.ads.linkedin.com https://px4.ads.linkedin.com'
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${hashes.join(' ')} ${TURNSTILE} https://static.cloudflareinsights.com ${GA_SCRIPT} ${META_SCRIPT} ${LINKEDIN_SCRIPT}`.replace(/\s+/g, ' '),
