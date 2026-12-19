@@ -166,4 +166,12 @@ const sitemap = [
 ].join('\n')
 writeFileSync(join(dist, 'sitemap.xml'), sitemap)
 
-console.log(`prerender: ${PAGES.length} pages + 404.html + sitemap.xml`)
+// permanent redirects to each page's one address (its path with a trailing slash): without these, Cloudflare's asset
+// server sends /contact and /contact/index.html on with a temporary 307, which search engines don't treat as a move
+const redirects = PAGES.flatMap((p) => {
+  const to = p.path === '/' ? '/' : `${p.path}/`
+  return [...(p.path === '/' ? [] : [`${p.path} ${to} 301`]), `${to}index.html ${to} 301`]
+})
+writeFileSync(join(dist, '_redirects'), redirects.join('\n') + '\n')
+
+console.log(`prerender: ${PAGES.length} pages + 404.html + sitemap.xml + _redirects`)
