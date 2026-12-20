@@ -324,7 +324,7 @@ export function Stage3D({
                 <Suspense fallback={null}>
                   <Lights keyLight={keyLight} />
                   <Settle />
-                  {!sharp && !compact && <Pace full={dpr} />}
+                  {!sharp && !compact && !film && <Pace full={dpr} />}
                   {compact && !film && <Carried host={host} />}
                   {children}
                   <Warm />

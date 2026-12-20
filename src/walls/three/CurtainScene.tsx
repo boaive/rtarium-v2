@@ -98,8 +98,8 @@ const EDGE: Look = { target: [GATE.x - GATE.w / 2 + 0.06, 1.72, ZF - 0.04], dist
 const THROUGH: Look = { target: [1.1, 1.78, 21.4], dist: 3.4, azim: 48, elev: 2, fov: 42 }
 const INSIDE: Look = { target: [XI, 1.84, 21.5], dist: 6.9, azim: 73, elev: 3, fov: 40 }
 /** when the camera goes from the close look to the opening's edge, and from there through it to the inside */
-const TO_EDGE: [number, number] = [1.98, 2.36]
-const TO_INSIDE: [number, number] = [2.42, 2.76]
+const TO_EDGE: [number, number] = [1.9, 2.3]
+const TO_INSIDE: [number, number] = [2.37, 2.74]
 
 /** through several looks in one move (a Catmull–Rom spline) */
 function along(k: Look[], u: number): Look {
@@ -418,8 +418,8 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     // shadows as fine as what is looked at
     const l = sun.current
     if (l) {
-      const k = smooth(2.22, 2.38, p)
-      const inn = smooth(2.46, 2.62, p)
+      const k = smooth(2.12, 2.3, p)
+      const inn = smooth(2.4, 2.58, p)
       const reach = Math.min(27, Math.max(4.5, look.dist * 0.34))
       const o: V3 = [-15 + 36 * k, 27 - 5 * k, 22 - 13 * k - 6 * inn]
       l.position.set(tx + o[0], ty + o[1], tz + o[2])
@@ -461,7 +461,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     })
 
     // 2: the wall opens, its section round the opening, as the camera comes to it; closed again behind it
-    const open = ease(clamp01((p - 2.1) / 0.16)) * (1 - smooth(2.7, 2.78, p))
+    const open = ease(clamp01((p - 1.99) / 0.17)) * (1 - smooth(2.68, 2.76, p))
     const [w, h] = [GATE.w * open, GATE.h * open]
     cut[0].constant = GATE.x - w / 2
     cut[1].constant = -(GATE.x + w / 2)

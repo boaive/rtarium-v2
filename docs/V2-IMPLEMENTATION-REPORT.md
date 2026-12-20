@@ -490,3 +490,28 @@ leaves a burst until its panel has closed (or, going back, opened): `data-busy` 
 A part picked while the burst stood still was not drawn until something else moved (the canvas draws only when asked):
 it now asks, so the part lights and its number comes up at once, every time. The black statement screens (`Say`) hold the
 page, the same way, until their words have arrived (0.2 s, then 95 ms a word, 0.62 s each).
+
+## Wall Panels becomes Insulated Curtain Walls (20 December 2026)
+
+Source: the client's two PDFs of 20 December 2026, "Changes to the WALL PANELS page" (copy, six sections, page meta) and
+"Insulated Wall Panel - Curtain Wall - Data Sheet" (figures). Branch `rtarium-corrections`. The menu label, the address
+(`/wall-panels`) and the enquiry form's "Wall Panels" stay: the page still covers the solid panels, and the ad platforms'
+area name is built on it.
+
+| Section | Here |
+|---|---|
+| Opening | `Hero`, `HeroPanel insulated`: the insulated panel alone, its decorative face to the front, its layers standing off each other and closing |
+| 1 A smarter approach | `Answers` with `three/CurtainScene`: the hub's last panels lifted in, fixed from behind, then through the wall to the concrete inside and the four icons. The old six slides and the story's three blocks are gone |
+| 2 The concrete muscle | `Muscle`, `three/TestsTrio`: the three tests, each shown as it is made |
+| 3 3-in-1 | `Say`, `Panels which={100}` as three layers (it turns about for its inner face), `Performance` |
+| 4 Factory precision | `Precision`, `three/CaliperScene`: 100.0 mm |
+| 5 Solid wall panels | `Partitions`, then `Panels which={30}` |
+| 6 Built with insulated curtain walls | `Streams`: two tiles. The hub (6 m) and the steel portal (5.4 m eaves) clad in insulated panels one high, fixed back to the frame's beams; affordable housing retired, its address redirected (`RETIRED` in `scripts/seo-pages.mjs`) |
+
+**Owner's decisions (20 December 2026):** the impact results are held until there is a laboratory report on the RTARIUM
+panel (`Test.result` in `walls/content.ts` is where they go); the panel is 100 mm; the exploded views stay; the scene is
+live 3D.
+
+**To confirm with the client** (shown under `?review`): the R-value, STC or Rw, the fire class, the anchor figures and the
+weight for this panel, 6 m and the width, the solid panel's fire and sound. **Stand-ins:** the fluted finish
+(`three/finish.ts`) and the bracket in the scene.

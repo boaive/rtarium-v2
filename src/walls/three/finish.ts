@@ -41,11 +41,14 @@ export function curtainFinish(m: THREE.MeshStandardMaterial, centre: [number, nu
           float away = alongX ? fn.z * (vFin.z - uCentre.y) : fn.x * (vFin.x - uCentre.x);
           if (abs(fn.y) < 0.5 && away > 0.0) {
             float w = u / ${pitch.toFixed(3)};
-            float near = 1.0 - smoothstep(0.2, 0.55, fwidth(w));
+            // (each rib's sides never drawn finer than the screen can show, and the ribs let go before they would shimmer)
+            float aa = fwidth(w);
+            float near = 1.0 - smoothstep(0.14, 0.42, aa);
+            float e = clamp(aa, 0.07, 0.2);
             float ph = fract(w);
-            float up = smoothstep(0.0, 0.07, ph) * (1.0 - smoothstep(0.07, 0.14, ph));
-            float down = smoothstep(0.5, 0.57, ph) * (1.0 - smoothstep(0.57, 0.64, ph));
-            float ridge = smoothstep(0.0, 0.14, ph) * (1.0 - smoothstep(0.5, 0.64, ph));
+            float up = smoothstep(0.0, e, ph) * (1.0 - smoothstep(e, 2.0 * e, ph));
+            float down = smoothstep(0.5, 0.5 + e, ph) * (1.0 - smoothstep(0.5 + e, 0.5 + 2.0 * e, ph));
+            float ridge = smoothstep(0.0, 2.0 * e, ph) * (1.0 - smoothstep(0.5, 0.5 + 2.0 * e, ph));
             vec3 t = normalize(normalMatrix * ${lying ? 'vec3(0.0, 1.0, 0.0)' : '(alongX ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0))'});
             normal = normalize(normal + t * (down - up) * 1.15 * near);
             diffuseColor.rgb *= mix(0.87, mix(0.74, 1.0, ridge), near);

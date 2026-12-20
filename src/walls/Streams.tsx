@@ -740,9 +740,14 @@ export function Streams({ initial = null }: { /** a wide screen opened on a syst
   const { go } = useRoute()
   // once a stream is chosen (or another one), its build comes up under the choice
   const pending = useRef(!!initial)
+  const landed = useRef(!initial)
   useEffect(() => {
     if (!chosen || !pending.current) return
     pending.current = false
+    // (the page opened on a building's own address goes straight there, once the smooth scroll has measured the page:
+    // asked sooner it went only as far as the page it had measured, its first screen)
+    const straight = !landed.current
+    landed.current = true
     const id = window.setTimeout(() => {
       const el = document.getElementById('stream-build')
       if (!el) return
@@ -750,8 +755,8 @@ export function Streams({ initial = null }: { /** a wide screen opened on a syst
       // (a phone: straight there; its smooth scroll is set aside while the page steps a swipe at a time, and a glide asked of
       // it went nowhere, and so did a jump through it)
       if (window.matchMedia(COMPACT_QUERY).matches) window.scrollTo({ top: y, behavior: 'instant' })
-      else scrollToY(y)
-    }, 60)
+      else scrollToY(y, straight)
+    }, straight ? 600 : 60)
     return () => window.clearTimeout(id)
   }, [chosen])
   const choose = (id: StreamId) => {

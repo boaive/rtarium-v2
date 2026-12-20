@@ -66,7 +66,7 @@ const LABELS: LabelSpec[] = [
   { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 6 m', dx: 46, dy: -30 },
   { id: 'bolt', anchor: 'c-bolt', text: 'Bracket and bolt, from behind', dx: 60, dy: -84 },
   { id: 'clean', anchor: 'c-clean', text: 'Nothing shows on the façade', dx: 60, dy: -70 },
-  { id: 'section', anchor: 'c-section', text: 'Concrete, insulated core, concrete: 100 mm', dx: 70, dy: -70 },
+  { id: 'section', anchor: 'c-section', text: 'Concrete, core, concrete', dx: 46, dy: -56 },
   ...COMFORTS.map(
     ({ id, name }, i): LabelSpec => ({
       id,
@@ -84,7 +84,7 @@ const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
     ['bolt', 0.4, 0.62],
     ['clean', 0.76],
   ],
-  inside: [['section', 0.31, 0.45], ...COMFORTS.map(({ id }, i): [string, number] => [id, 0.74 + 0.035 * i])],
+  inside: [['section', 0.26, 0.4], ...COMFORTS.map(({ id }, i): [string, number] => [id, 0.74 + 0.035 * i])],
 }
 
 /** screens of scroll for each slide: the way through the wall the longest */
@@ -330,7 +330,7 @@ function AnswersWide() {
 /** a phone: each slide's share of time (RunStations), the wide screen's a little shorter; its zoom in the card; and the
  * room the scene takes there, the whole card */
 export const PHONE_STRETCH = STRETCH.map((x) => x / 1.3)
-export const PHONE_ZOOM = [0.92, 1, 1]
+export const PHONE_ZOOM = [0.92, 1.15, 1.35]
 export const PHONE_ROOM: { current: Room } = { current: { x: 0, y: 0, w: 1, h: 1 } }
 
 /**

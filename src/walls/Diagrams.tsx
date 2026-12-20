@@ -387,8 +387,8 @@ export function ShedElevation() {
       <text x={x0} y={base - top - 12} className="wp-dg__note">
         100 mm insulated curtain walls, one panel high. Dashed: the frame&rsquo;s beams they are fixed back to
       </text>
-      <text x={x0 + (openings[1][0] + 1.5) * k} y={base - 1.0 * k} textAnchor="middle" className="wp-dg__note">
-        Loading bay
+      <text x={x0 + (openings[1][0] + 1.5) * k} y={base + 26} textAnchor="middle" className="wp-dg__note">
+        Loading bays, 2.4 m
       </text>
     </Drawing>
   )

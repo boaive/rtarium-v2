@@ -140,7 +140,13 @@ export const THREE_IN_ONE = {
   text: 'One panel. Three layers. Zero compromise.',
 }
 
-/** Performance at a glance: the data sheet's figures for the insulated panel */
+/**
+ * Performance at a glance: the data sheet's figures for the insulated panel. (`review` ships with the page, so it only
+ * says what to confirm. Why: U 0.44 for the whole assembly is an R of about 2.27, so R >= 2.43 can only be the core's
+ * alone ("Total / Core Only"); the page said fire-rated for 4 hours, 74 kg/m² and 72 kg per point until 20 Dec 2026, and
+ * two 15 mm leaves at 2,350 kg/m³ come to 70 kg/m² before the core; the copy says "110 mm standard", the data sheet and
+ * the drawings 100, which the owner confirmed.)
+ */
 export const PERFORMANCE: { name: string; values: [string, string, string?][]; review?: string }[] = [
   {
     name: 'Thermal performance',
@@ -148,23 +154,23 @@ export const PERFORMANCE: { name: string; values: [string, string, string?][]; r
       ['0.44', 'W/m²·K', 'U-value'],
       ['≥ 2.43', 'm²·K/W', 'R-value'],
     ],
-    review: 'U 0.44 (the whole assembly) is an R of about 2.27, so R ≥ 2.43 can only be the core’s alone: the data sheet says "Total / Core Only". Confirm which.',
+    review: 'Confirm the R-value: the whole assembly’s, or the core’s alone.',
   },
-  { name: 'Sound transmission', values: [['44', 'dB', 'STC / Rw']], review: 'The data sheet does not say whether 44 is the STC or the Rw.' },
-  { name: 'Fire rating', values: [['60', 'minutes', 'EN 13501']], review: 'The page said 4 hours until 20 Dec 2026. The class (EI, REI) is not given.' },
+  { name: 'Sound transmission', values: [['44', 'dB', 'STC / Rw']], review: 'Confirm: STC or Rw.' },
+  { name: 'Fire rating', values: [['60', 'minutes', 'EN 13501']], review: 'Confirm the class (EI, REI).' },
   {
     name: 'Anchor pull-out strength',
     values: [
       ['1.98', 'kN', 'safe working load'],
       ['6.28', 'kN', 'mean ultimate'],
     ],
-    review: 'The panel’s earlier figure was 72 kg per point; 1.98 kN is about 200 kg.',
+    review: 'Confirm for this panel.',
   },
-  { name: 'Panel thickness', values: [['100', 'mm']], review: 'The copy says "110 mm standard"; the data sheet and the panel’s drawings say 100 (owner, 20 Dec 2026).' },
+  { name: 'Panel thickness', values: [['100', 'mm']] },
   {
     name: 'Weight',
     values: [['60', 'kg/m²']],
-    review: 'The panel’s earlier figure was 74. Its two 15 mm leaves at 2,350 kg/m³ come to 70 before the core: confirm before a lift is planned on it.',
+    review: 'Confirm before a lift is planned on it.',
   },
 ]
 
@@ -224,14 +230,19 @@ export const STREAMS: Stream[] = [
   },
 ]
 
-/** open questions shown beside a figure when the page is opened with `?review` */
+/**
+ * open questions shown beside a figure when the page is opened with `?review`. (They ship with the page: what to confirm,
+ * no more. The impact results are held, owner, 20 Dec 2026: the data sheet's tables are "Expected 16 mm Grade 18P
+ * Result", cracks bridged by AR glass fibres, its dents "e.g."; with them went "and it is tested for it" and the closing
+ * line, "Reinforced with RTARIUM, the panel stays intact and keeps its protective role after impact." They go in,
+ * `Test.result`, once there is a laboratory report on the RTARIUM panel.)
+ */
 export const REVIEW = {
   core: 'The client\'s brief says "70mm XPS core"; the section sketch says "70mm THK EPS/SPS". Published as EPS/SPS (owner, 2 Nov 2026).',
   caseStudy: 'Illustrative case study, drafted from the brief\'s figures (owner, 2 Nov 2026); its quantities are computed from the 3D building and the panels\' own figures. No programme, cost or result is given by the client, so none is claimed. Review before publishing.',
-  tests:
-    'Held by the owner (20 Dec 2026): no results, no "and it is tested for it", and no closing line ("Reinforced with RTARIUM, the panel stays intact and keeps its protective role after impact."). The data sheet\'s tables are "Expected 16 mm Grade 18P Result", cracks bridged by AR glass fibres. They go in (`Test.result`) once there is a laboratory report on the RTARIUM panel.',
-  size: 'The client\'s copy asks to confirm a 1.2 m width. 6 m is the copy\'s; the longest RTARIUM sheet is 5.8 m.',
-  partitions: 'Fire rating and sound transmission are not given for the solid panel: their rows are left out. Thickness and height are the 30 mm panel\'s earlier figures.',
+  tests: 'Results to come, with the laboratory’s report.',
+  size: 'Confirm the width (1.2 m?) and the 6 m height (the longest RTARIUM sheet is 5.8 m).',
+  partitions: 'Fire rating and sound transmission to come. Confirm the thickness and height.',
 }
 
 /**
