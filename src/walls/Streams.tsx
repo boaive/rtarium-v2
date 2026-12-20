@@ -18,14 +18,14 @@ import { useLive } from '../facade/unitized/live'
 import { buildingOf, quantities, type BuildId } from './three/buildings'
 import type { Room } from './three/fit'
 import { Block, Figures, Sheet, Steps, useSheet } from './Sheet'
-import { HomePlan, InfillSection, PortalSection, ShedElevation } from './Diagrams'
-import { CASES, REVIEW, STREAMS, type StreamId } from './content'
+import { InfillSection, PortalSection, ShedElevation } from './Diagrams'
+import { CASES, PAIRED, REVIEW, STREAMS, STREAMS_TITLE, type StreamId } from './content'
 import { WaysCards } from '../facade/WaysCards'
 import { FrameStations } from '../flooring/FrameStations'
 import { LoopFilm, TrackFilm } from '../facade/films'
 
 /**
- * Streams, on warm white. First the choice: three cards, as the overview's systems stand, each with a still of its
+ * Streams, on warm white: what is built with insulated curtain walls. First the choice: a card each, as the overview's systems stand, each with a still of its
  * own finished build, its one line and a way in. Choosing one opens its build under it, pinned as the Unitized
  * page's slab to slab, put up as on site: it opens on one panel already in its place, the frame round it, and draws
  * back as the frame is drawn out; one wall; the walls the building needs next; the rest, and the finish; the bar along
@@ -150,22 +150,16 @@ function Built({
 
 /** a phone: what each step of a build does, in a line (StepFloor) */
 const LINES: Record<BuildId, [string, string, string, string]> = {
-  housing: [
-    'One panel stands in its U-track; the slab and the frame are drawn round it.',
-    'The front wall goes up, panels laid flat over each opening.',
-    'Full-height panels close the sides and the rear.',
-    'The partitions go in; the roof is left as its frame.',
-  ],
   hub: [
     'One panel in its place; the steel columns go up round it at 5.8 m.',
-    'One bay: 100 mm SIP to 3.6 m, 30 mm solid above it to 8 m.',
+    'One bay: each panel in one piece to 6 m, fixed from behind.',
     'The loading face: a lintel over the bay, a shutter in the side.',
     'The walls close round the whole hub.',
   ],
-  rc: ['One panel in its place; the RC frame is drawn round it.', 'Vertical SIP fills one bay, slab to beam.', 'The infill goes on, floor by floor.', 'The frame closed in, the windows go in last.'],
+  rc: ['One panel in its place; the RC frame is drawn round it.', 'Vertical insulated panels fill one bay, slab to beam.', 'The infill goes on, floor by floor.', 'The frame closed in, the windows go in last.'],
   peb: [
     'One panel in its place; the tapered steel portal goes up round it.',
-    'Outside the frame: SIP to 3.6 m, solid above.',
+    'Outside the frame: one panel from the ground to the eaves.',
     'The side wall goes on, a shutter cut into it.',
     'Gable panels cut to the roof’s pitch close it in.',
   ],
@@ -213,7 +207,7 @@ function BuildPhone({ which, building, title, still }: { which: BuildId; buildin
  * A phone: a system on a page of its own (/wall-panels/<system>), as the façade's systems each have one, without their
  * opening: on yellow, its name and its brief; the systems to go between as a row of pills (and the frame's two frames);
  * its figures, counted off the building; the way into its case study; the building itself, finished, turning slowly.
- * Then the build on white, step by step; why it works, dealt as cards on black (DeckCards); the other two systems.
+ * Then the build on white, step by step; why it works, dealt as cards on black (DeckCards); the other system.
  */
 
 function SystemPage({
@@ -316,7 +310,7 @@ function SystemPage({
         <DeckCards key={which} id="wsys-why" title="Why it works." items={items} ground="black" />
       </div>
       <div className="fu" data-ground="light">
-        <StreamsCards id="other-streams" title="Two more systems." leave={id} chosen={null} onChoose={(s) => go(STREAMS.find((x) => x.id === s)!.path)} />
+        <StreamsCards id="other-streams" title="The other system." leave={id} chosen={null} onChoose={(s) => go(STREAMS.find((x) => x.id === s)!.path)} />
       </div>
     </>
   )
@@ -325,25 +319,20 @@ function SystemPage({
 /** what each build has going for it, a card each: a short name over what it gives (from its case study's advantages) */
 type WhyIcon = 'bolt' | 'warm' | 'shield' | 'thin' | 'dry' | 'floor'
 const WHYS: Record<BuildId, { icon: WhyIcon; name: string; text: string }[]> = {
-  housing: [
-    { icon: 'bolt', name: 'Dry, bolted walls', text: 'No welding and no wet trades for the walls: panels slid into a U-track and bolted.' },
-    { icon: 'warm', name: 'Insulated all round', text: 'A 100 mm SIP panel in every wall, its concrete faces inside and out.' },
-    { icon: 'shield', name: 'Nothing to rust', text: 'Basalt reinforcement: fire-rated, non-magnetic, made to the millimetre to one layout.' },
-  ],
   hub: [
-    { icon: 'thin', name: 'Slender, wide bays', text: 'Hyper-slender 30 mm solid panels cross 5.8 m bays, up to 8 m.' },
-    { icon: 'warm', name: 'Insulated where needed', text: 'SIP panels only round the conditioned zone at the docks; solid panels above.' },
-    { icon: 'bolt', name: 'Weld-free, tough', text: 'A bolted assembly, with high impact resistance at the working level.' },
+    { icon: 'thin', name: 'One panel high', text: 'Outside finish, insulation and inside wall in one lift, up to 6 m.' },
+    { icon: 'bolt', name: 'Fixed from behind', text: 'Bolted back to the frame’s own beams: nothing shows on the façade.' },
+    { icon: 'floor', name: 'Ready to mount on', text: 'A concrete inner face for shelves, equipment and services, with no sub-frame.' },
   ],
   rc: [
-    { icon: 'floor', name: 'Thin, light infill', text: 'At 74 kg/m², a thin wall that leaves more floor inside the same frame.' },
+    { icon: 'floor', name: 'Thin, light infill', text: `At ${PAIRED.weight} kg/m², a thin wall that leaves more floor inside the same frame.` },
     { icon: 'bolt', name: 'Dry and bolted', text: 'Set storey by storey, made to the millimetre, bolted to plates in the columns.' },
     { icon: 'shield', name: 'Nothing to rust', text: 'Rust-proof, fire-rated and non-magnetic.' },
   ],
   peb: [
     { icon: 'bolt', name: 'No welding', text: 'A concrete wall on a steel frame, bolted and cleated.' },
     { icon: 'dry', name: 'The steel kept dry', text: 'Panels outside the frame: the steel stays inside, out of the weather.' },
-    { icon: 'warm', name: 'Insulated where needed', text: 'SIP panels below, 30 mm solid above. Rust-proof, fire-rated, non-magnetic.' },
+    { icon: 'warm', name: 'Insulated all the way up', text: 'One 100 mm panel from the ground to the eaves. Rust-proof, fire-rated, non-magnetic.' },
   ],
 }
 const WHY_ICONS: Record<WhyIcon, ReactNode> = {
@@ -388,7 +377,7 @@ const WHY_ICONS: Record<WhyIcon, ReactNode> = {
 function Build({ id, page }: { id: StreamId; /** a phone: the system's own page (SystemPage) */ page?: boolean }) {
   const compact = useIsCompact()
   const [frame, setFrame] = useState<'rc' | 'peb'>('rc')
-  const which: BuildId = id === 'housing' ? 'housing' : id === 'industrial' ? 'hub' : frame
+  const which: BuildId = id === 'industrial' ? 'hub' : frame
   const building = useMemo(() => buildingOf(which), [which])
   const [sheet, openSheet] = useSheet()
   const study = CASES[which]
@@ -413,29 +402,15 @@ function Build({ id, page }: { id: StreamId; /** a phone: the system's own page 
     [building],
   )
   // the case study's figures, counted off the building itself
-  const totals = useMemo(() => {
-    const q = quantities(building)
-    const area = q.sip.area + q.solid.area
-    return {
-      panels: q.sip.n + q.solid.n,
-      area,
-      tonnes: (q.sip.area * 74 + q.solid.area * 70) / 1000,
-    }
-  }, [building])
-  const figures = useMemo(() => {
-    const q = quantities(building)
-    const rows: [string, string, string][] = []
-    for (const [kind, name, kg] of [
-      ['sip', '100 mm SIP', 74],
-      ['solid', '30 mm solid', 70],
-    ] as const) {
-      const k = q[kind]
-      if (!k.n) continue
-      rows.push([`${name} panels`, `${k.n}`, ''], [`${name}, wall area`, k.area.toFixed(0), 'm²'], [`${name}, weight at ${kg} kg/m²`, ((k.area * kg) / 1000).toFixed(1), 't'])
-    }
-    rows.push(['Ferrule inserts, for fixing', `${q.ferrules}`, ''], ['Tie holes, 20 mm, to lift by', `${q.ties}`, ''])
-    return rows
-  }, [building])
+  const q = useMemo(() => quantities(building), [building])
+  const totals = { panels: q.n, area: q.area, tonnes: (q.area * PAIRED.weight) / 1000 }
+  const figures: [string, string, string][] = [
+    ['Insulated panels, 100 mm', `${q.n}`, ''],
+    ['Wall area', q.area.toFixed(0), 'm²'],
+    [`Weight at ${PAIRED.weight} kg/m²`, totals.tonnes.toFixed(1), 't'],
+    ['Ferrule inserts, for fixing', `${q.ferrules}`, ''],
+    ['Tie holes, 20 mm, to lift by', `${q.ties}`, ''],
+  ]
 
   const sheetEl = (
   <Sheet dialog={sheet} kicker="Illustrative case study" title={study.title} review={REVIEW.caseStudy}>
@@ -469,7 +444,7 @@ function Build({ id, page }: { id: StreamId; /** a phone: the system's own page 
         </Block>
       </div>
       <Block label="Drawing" wide>
-        {which === 'housing' ? <HomePlan /> : which === 'hub' ? <ShedElevation /> : which === 'rc' ? <InfillSection /> : <PortalSection />}
+        {which === 'hub' ? <ShedElevation /> : which === 'rc' ? <InfillSection /> : <PortalSection />}
       </Block>
       <Block label="The build, finished" wide>
         <img className="wp-sheet__still" src={still.src} alt={still.alt} loading="lazy" decoding="async" />
@@ -631,14 +606,14 @@ function BuildPinned({
   )
 }
 
-/** each stream's own build, in the columns' order: the home, the logistics hub, the RC frame infilled */
-export const TRIO: BuildId[] = ['housing', 'hub', 'rc']
+/** each stream's own build, in the columns' order: the logistics hub, the RC frame infilled */
+export const TRIO: BuildId[] = ['hub', 'rc']
 
 /**
  * The streams' close (the façade and flooring pages' `fu-more` grammar): a band under the header, its line, the heading's
  * column, then a column for each stream, its building standing over it, rising in turn as the block arrives and turning
  * when its column is pointed at; its number, its name, its line and the way in. `leave`: the stream already shown,
- * left out, so the block is the other two.
+ * left out, so the block is the other one.
  */
 type BlockProps = {
   id: string
@@ -662,7 +637,7 @@ function StreamsCards({ id, title, leave, onChoose }: BlockProps) {
     <WaysCards
       id={id}
       lines={[words.slice(0, cut).join(' '), `${words.slice(cut).join(' ')}.`]}
-      label="The wall panel systems"
+      label="Built with insulated curtain walls"
       items={pick.map((n) => ({
         id: STREAMS[n].id,
         title: STREAMS[n].name,
@@ -707,7 +682,7 @@ function StreamsColumns({ id, title, leave, chosen, onChoose }: BlockProps) {
     return () => ro.disconnect()
   }, [])
   return (
-    <section ref={close} id={id} className={`wp-streams ${pick.length === 2 ? 'wp-streams--two' : ''} on-light`} aria-labelledby={`${id}-title`}>
+    <section ref={close} id={id} className={`wp-streams ${pick.length === 1 ? 'wp-streams--one' : ''} on-light`} aria-labelledby={`${id}-title`}>
       <header className="wp-streams__head">
         <h2 id={`${id}-title`} className="wp-streams__title">
           {title}
@@ -785,13 +760,13 @@ export function Streams({ initial = null }: { /** a wide screen opened on a syst
   }
   const compact = useIsCompact()
   // a phone: the carousel, then the footer; a system picked opens its own page (SystemRoute)
-  if (compact) return <StreamsBlock id="streams" title="Explore a system." chosen={null} onChoose={(s) => go(STREAMS.find((x) => x.id === s)!.path)} />
+  if (compact) return <StreamsBlock id="streams" title={STREAMS_TITLE} chosen={null} onChoose={(s) => go(STREAMS.find((x) => x.id === s)!.path)} />
   return (
     <>
-      <StreamsBlock id="streams" title="Explore a system." chosen={chosen} onChoose={choose} />
+      <StreamsBlock id="streams" title={STREAMS_TITLE} chosen={chosen} onChoose={choose} />
       {chosen && <Build key={chosen} id={chosen} />}
-      {/* the other two, in the same block: a stream a column, its building over it */}
-      {chosen && <StreamsBlock key={`others-${chosen}`} id="other-streams" title="Two more systems." leave={chosen} chosen={null} onChoose={choose} />}
+      {/* the other one, in the same block */}
+      {chosen && <StreamsBlock key={`others-${chosen}`} id="other-streams" title="The other system." leave={chosen} chosen={null} onChoose={choose} />}
     </>
   )
 }

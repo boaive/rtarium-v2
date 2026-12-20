@@ -33,6 +33,7 @@ import {
   zoneGeometry,
 } from './piece'
 import { WIRE } from '../../three/wire'
+import { curtainFinish } from './finish'
 
 /**
  * One piece of panel, upright (see piece.ts), that is the 30 mm solid panel, can open up, and divides into the
@@ -70,7 +71,8 @@ export interface PiecePose {
 /** how far apart the layers stand when opened (m, through the panel's thickness): at the burst's angle, far enough that
  *  each one is seen whole, clear of the next (as an exploded product shot's parts are) */
 const GAP30 = 0.25
-const GAP100 = 0.25
+/** the insulated panel's seven, set in its three: each leaf's own layers a little apart, the leaves well off the core */
+const OFF100 = [0, 0.46, 0.6, 0.74]
 /** the ferrules, drawn off the mesh towards the cover, so they read as a part of their own (30 mm; the SIP's) */
 const FERRULE_OUT = 0.11
 const FERRULE_OUT100 = 0.1
@@ -158,6 +160,8 @@ export function PanelPiece({
       a: set(),
       /** the outer cover: the 30 mm panel's; the SIP's outer leaf (its 7 and 2 mm covers) */
       b: set(),
+      /** its outside face: the decorative finish (its outside is +z in its own space; its ribs as wide as it is drawn) */
+      decor: curtainFinish(k.outer.clone(), [0, -1], { pitch: 0.1 * wide }),
       /** the SIP's inner 2 mm cover */
       c: set(),
       /** the RTARIUM zone's concrete: `zone` the 30 mm panel's and the SIP's inner leaf's, `zoneB` the outer leaf's */
@@ -166,7 +170,7 @@ export function PanelPiece({
       sleeve: new THREE.MeshStandardMaterial({ color: '#2c2c2b', roughness: 0.6, transparent: true }),
       boreF: k.bore.clone(),
     }
-  }, [tex, dark])
+  }, [tex, dark, wide])
   const w = PW * wide
   const along = useMemo(() => GRP_ALONG.map((x) => x * wide), [wide])
   const rodLines = useMemo(() => ROD_LINES.map((x) => x * wide), [wide])
@@ -306,7 +310,7 @@ export function PanelPiece({
     const wMeshA = dim(Math.max(lit('pp-zone', 'pp-tongue', 'pp-mesh6i'), 0.55 * clip), meshFloor)
     const wMeshB = dim(Math.max(lit('pp-outer'), 0.55 * clip), meshFloor)
     for (const x of m.a) fade(x, wA)
-    for (const x of m.b) fade(x, wB)
+    for (const x of [...m.b, m.decor]) fade(x, wB)
     for (const x of m.c) fade(x, dim(lit('pp-cover2')))
     fade(m.boreF, wA)
     fade(m.sleeve, dim(lit('pp-tie')))
@@ -377,12 +381,12 @@ export function PanelPiece({
       r.layers.current.forEach((el, i) => {
         if (!el) return
         const k = i - 3
-        el.position.set(0, 0, GAP100 * k * stagger(raw, Math.abs(k) / 3))
+        el.position.set(0, 0, Math.sign(k) * OFF100[Math.abs(k)] * stagger(raw, Math.abs(k) / 3))
       })
       r.ferrules100.current?.position.set(0, 0, FERRULE_OUT100 * stagger(raw, 0.5))
       for (const el of r.meshes100.current) if (el) el.visible = open > 0.01
       // each clip's lines run from its lug holes to the rods it hooks, wherever the burst has taken their meshes
-      const reach = 2 * GAP100 * stagger(raw, 2 / 3)
+      const reach = OFF100[2] * stagger(raw, 2 / 3)
       for (const [el, sgn] of [
         [r.linesIn.current, 1],
         [r.linesOut.current, -1],
@@ -509,7 +513,7 @@ export function PanelPiece({
       {/* ---- 100 mm SIP: outer cover, RTARIUM, cover | core | cover, RTARIUM, inner cover ---- */}
       <group ref={r.g100} visible={false}>
         {[
-          { key: 'o7', geo: g.outer, z: -1, set: turn(m.b) },
+          { key: 'o7', geo: g.outer, z: -1, set: [m.decor, m.b[1], m.b[0]] },
           { key: 'o6', geo: g.zone, z: -1, set: [m.zoneB, m.zoneB, m.zoneB] },
           { key: 'o2', geo: g.inner, z: -1, set: turn(m.b) },
           { key: 'core', geo: g.core, z: 1, set: [] },

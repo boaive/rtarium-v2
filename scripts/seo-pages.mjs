@@ -29,31 +29,27 @@ const FLOORING_APPS = [
   { path: '/advanced-flooring/semiconductor-plant', label: 'Semiconductor Plant', line: 'Still, inert floors for cleanrooms and their tools.' },
 ]
 const WALL_STREAMS = [
-  // (descriptions as in src/walls/content.ts, STREAMS)
-  {
-    path: '/wall-panels/affordable-housing',
-    label: 'Affordable housing',
-    line: 'A single-storey home: vertical SIP walls, a lintel over every opening.',
-    description: 'RTARIUM wall panels for affordable housing: a single-storey home of vertical SIP insulated walls with a lintel panel over every opening, bolted not welded.',
-  },
+  // (lines and descriptions as in src/walls/content.ts, STREAMS)
   {
     path: '/wall-panels/industrial-building',
     label: 'Industrial building',
-    line: 'A logistics hub: SIP to 3.7 m, 30 mm solid above, three loading bays.',
-    description: 'RTARIUM wall panels for industrial buildings: a logistics hub with 100 mm SIP panels to 3.7 m, 30 mm solid panels above and three loading bays.',
+    line: 'A logistics hub: insulated curtain walls in one piece to 6 m, three loading bays.',
+    description: 'RTARIUM insulated curtain walls for industrial buildings: a logistics hub clad in 100 mm panels, in one piece to 6 m, fixed from behind, with three loading bays.',
   },
   {
     path: '/wall-panels/frame-structure',
     label: 'Frame structure',
     line: 'An RC frame infilled, or a steel portal clad.',
-    description: 'RTARIUM wall panels for frame structures: infill an RC frame or clad a steel portal with interlocking 30 mm solid or 100 mm SIP insulated panels.',
+    description: 'RTARIUM insulated curtain walls for frame structures: infill an RC frame storey by storey, or clad a steel portal, in 100 mm insulated concrete panels.',
   },
 ]
+// (as in src/walls/content.ts, WALLS)
 const WALLS_DESCRIPTION =
-  'RTARIUM wall panels: 30 mm solid and 100 mm SIP insulated panels with 3D basalt mesh. Non-magnetic, fire-rated, interlocking on four sides, bolted not welded.'
+  'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 6 m high.'
 const WALLS_BODY = [
-  'A 30 mm solid panel and a 100 mm SIP insulated panel (15 + 70 mm EPS/SPS core + 15), up to 5.8 m × 600 mm, each reinforced with RTARIUM.',
-  '30 mm solid panels span 5.8 m column bays while maintaining deflection control. Made with inert basalt, with ferrule inserts cast in at the factory, the panels are lifted by their tie holes, clamped and bolted to the frame: no welding required. A four-sided tongue-and-groove joint aligns each panel and distributes horizontal wind shear.',
+  'One panel. Exterior finish, insulation and interior wall in a single factory-made element, up to 6 m high.',
+  'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean. Inside, the building gets a durable concrete surface with thermal, acoustic and fire protection built in.',
+  'Solid wall panels for interiors: the same RTARIUM strength in a slim, single-layer 30 mm panel, for internal partitions, service shafts and separating walls.',
 ]
 
 /**
@@ -76,7 +72,7 @@ export const PAGES = [
     links: [
       { path: '/advanced-flooring', label: 'Advanced Flooring', line: 'An intermediate reinforcement layer for thin, high-performance concrete overlays on structural slabs.' },
       { path: '/facade-cladding', label: 'Façade & Cladding', line: 'Textile reinforced concrete for façade and cladding panels: thinner, lighter, stronger, with in-built anchors.' },
-      { path: '/wall-panels', label: 'Wall Panels', line: 'A 30 mm solid panel and a 100 mm SIP insulated panel, up to 5.8 m × 600 mm.' },
+      { path: '/wall-panels', label: 'Wall Panels', line: 'Insulated curtain walls: exterior finish, insulation and interior wall in one 100 mm panel, up to 6 m high. And 30 mm solid panels for partitions.' },
     ],
   },
   {
@@ -189,18 +185,18 @@ export const PAGES = [
   },
   {
     path: '/wall-panels',
-    title: titled('Wall Panels'),
+    title: titled('Insulated Curtain Walls'),
     description: WALLS_DESCRIPTION,
-    h1: 'Wall Panels',
+    h1: 'Insulated Curtain Walls',
     body: WALLS_BODY,
     links: WALL_STREAMS,
-    linksTitle: 'Built with RTARIUM wall panels',
+    linksTitle: 'Built with insulated curtain walls',
   },
   ...WALL_STREAMS.map((s) => ({
     path: s.path,
-    title: titled(`${s.label} · Wall Panels`),
+    title: titled(`${s.label} · Insulated Curtain Walls`),
     description: s.description,
-    h1: `Wall Panels for ${s.label.toLowerCase()}`,
+    h1: `Insulated Curtain Walls: ${s.label.toLowerCase()}`,
     body: [s.line, ...WALLS_BODY],
     links: WALL_STREAMS.filter((o) => o.path !== s.path),
     linksTitle: 'Other uses',
@@ -227,6 +223,12 @@ export const PAGES = [
     ],
   },
 ]
+
+/** pages taken down, and where their address now leads (prerender.mjs: dist/_redirects) */
+export const RETIRED = {
+  // (the client's, 20 Dec 2026: the affordable-housing case study is retired for now)
+  '/wall-panels/affordable-housing': '/wall-panels',
+}
 
 /** a page's address on the site: always with its trailing slash, where the server lands it */
 export const urlOf = (path) => `${SITE_URL}${path === '/' ? '/' : `${path}/`}`

@@ -57,8 +57,10 @@
 //   sc-threat       where yield is lost on a phone (FailCards: FailScreen), as aw-fail (--size 300x650)
 //   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
 //   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
-//   wp-hero         the Wall Panels opening (--size 300x650): the SIP panel held whole, through its height of scroll
-//   wp-answers      the Wall Panels answers' card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
+//   wp-hero         the Wall Panels opening (--size 300x650): the insulated panel held whole, through its height of scroll
+//   wp-answers      the Wall Panels approach's card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
+//   wp-precision    the caliper in its box on a phone (walls/Precision), played once (--size 340x272)
+//   wp-tests-wide   the three impact tests over their columns (walls/Muscle), one loop (--size 1440x509)
 //   wp-panel30, wp-panel100 the panels' cards on a phone (walls/Panels: PanelsPhone), on the grey card (--size 300x226)
 //   wp-<stream>     a stream's building in its card (walls/Streams: StreamsCards), as systems-<id> (--size 300x406)
 //
@@ -131,15 +133,20 @@ import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScen
 import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
 import { shots as wpShots } from '../src/walls/Hero'
-import { HERO_SIP as WP_SIP, HERO_TARGET as WP_TARGET, HeroPanel as WpHeroPanel, LOOP as WP_LOOP } from '../src/walls/three/HeroPanel'
-import { PHONE_ZOOM as WP_ANSWER_ZOOM, STRETCH as WP_ANSWER_STRETCH } from '../src/walls/Answers'
-import { EnvelopeScene } from '../src/walls/three/EnvelopeScene'
-import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun } from '../src/walls/Panels'
+import { HERO_TARGET as WP_TARGET, HERO_WHOLE as WP_WHOLE, HeroPanel as WpHeroPanel, LOOP_INSULATED as WP_LOOP } from '../src/walls/three/HeroPanel'
+import { PHONE_ROOM as WP_ANSWER_ROOM, PHONE_STRETCH as WP_ANSWER_STRETCH, PHONE_ZOOM as WP_ANSWER_ZOOM } from '../src/walls/Answers'
+import { CurtainScene, SLIDES as WP_SLIDES } from '../src/walls/three/CurtainScene'
+import { TESTS as WP_TESTS } from '../src/walls/Muscle'
+import { TEST_LOOP, TestsTrio } from '../src/walls/three/TestsTrio'
+import { CALIPER_SHOT } from '../src/walls/Precision'
+import { CALIPER_SIZE, CALIPER_STILL, CaliperScene } from '../src/walls/three/CaliperScene'
+import { CellRig } from '../src/facade/three/CellRig'
+import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun, tAt as wpTAt } from '../src/walls/Panels'
 import { TRIO as WP_TRIO } from '../src/walls/Streams'
 import { STREAMS as WP_STREAMS } from '../src/walls/content'
 import { WallsTrio } from '../src/walls/three/WallsTrio'
 import { BurstUnit, burstShot } from '../src/facade/three/unit/BurstUnit'
-import { PieceStage, RUN_AT as WP_RUN_AT, STILL100 as WP_STILL100, STILL30 as WP_STILL30 } from '../src/walls/three/PieceStage'
+import { PieceStage } from '../src/walls/three/PieceStage'
 import { StreamScene } from '../src/walls/three/StreamScene'
 import { buildingOf, type BuildId } from '../src/walls/three/buildings'
 
@@ -965,7 +972,7 @@ function ScFrame() {
   )
 }
 
-/** the Wall Panels opening (walls/Hero.tsx): a phone holds the SIP panel whole (HERO_SIP), its float still (the film is
+/** the Wall Panels opening (walls/Hero.tsx): a phone holds the panel whole (HERO_WHOLE), its float still (the film is
  * played by the scroll), through its height of scroll; it has no opening of its own */
 function WpHero() {
   const shots = useMemo(() => {
@@ -979,7 +986,7 @@ function WpHero() {
       {(bus) => (
         <>
           <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-          <WpHeroPanel bus={bus} live={still} onPhase={() => {}} zoom={zoom} hold={WP_SIP} />
+          <WpHeroPanel bus={bus} live={still} onPhase={() => {}} zoom={zoom} hold={WP_WHOLE} insulated />
         </>
       )}
     </ScrollHero>
@@ -987,9 +994,9 @@ function WpHero() {
 }
 
 /**
- * the Wall Panels opening on a wide screen: its panel's own loop in time (30 mm, in on the far end, the core going in,
- * the SIP panel, back to 30 mm: LOOP s), the camera following it in and out, at the top of the page; one whole loop, so
- * it loops without a seam (recorded at 25 fps, LOOP s being a whole number of frames there)
+ * the Wall Panels opening on a wide screen: its panel's own loop in time (in on the far end, its layers standing off each
+ * other, closed, back out: LOOP_INSULATED s), the camera following it in and out, at the top of the page; one whole loop, so
+ * it loops without a seam (recorded at 25 fps, the loop being a whole number of frames there)
  */
 function WpHeroLoop() {
   const [s0, s1, s2] = useMemo(() => wpShots(false), [])
@@ -1007,23 +1014,21 @@ function WpHeroLoop() {
       <Stage3D shadows keyLight={false} film>
         <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={1.6} />
         <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-        <WpHeroPanel bus={bus} live={live} onPhase={() => {}} zoom={zoom} />
+        <WpHeroPanel bus={bus} live={live} onPhase={() => {}} zoom={zoom} insulated />
       </Stage3D>
     </Frame>
   )
 }
 
-/** the answers' card on a phone (walls/Answers: RunStations, on the yellow solution card), each slide at its zoom; the water runs in time */
+/** the answers' card on a phone (walls/Answers: RunStations, on the yellow solution card), each slide at its zoom, filling the card */
 function WpAnswers() {
   const bus = useMemo(createBus, [])
-  const room = useMemo(() => ({ current: CARD_ROOM }), [])
-  // (the phone's stretch: the wide screen's, a third shorter, as Answers gives it)
-  const plan = useMemo(() => runPlan(WP_ANSWER_STRETCH.map((x) => x / 1.5)), [])
+  const plan = useMemo(() => runPlan(WP_ANSWER_STRETCH), [])
   return (
     <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
       {(t, _live, k) => (
         <>
-          <EnvelopeScene t={t} bus={bus} room={room} />
+          <CurtainScene t={t} bus={bus} room={WP_ANSWER_ROOM} />
           <Zoom by={WP_ANSWER_ZOOM[k]} />
         </>
       )}
@@ -1162,8 +1167,8 @@ function WideRun({ name }: { name: string }) {
     )
   if (name === 'wp-answers')
     return (
-      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001" keyLight={false} settle={24}>
-        {(t) => <EnvelopeScene t={t} bus={bus} room={walls} />}
+      <Track from={0} to={WP_SLIDES} frames={193} ground={yellow} background="#fdd001" keyLight={false}>
+        {(t) => <CurtainScene t={t} bus={bus} room={walls} />}
       </Track>
     )
   if (name === 'rainscreen-bridge')
@@ -1376,15 +1381,6 @@ function WideLayers() {
   )
 }
 
-/** where a panel's story stands at its clock `s` (walls/Panels: tAt): 0 whole, coming in; 1 opened; 2 closed up whole */
-function wpTAt(which: 30 | 100, s: number) {
-  if (s <= 1) {
-    const a = Math.max(0, s)
-    return which === 30 ? WP_STILL30 * a : WP_RUN_AT.close30[1] + (WP_STILL100 - WP_RUN_AT.close30[1]) * a
-  }
-  const [c0, c1] = which === 30 ? WP_RUN_AT.close30 : WP_RUN_AT.close100
-  return c0 + (c1 - c0) * Math.min(1, s - 1)
-}
 /** PanelsWide's room in its box: clear of the read-out at the top left, its rows of numbers, the hint at the foot */
 const WIDE_PANEL_ROOM = { x: 0.04, y: 0.15, w: 0.92, h: 0.66 }
 
@@ -1411,6 +1407,54 @@ function PanelStory({ s, which, bus, room, focus, live }: { s: Progress; which: 
     return () => void s.listeners.delete(on)
   }, [s, t, which])
   return <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
+}
+
+/** the concrete muscle's three tests on a wide screen (walls/Muscle), one whole loop, on the page's ground */
+function WpTests() {
+  const live = useMemo(() => ({ current: true }), [])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  useFilm(TEST_LOOP, TEST_LOOP, hangGround, step, clockAt)
+  return (
+    <Frame background={HANG_GROUND}>
+      <Stage3D shadows keyLight={false} film>
+        <TestsTrio ids={WP_TESTS} play live={live} />
+      </Stage3D>
+    </Frame>
+  )
+}
+
+/** the caliper's black box (walls.css `.wp-made__box`: radial-gradient(70% 60% at 50% 45%, #26241f, #080808 78%)) */
+function caliperGround(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.save()
+  g.fillStyle = '#080808'
+  g.fillRect(0, 0, w, h)
+  g.translate(w * 0.5, h * 0.45)
+  g.scale(w * 0.7, h * 0.6)
+  const r = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+  r.addColorStop(0, '#26241f')
+  r.addColorStop(0.78, '#080808')
+  r.addColorStop(1, '#080808')
+  g.fillStyle = r
+  g.fillRect(-1, -1, 2, 2)
+  g.restore()
+}
+/** factory precision (walls/Precision): the caliper closing on the panel's edge, twice, then held on its reading; a phone's box or a wide screen's */
+function WpPrecision() {
+  const live = useMemo(() => ({ current: true }), [])
+  const shot = useMemo(() => () => CALIPER_SHOT, [])
+  const step = useMemo(() => (seconds: number) => advance(seconds), [])
+  const clockAt = useMemo(() => (s: number) => s, [])
+  useFilm(Math.ceil(CALIPER_STILL) + 1, 0, caliperGround, step, clockAt)
+  return (
+    <Frame background="#080808">
+      <Stage3D shadows keyLight={false} film>
+        <CellRig shotAt={shot} size={CALIPER_SIZE} live={live} />
+        <MovingKeyLight focus={CALIPER_SHOT.target} reach={0.8} offset={[-4, 10, 7.5]} />
+        <CaliperScene live={live} />
+      </Stage3D>
+    </Frame>
+  )
 }
 
 /** a stream's building going up on a wide screen (walls/Streams: BuildPinned), its whole play (9 s) */
@@ -1455,12 +1499,14 @@ function Film() {
   if (more) return <WideMore kind={more[1] as 'systems' | 'flooring' | 'wp-streams'} current={more[2] ?? null} />
   if (WIDE && scene === 'unitized-layers') return <WideLayers />
   if (WIDE && (scene === 'wp-panel30' || scene === 'wp-panel100')) return <WidePanel which={scene === 'wp-panel30' ? 30 : 100} />
-  const build = WIDE ? /^wp-(housing|hub|rc|peb)-build$/.exec(scene) : null
+  const build = WIDE ? /^wp-(hub|rc|peb)-build$/.exec(scene) : null
   if (build) return <WideStreamBuild id={build[1] as BuildId} />
   const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
   if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
   if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
   if (scene === 'wp-hero') return WIDE ? <WpHeroLoop /> : <WpHero />
+  if (scene === 'wp-tests') return <WpTests />
+  if (scene === 'wp-precision') return <WpPrecision />
   if (scene === 'wp-answers') return <WpAnswers />
   if (scene === 'wp-panel30') return <WpPanel which={30} />
   if (scene === 'wp-panel100') return <WpPanel which={100} />

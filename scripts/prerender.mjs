@@ -11,7 +11,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BRAND, NAV, PAGES, SHARE_IMAGE, SITE_URL, urlOf } from './seo-pages.mjs'
+import { BRAND, NAV, PAGES, SHARE_IMAGE, SITE_URL, urlOf, RETIRED } from './seo-pages.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const template = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -172,6 +172,8 @@ const redirects = PAGES.flatMap((p) => {
   const to = p.path === '/' ? '/' : `${p.path}/`
   return [...(p.path === '/' ? [] : [`${p.path} ${to} 301`]), `${to}index.html ${to} 301`]
 })
+// and a page that is gone, to the page that took its place
+for (const [from, to] of Object.entries(RETIRED)) redirects.push(`${from} ${to}/ 301`, `${from}/ ${to}/ 301`)
 writeFileSync(join(dist, '_redirects'), redirects.join('\n') + '\n')
 
 console.log(`prerender: ${PAGES.length} pages + 404.html + sitemap.xml + _redirects`)

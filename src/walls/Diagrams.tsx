@@ -161,7 +161,7 @@ export function Section30() {
 }
 
 /**
- * The 100 mm SIP panel in section, as the client's sketch: 7 + 6 RTARIUM + 2 | 70 EPS/SPS | 2 + 6
+ * The 100 mm insulated panel in section, as the client's sketch: 7 + 6 RTARIUM + 2 | 70 EPS/SPS | 2 + 6
  * RTARIUM + 7, the core 20 mm proud at the top and 20 mm short at the foot, a tie-clip through it.
  * 3 px to the mm.
  */
@@ -176,7 +176,7 @@ export function Section100() {
   const R = 20 * k
   const rods = [at(7 + 3), at(100 - 7 - 3)]
   return (
-    <Drawing k={id.k} viewBox="0 0 560 520" aria-label="Section through the 100 mm SIP insulated panel: 7 mm cover, 6 mm RTARIUM, 2 mm cover, 70 mm EPS/SPS core, 2 mm cover, 6 mm RTARIUM, 7 mm cover; the core 20 mm proud at the top and recessed 20 mm at the foot; a GI tie-clip through the core held by 3 mm GRP rods">
+    <Drawing k={id.k} viewBox="0 0 560 520" aria-label="Section through the 100 mm insulated panel: 7 mm cover, 6 mm RTARIUM, 2 mm cover, 70 mm EPS/SPS core, 2 mm cover, 6 mm RTARIUM, 7 mm cover; the core 20 mm proud at the top and recessed 20 mm at the foot; a GI tie-clip through the core held by 3 mm GRP rods">
       {/* the two leaves */}
       <rect x={at(0)} y={top} width={15 * k} height={foot - top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.3" />
       <rect x={at(85)} y={top} width={15 * k} height={foot - top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.3" />
@@ -231,10 +231,10 @@ export function Section100() {
 /**
  * A panel in plan, its face, as the client's plans draw it. The solid panel (30mm PANEL - PLAN, a 3.6 m panel): its
  * GRP grid (four rods along, 120 mm apart; one across every 600 mm), its ferrule inserts (1000 mm from each end,
- * 100 mm in) and tie holes (200 mm from each end, 150 mm in). The SIP panel (100mm PANEL - PLAN, a 3.7 m panel):
+ * 100 mm in) and tie holes (200 mm from each end, 150 mm in). The insulated panel (100mm PANEL - PLAN, a 3.7 m panel):
  * its tie-clips (100 mm in, 100 / 800 along), and the ferrules and tie holes as the solid panel's.
  */
-export function PanelPlan({ kind }: { kind: 'solid' | 'sip' }) {
+export function PanelPlan({ kind }: { kind: 'solid' | 'insulated' }) {
   const id = usePrefix()
   const L = kind === 'solid' ? 3600 : 3700
   const k = 0.16
@@ -256,7 +256,7 @@ export function PanelPlan({ kind }: { kind: 'solid' | 'sip' }) {
       aria-label={
         kind === 'solid'
           ? 'Plan of a 3.6 m solid panel, 600 mm wide: GRP rods along it 120 mm apart and across it every 600 mm; ferrule inserts for fixing 1000 mm from each end and 100 mm in; 20 mm tie holes through it, to lift by, 200 mm from each end and 150 mm in'
-          : 'Plan of a 3.7 m SIP panel, 600 mm wide: GI tie-clips on lines 100 mm in from each long edge, 100 mm and 800 mm apart along it; ferrule inserts and tie holes as in the solid panel'
+          : 'Plan of a 3.7 m insulated panel, 600 mm wide: GI tie-clips on lines 100 mm in from each long edge, 100 mm and 800 mm apart along it; ferrule inserts and tie holes as in the solid panel'
       }
     >
       <rect x={X(0)} y={Y(0)} width={L * k} height={h} fill="none" stroke={INK} strokeWidth="1.3" />
@@ -296,7 +296,7 @@ export function PanelPlan({ kind }: { kind: 'solid' | 'sip' }) {
         <text x={X(0) + 176} y={218} className="wp-dg__note">
           Tie hole, 20 mm, lifting
         </text>
-        <line x1={X(0) + 312} x2={X(0) + 334} y1={214} y2={214} stroke={MESH} strokeWidth="1.6" strokeDasharray={kind === 'sip' ? '5 4' : undefined} />
+        <line x1={X(0) + 312} x2={X(0) + 334} y1={214} y2={214} stroke={MESH} strokeWidth="1.6" strokeDasharray={kind === 'insulated' ? '5 4' : undefined} />
         <text x={X(0) + 342} y={218} className="wp-dg__note">
           {kind === 'solid' ? '3 mm GRP grid' : '3 mm GRP rod, with its tie-clips'}
         </text>
@@ -338,104 +338,16 @@ export function TiePlate() {
 /* ---- the case studies' drawings --------------------------------------------------------------- */
 
 /**
- * The home's plan (40 px to the m), as built: 100 mm SIP walls; a window, the main door and a window in its front, two
- * windows in its back; the L of partition closing the bedroom (30 mm | 40 mm stud | 30 mm), its door in the partition
- */
-export function HomePlan() {
-  const id = usePrefix()
-  const k = 40
-  const x0 = 70
-  const y0 = 40
-  const W = 7.2 * k
-  const D = 6.2 * k
-  const t = 0.1 * k
-  // the openings along each wall (m from its start)
-  const front = [
-    [0.6, 1.8],
-    [3.0, 4.2],
-    [5.4, 6.6],
-  ]
-  const back = [
-    [1.2, 2.4],
-    [4.8, 6.0],
-  ]
-  const run = (holes: number[][], len: number) => {
-    const out: [number, number][] = []
-    let a = 0
-    for (const [p, q] of holes) {
-      out.push([a, p])
-      a = q
-    }
-    out.push([a, len])
-    return out
-  }
-  // the partition's legs (its bedroom face), its thickness, and its door along the leg
-  const XP = 3.1 * k
-  const ZP = 3.9 * k
-  const pt = 0.1 * k
-  const pd = [2.5 * k, 3.4 * k]
-  const leg = (d: number) => `M${x0 + XP + d} ${y0 + t} V${y0 + pd[0]} M${x0 + XP + d} ${y0 + pd[1]} V${y0 + ZP + d} H${x0 + t}`
-  return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 360" aria-label="Plan of the home, 7.2 by 6.2 m: 100 mm SIP walls; a window, the main door and a window in the front, two windows in the back; an L of partition, 30 mm panels both sides of a 40 mm stud, closing a bedroom in the back left corner, its door in the partition">
-      {run(back, 7.2).map(([a, b]) => (
-        <rect key={`b${a}`} x={x0 + a * k} y={y0} width={(b - a) * k} height={t} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
-      ))}
-      {run(front, 7.2).map(([a, b]) => (
-        <rect key={`f${a}`} x={x0 + a * k} y={y0 + D - t} width={(b - a) * k} height={t} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
-      ))}
-      {[0, W - t].map((x) => (
-        <rect key={`s${x}`} x={x0 + x} y={y0 + t} width={t} height={D - 2 * t} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
-      ))}
-      {[...back, ...front].map(([a, b], i) => (
-        <line key={`o${i}`} x1={x0 + a * k} x2={x0 + b * k} y1={i < back.length ? y0 + t / 2 : y0 + D - t / 2} y2={i < back.length ? y0 + t / 2 : y0 + D - t / 2} stroke={INK} strokeWidth="0.8" />
-      ))}
-      {/* the partition: its two 30 mm panels, the void between them dashed, its door's jambs */}
-      <g fill="none" stroke={INK}>
-        <path d={leg(0)} strokeWidth="1" />
-        <path d={leg(pt)} strokeWidth="1" />
-        <path d={leg(pt / 2)} strokeWidth="0.6" strokeDasharray="2 2" />
-        <path d={`M${x0 + XP} ${y0 + pd[0]} h${pt} M${x0 + XP} ${y0 + pd[1]} h${pt}`} strokeWidth="1" />
-      </g>
-      {/* the doors' swings */}
-      <path d={`M${x0 + 3.0 * k} ${y0 + D - t} A ${1.2 * k} ${1.2 * k} 0 0 1 ${x0 + 4.2 * k} ${y0 + D - t - 1.2 * k} V${y0 + D - t}`} fill="none" stroke={INK} strokeWidth="0.7" strokeDasharray="3 3" />
-      <path d={`M${x0 + XP + pt} ${y0 + pd[0]} A ${0.9 * k} ${0.9 * k} 0 0 1 ${x0 + XP + pt + 0.9 * k} ${y0 + pd[1]} H${x0 + XP + pt}`} fill="none" stroke={INK} strokeWidth="0.7" strokeDasharray="3 3" />
-      <text x={x0 + XP / 2} y={y0 + ZP / 2 + 4} textAnchor="middle" className="wp-dg__note">
-        Bedroom
-      </text>
-      <text x={x0 + (XP + W) / 2 + 10} y={y0 + D / 2 + 4} textAnchor="middle" className="wp-dg__note">
-        Living
-      </text>
-      <Dim x1={x0} y1={y0 + D + 30} x2={x0 + W} y2={y0 + D + 30} text="7.2 m" dy={16} />
-      <Dim x1={x0 - 30} y1={y0} x2={x0 - 30} y2={y0 + D} text="6.2 m" dx={-8} dy={4} anchor="end" />
-      <Note x={x0 + W - t / 2} y={y0 + 1.2 * k} tx={x0 + W + 24} ty={y0 + 16}>
-        100 mm SIP, vertical
-      </Note>
-      <Note x={x0 + XP + pt / 2} y={y0 + 1.4 * k} tx={x0 + W + 24} ty={y0 + D / 2 - 26}>
-        30 | 40 stud | 30
-      </Note>
-      <Note x={x0 + XP + pt / 2} y={y0 + 0.9 * k} tx={x0 + W + 24} ty={y0 + D / 2 - 6}>
-        Services in the void
-      </Note>
-      <Note x={x0 + 3.6 * k} y={y0 + D - t / 2} tx={x0 + W + 24} ty={y0 + D - 30}>
-        Main door
-      </Note>
-    </Drawing>
-  )
-}
-
-/**
- * The hub's front in elevation: six 5.8 m bays; vertical 100 mm SIP to 3.6 m, the steel beam (3.7 m), vertical 30 mm
- * solid to 8 m; three loading bays and an access door, each under its steel lintel with the horizontal panels over it
+ * The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels, one high, 6 m; three loading bays and an
+ * access door, each under its steel lintel with the horizontal panels over it; dashed, the frame's two beams behind
  */
 export function ShedElevation() {
   const id = usePrefix()
   const k = 12.5
   const x0 = 34
-  const base = 200
+  const base = 170
   const bay = 5.8 * k
-  const zone = 3.6 * k
-  const beam = 0.1 * k
-  const top = 8 * k
+  const top = 6 * k
   const n = 6
   const W = bay * n
   /** each opening: where it starts (m), its width and its height */
@@ -446,10 +358,8 @@ export function ShedElevation() {
     [4.5 * 5.8 - 0.6, 1.2, 2.4],
   ]
   return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 250" aria-label="The hub's front in elevation: six 5.8 m bays; vertical 100 mm SIP panels to 3.6 m, a steel beam to 3.7 m, vertical 30 mm solid panels to 8 m; three loading bays 2.4 m high and an access door, each under a steel lintel with horizontal panels over it">
-      <rect x={x0} y={base - zone} width={W} height={zone} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
-      <rect x={x0} y={base - zone - beam} width={W} height={beam} fill={INK} />
-      <rect x={x0} y={base - top} width={W} height={top - zone - beam} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1" />
+    <Drawing k={id.k} narrow viewBox="0 0 560 220" aria-label="The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels, one panel high, 6 m; the frame's two beams behind them, at 3.4 m and at the eaves; three loading bays 2.4 m high and an access door, each under a steel lintel with horizontal panels over it">
+      <rect x={x0} y={base - top} width={W} height={top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1" />
       {/* the panels' joints: vertical, 600 mm */}
       {Array.from({ length: Math.floor(W / (0.6 * k)) }, (_, c) => (
         <line key={c} x1={x0 + c * 0.6 * k} x2={x0 + c * 0.6 * k} y1={base - top} y2={base} stroke={INK} strokeWidth="0.35" opacity="0.45" />
@@ -457,23 +367,25 @@ export function ShedElevation() {
       {openings.map(([u, w, h], i) => (
         <g key={i}>
           {/* the horizontal panels over it and its jambs, the opening, its steel lintel */}
-          <rect x={x0 + (u - 0.6) * k} y={base - zone} width={(w + 1.2) * k} height={(3.6 - h) * k} fill="var(--white)" stroke={INK} strokeWidth="0.8" />
-          <line x1={x0 + (u - 0.6) * k} x2={x0 + (u + w + 0.6) * k} y1={base - (h + 0.6) * k} y2={base - (h + 0.6) * k} stroke={INK} strokeWidth="0.6" />
+          <rect x={x0 + (u - 0.6) * k} y={base - top} width={(w + 1.2) * k} height={(6 - h) * k} fill="var(--white)" stroke={INK} strokeWidth="0.8" />
+          {[1, 2, 3, 4, 5].map((c) => (
+            <line key={c} x1={x0 + (u - 0.6) * k} x2={x0 + (u + w + 0.6) * k} y1={base - (h + 0.6 * c) * k} y2={base - (h + 0.6 * c) * k} stroke={INK} strokeWidth="0.6" />
+          ))}
           <rect x={x0 + u * k} y={base - h * k} width={w * k} height={h * k} fill="var(--white)" stroke={INK} strokeWidth="1" />
           <rect x={x0 + (u - 0.15) * k} y={base - h * k - 1.6} width={(w + 0.3) * k} height={3.2} fill={INK} />
         </g>
+      ))}
+      {/* the frame's beams, behind */}
+      {[3.4, 5.2].map((y) => (
+        <line key={y} x1={x0} x2={x0 + W} y1={base - y * k} y2={base - y * k} stroke={INK} strokeWidth="1" strokeDasharray="5 4" />
       ))}
       {Array.from({ length: n + 1 }, (_, i) => (
         <line key={i} x1={x0 + i * bay} x2={x0 + i * bay} y1={base + 4} y2={base + 10} stroke={INK} strokeWidth="1.2" />
       ))}
       <Dim x1={x0} y1={base + 22} x2={x0 + bay} y2={base + 22} text="5.8 m" dy={16} />
-      <Dim x1={x0 + W + 18} y1={base} x2={x0 + W + 18} y2={base - top} text="8 m" dx={8} dy={4} anchor="start" />
-      <Dim x1={x0 + W + 48} y1={base} x2={x0 + W + 48} y2={base - zone - beam} text="3.7 m" dx={8} dy={4} anchor="start" />
-      <text x={x0 + bay / 2} y={base - zone / 2 + 4} textAnchor="middle" className="wp-dg__note">
-        100 mm SIP
-      </text>
-      <text x={x0 + bay * 3} y={base - zone - (top - zone) / 2 + 4} textAnchor="middle" className="wp-dg__note">
-        30 mm solid
+      <Dim x1={x0 + W + 18} y1={base} x2={x0 + W + 18} y2={base - top} text="6 m" dx={8} dy={4} anchor="start" />
+      <text x={x0} y={base - top - 12} className="wp-dg__note">
+        100 mm insulated curtain walls, one panel high. Dashed: the frame&rsquo;s beams they are fixed back to
       </text>
       <text x={x0 + (openings[1][0] + 1.5) * k} y={base - 1.0 * k} textAnchor="middle" className="wp-dg__note">
         Loading bay
@@ -498,7 +410,7 @@ export function InfillSection() {
   const floor = top + H
   const y = (m: number) => floor - m * k
   return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 300" aria-label="A storey of the RC frame's infill in section through a window: short vertical SIP panels from the slab to the sill at 0.9 m; the window to 2.4 m; a steel lintel over it; a horizontal SIP panel on the lintel to the beam's soffit at 3 m; a sealed movement joint under the beam">
+    <Drawing k={id.k} narrow viewBox="0 0 560 300" aria-label="A storey of the RC frame's infill in section through a window: short vertical insulated panels from the slab to the sill at 0.9 m; the window to 2.4 m; a steel lintel over it; a horizontal insulated panel on the lintel to the beam's soffit at 3 m; a sealed movement joint under the beam">
       <rect x={x - 120} y={top} width={160} height={beam} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.2" />
       <rect x={x - 160} y={floor} width={200} height={slab} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.2" />
       <rect x={x} y={y(0.9)} width={t} height={0.9 * k} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
@@ -534,43 +446,45 @@ export function InfillSection() {
 }
 
 /**
- * A section across the steel portal's wall: the tapered column, and the panels outside it: SIP to 3.6 m, the steel
- * beam with its U-track (3.7 m), 30 mm solid on light-gauge studs to the 7.2 m eaves
+ * A section across the steel portal's wall: the tapered column, and the insulated curtain wall outside it, one panel from
+ * its U-track to the 5.4 m eaves, fixed from behind to the frame's two beams
  */
 export function PortalSection() {
   const id = usePrefix()
-  const k = 30
-  const base = 260
-  const x = 300
-  const E = 7.2 * k
-  const zone = 3.6 * k
-  const bm = 0.1 * k
+  const k = 38
+  const base = 250
+  const x = 290
+  const E = 5.4 * k
+  const t = 0.1 * k
   const g = 0.3 * k
+  /** the beams' middles (m), and a beam's depth */
+  const rails = [3.4, 5.3]
+  const b = 0.2 * k
   return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 290" aria-label="A section across the portal's wall: a tapered steel column, 300 mm at its base and 600 at the haunch; the panels outside it: 100 mm SIP to 3.6 m, a steel beam with a U-track on it to 3.7 m, 30 mm solid above on light-gauge studs to the 7.2 m eaves">
+    <Drawing k={id.k} narrow viewBox="0 0 560 290" aria-label="A section across the portal's wall: a tapered steel column, 300 mm at its base and 600 at the haunch; outside it one 100 mm insulated panel from its U-track to the 5.4 m eaves, fixed from behind to the frame's beams at 3.4 m and at the eaves">
       <path d={`M ${x} ${base} L ${x} ${base - E} L ${x + 0.6 * k} ${base - E + 0.6 * k} L ${x + 0.3 * k} ${base} Z`} fill="none" stroke={INK} strokeWidth="1.4" />
-      <path d={`M ${x} ${base - E} L ${x + 6 * k} ${base - E - 0.45 * k} M ${x + 0.6 * k} ${base - E + 0.6 * k} L ${x + 6 * k} ${base - E + 0.05 * k}`} fill="none" stroke={INK} strokeWidth="1.2" />
-      <rect x={x - g - 0.1 * k} y={base - zone} width={0.1 * k} height={zone} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
-      <rect x={x - g - 0.1 * k} y={base - zone - bm} width={0.25 * k} height={bm} fill={INK} />
-      <rect x={x - g - 0.1 * k} y={base - E} width={0.03 * k} height={E - zone - bm} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1" />
-      <rect x={x - g - 0.07 * k} y={base - E} width={0.07 * k} height={E - zone - bm} fill="none" stroke={INK} strokeWidth="0.6" strokeDasharray="3 2" />
-      <line x1={x - 90} x2={x + 6.5 * k} y1={base} y2={base} stroke={INK} strokeWidth="1.2" />
-      <Dim x1={x - 120} y1={base} x2={x - 120} y2={base - E} text="7.2 m" dx={-8} dy={4} anchor="end" />
-      <Dim x1={x - 80} y1={base} x2={x - 80} y2={base - zone - bm} text="3.7 m" dx={-8} dy={4} anchor="end" />
-      <Note x={x - g - 0.1 * k} y={base - 0.6 * k} tx={x - 170} ty={base - 0.4 * k} anchor="end">
-        100 mm SIP
+      <path d={`M ${x} ${base - E} L ${x + 5 * k} ${base - E - 0.4 * k} M ${x + 0.6 * k} ${base - E + 0.6 * k} L ${x + 5 * k} ${base - E + 0.1 * k}`} fill="none" stroke={INK} strokeWidth="1.2" />
+      <rect x={x - g - t} y={base - E} width={t} height={E} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
+      {rails.map((y) => (
+        <rect key={y} x={x - g + 2} y={base - y * k - b / 2} width={g - 3} height={b} fill={INK} />
+      ))}
+      <path d={`M ${x - g - t - 3} ${base - 6} V ${base} H ${x - g + 3} V ${base - 6}`} fill="none" stroke={INK} strokeWidth="1.6" />
+      <line x1={x - 90} x2={x + 5.5 * k} y1={base} y2={base} stroke={INK} strokeWidth="1.2" />
+      <Dim x1={x - 80} y1={base} x2={x - 80} y2={base - E} text="5.4 m" dx={-8} dy={4} anchor="end" />
+      <Note x={x - g - t} y={base - 1.4 * k} tx={x - 130} ty={base - 1.6 * k} anchor="end">
+        Insulated panel, 100 mm
       </Note>
-      <Note x={x - g - 0.1 * k} y={base - 5.6 * k} tx={x - 170} ty={base - 5.9 * k} anchor="end">
-        30 mm solid
+      <Note x={x - g - t} y={base - 4.4 * k} tx={x - 130} ty={base - 4.6 * k} anchor="end">
+        Nothing shows outside
       </Note>
-      <Note x={x - g + 0.1 * k} y={base - zone - bm / 2} tx={x + 70} ty={base - 3.3 * k}>
-        Steel beam, U-track on top
+      <Note x={x - 3} y={base - rails[0] * k} tx={x + 70} ty={base - 3.6 * k}>
+        Fixed from behind, to the beam
       </Note>
-      <Note x={x - g - 0.035 * k} y={base - 5.0 * k} tx={x + 70} ty={base - 5.2 * k}>
-        Light-gauge studs
-      </Note>
-      <Note x={x + 0.2 * k} y={base - 1.2 * k} tx={x + 70} ty={base - 1.6 * k}>
+      <Note x={x + 0.3 * k} y={base - 1.2 * k} tx={x + 70} ty={base - 1.6 * k}>
         Tapered steel column
+      </Note>
+      <Note x={x - g + 2} y={base - 3} tx={x + 70} ty={base - 0.4 * k}>
+        U-track at the foot
       </Note>
     </Drawing>
   )

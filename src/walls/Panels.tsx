@@ -21,16 +21,17 @@ import { StepFilm, TrackFilm } from '../facade/films'
  * parts numbered in a row over it and a row under it, clear of the model; under them both, the panel's parts on a bar to
  * pick from.
  *
- * One section a panel (`which`). It comes in whole, then opens on its own clock, slowly (the SIP panel first divides,
- * takes its core and joins): the burst, every part in view. A part picked, on the bar or by its number, is the one seen,
- * the rest faded back; picked again, they are all seen. The first scroll on closes it up whole, the next goes on to the
+ * One section a panel (`which`): the insulated curtain wall, opened as its three layers (3-in-1: outside, core, inside),
+ * and the solid panel, as its six parts. It comes in whole, then opens on its own clock, slowly: the burst, every part in
+ * view. A part picked, on the bar or by its number, is the one seen, the rest faded back (the insulated panel turns about
+ * for its inner face); picked again, they are all seen. The first scroll on closes it up whole, the next goes on to the
  * next section, and not before it has closed; back up, the same the other way: whole, opened, the section before. On a
  * phone there is no run: the panel rests opened, its parts in a list.
  */
 
 /** the word in the box: what can be done with the burst */
-const PICK: Hint = { text: 'Pick a part to see it alone', icon: 'pick' }
-const ALL: Hint = { text: 'Pick it again to see every part', icon: 'pick' }
+const PICK: Record<Which, Hint> = { 30: { text: 'Pick a part to see it alone', icon: 'pick' }, 100: { text: 'Pick a layer to see it alone', icon: 'pick' } }
+const ALL: Record<Which, Hint> = { 30: { text: 'Pick it again to see every part', icon: 'pick' }, 100: { text: 'Pick it again to see all three', icon: 'pick' } }
 
 interface Part {
   /** the model's anchor */
@@ -55,14 +56,9 @@ export const PARTS30: Part[] = [
   { id: 'pp-back', name: 'Cover, outer face', short: 'Outer cover', head: 'Covered outside, 7.5 mm.', about: 'Concrete over the mesh on the outside face.', value: '7.5 mm', row: 'top' },
 ]
 export const PARTS100: Part[] = [
-  { id: 'pp-inner7', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7 mm.', about: "The inner leaf's face: concrete over its mesh.", value: '7 mm', row: 'top' },
-  { id: 'pp-ferrule100', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast into the leaf, to fix the panel by.', value: 'M8', row: 'foot' },
-  { id: 'pp-mesh6i', name: 'RTARIUM, 3D basalt mesh', short: 'RTARIUM', head: 'RTARIUM in each leaf.', about: 'A 6 mm 3D basalt mesh, reinforcing each concrete leaf.', value: '6 mm', row: 'top' },
-  { id: 'pp-rod', name: 'GRP rods: along, 100 mm in; across at each clip', short: 'GRP rods', head: 'GRP rods, 3 mm.', about: 'Along the panel 100 mm in, and across at each clip.', value: '3 mm', row: 'foot' },
-  { id: 'pp-cover2', name: 'Cover', short: 'Cover', head: 'A thin 2 mm cover.', about: 'A thin layer of concrete between the mesh and the core.', value: '2 mm', row: 'top' },
-  { id: 'pp-clip', name: 'GI tie-clip: joins two meshes with concrete', short: 'Tie-clip', head: 'Tied by GI clips.', about: "2 mm plates joining the two leaves' meshes through the core.", value: '2 mm plate', row: 'foot' },
-  { id: 'pp-core', name: 'EPS/SPS core, stay-in-place', short: 'Core', head: 'Insulated at its core.', about: '70 mm of EPS/SPS: the form the leaves are cast on, left in as the insulation.', value: '70 mm', row: 'top' },
-  { id: 'pp-outer', name: 'Outer leaf: 2 + 6 + 7', short: 'Outer leaf', head: 'A 15 mm outer leaf.', about: "2 mm cover, 6 mm RTARIUM and 7 mm cover: the panel's outer face.", value: '15 mm', row: 'top' },
+  { id: 'pp-outer', name: 'Outside: the decorative finish', short: 'Outside', head: 'Decorative finish outside.', about: 'Textures and finishes in the façade you want.', value: '15 mm', row: 'top' },
+  { id: 'pp-core', name: 'The insulated core', short: 'Core', head: 'Insulated core.', about: 'Keeps heat out and cool in.', value: '70 mm', row: 'top' },
+  { id: 'pp-inner7', name: 'Inside: blind-mountable concrete', short: 'Inside', head: 'Blind-mountable concrete inside.', about: 'Shelves, fixtures, equipment and services mount to the inner face with no visible fixings from the front.', value: '15 mm', row: 'top' },
 ]
 // (the projector's rows read only the side a number is set to: over its point, or under it)
 const label = (prefix: string) => (p: Part, i: number): LabelSpec => ({ id: `${prefix}${i}`, anchor: p.id, text: null, num: i + 1, dx: 0, dy: p.row === 'top' ? -30 : 30 })
@@ -71,20 +67,19 @@ const LABELS: LabelSpec[] = [...PARTS30.map(label('a')), ...PARTS100.map(label('
 if (import.meta.env.DEV && (PARTS30.some((p, i) => p.id !== ORDER30[i]) || PARTS100.some((p, i) => p.id !== ORDER100[i]))) console.warn("Panels: the parts lists are out of the model's order")
 
 type Which = 30 | 100
-/**
- * The panel's story, 0..2: 0 whole as it comes in (the SIP panel's section: still the solid panel), 1 opened, 2 closed up
- * whole. The model's sequence (`t`) at a point of it.
- */
-const tAt = (which: Which, s: number) => {
+/** the insulated panel, whole, on the model's sequence */
+const WHOLE100 = RUN_AT.join[1] + 0.004
+/** The panel's story, 0..2: 0 whole as it comes in, 1 opened, 2 closed up whole. The model's sequence (`t`) at a point of it. */
+export const tAt = (which: Which, s: number) => {
   if (s <= 1) {
     const a = Math.max(0, s)
-    return which === 30 ? STILL30 * a : RUN_AT.close30[1] + (STILL100 - RUN_AT.close30[1]) * a
+    return which === 30 ? STILL30 * a : WHOLE100 + (STILL100 - WHOLE100) * a
   }
   const [c0, c1] = which === 30 ? RUN_AT.close30 : RUN_AT.close100
   return c0 + (c1 - c0) * Math.min(1, s - 1)
 }
-/** how long, on its own clock (s): the panel opening (the SIP panel's change and its opening, longer); closing up, or opening again */
-export const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 4.6 }
+/** how long, on its own clock (s): the panel opening; closing up, or opening again */
+export const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 2.6 }
 export const CLOSE_S = 1.5
 /** eased at both ends over `k` of the way, steady between, so a long change keeps one pace */
 const glide = (u: number, k = 0.24) => {
@@ -95,6 +90,8 @@ const glide = (u: number, k = 0.24) => {
   if (u > 1 - k) return 1 - (v / (2 * k)) * (1 - u) * (1 - u)
   return v * (u - k / 2)
 }
+/** what its parts are called, all together */
+const PARTS_ARE: Record<Which, string> = { 30: 'parts', 100: 'layers' }
 /** the words before a part is picked, and after it has closed, the panel whole */
 const WORDS: Record<Which, Record<'intro' | 'whole', { head: string; about: string }>> = {
   30: {
@@ -102,8 +99,8 @@ const WORDS: Record<Which, Record<'intro' | 'whole', { head: string; about: stri
     whole: { head: 'One solid panel, whole.', about: 'All six parts, cast as one 30 mm panel.' },
   },
   100: {
-    intro: { head: 'Eight parts, 100 mm.', about: 'The solid panel takes its core, and opens as the SIP panel.' },
-    whole: { head: 'One insulated panel, whole.', about: 'Two leaves and a core, cast as one 100 mm panel.' },
+    intro: { head: 'Three layers, 100 mm.', about: 'Exterior finish, insulation and interior wall, opened out.' },
+    whole: { head: 'One panel, whole.', about: 'Exterior finish, insulation and interior wall in a single factory-made element.' },
   },
 }
 
@@ -114,7 +111,7 @@ function usePanelSheet(which: Which) {
   const sheetEl = useMemo(
     () =>
       which === 30 ? (
-        <Sheet dialog={sheet} kicker="Technical details" title={`${SOLID.name}, ${SOLID.thick} mm`}>
+        <Sheet dialog={sheet} kicker="Technical details" title={`Solid wall panel, ${SOLID.thick} mm`}>
           <div className="wp-sheet__grid">
             <Block label="Section">
               <Section30 />
@@ -153,7 +150,7 @@ function usePanelSheet(which: Which) {
               </Block>
             </div>
             <Block label="Plan: tie-clips, ferrules, tie holes" wide>
-              <PanelPlan kind="sip" />
+              <PanelPlan kind="insulated" />
             </Block>
             <Block label="GI tie-clip" wide>
               <TiePlate />
@@ -189,13 +186,13 @@ function PanelsPhone({ which }: { which: Which }) {
     ],
     [which, parts],
   )
-  // (the opening the longest, the SIP panel's longer still: it divides and takes its core first; each part a short hold)
+  // (the opening the longest; each part a short hold)
   const stretch = useMemo(() => [OPEN_S[which] / 1.6, ...parts.map(() => 0.9), CLOSE_S / 1.4], [which, parts])
   return (
     <>
       <RunStations
         id={which === 30 ? 'panels' : 'panels-sip'}
-        title={panel.name}
+        title={which === 30 ? `${panel.name}.` : '3-in-1.'}
         steps={steps}
         stretch={stretch}
         labels={NO_LABELS}
@@ -226,7 +223,7 @@ const NO_LABELS: LabelSpec[] = []
  * story: the first step opens it, each part's step holds it opened with that part alone, the last closes it up.
  */
 /** the parts too small to read whole in the card: picked, each is drawn close in a circle (Loupe) */
-const SMALL_PARTS = ['pp-tie', 'pp-ferrule', 'pp-ferrule100', 'pp-grp', 'pp-rod', 'pp-clip'] as const
+const SMALL_PARTS = ['pp-tie', 'pp-ferrule', 'pp-grp'] as const
 
 export function PanelRun({ which, n, parts, t, bus, room, live }: { which: Which; n: number; parts: Part[]; t: Progress; bus: ReturnType<typeof createBus>; room: { current: Room }; live: { current: boolean } }) {
   const piece = useMemo<Progress>(() => ({ value: tAt(which, 0), listeners: new Set() }), [which])
@@ -263,7 +260,7 @@ function PanelsWide({ which }: { which: Which }) {
   const live = useLive(box)
   useCornerBox(section, box, rx, ry)
   const STILL = which === 30 ? STILL30 : STILL100
-  const t = useMemo<Progress>(() => ({ value: compact ? STILL : which === 30 ? 0 : RUN_AT.close30[1], listeners: new Set() }), [compact, STILL, which])
+  const t = useMemo<Progress>(() => ({ value: compact ? STILL : tAt(which, 0), listeners: new Set() }), [compact, STILL, which])
   const bus = useMemo(createBus, [])
   /** the story's clock (0..2), for the panel's film where there is no 3D */
   const story = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
@@ -450,7 +447,7 @@ function PanelsWide({ which }: { which: Which }) {
           <div className="fu-layers__copy wp-panels__side">
             <div className="wp-panels__head">
               <h2 id={titleId} className="fu-layers__title">
-                {panel.name}
+                {which === 30 ? panel.name : '3-in-1'}
               </h2>
               <p className="wp-panels__thick num">{panel.thick} mm</p>
             </div>
@@ -472,7 +469,7 @@ function PanelsWide({ which }: { which: Which }) {
             ) : (
               <div className="wp-words" aria-live="polite">
                 {[
-                  { key: 'intro', kicker: `${parts.length} parts`, ...WORDS[which].intro },
+                  { key: 'intro', kicker: `${parts.length} ${PARTS_ARE[which]}`, ...WORDS[which].intro },
                   ...parts.map((p, i) => ({ key: p.id, kicker: `${String(i + 1).padStart(2, '0')} / ${String(parts.length).padStart(2, '0')} · ${p.short} · ${p.value}`, head: p.head, about: p.about })),
                   { key: 'whole', kicker: `${panel.thick} mm`, ...WORDS[which].whole },
                 ].map((w, k) => {
@@ -501,10 +498,10 @@ function PanelsWide({ which }: { which: Which }) {
             </div>
           </div>
 
-          <figure className="fu-sheet" aria-label={`The ${which === 30 ? 'solid' : 'SIP insulated'} panel, opened, its parts numbered`}>
+          <figure className="fu-sheet" aria-label={`The ${which === 30 ? 'solid panel' : 'insulated curtain wall'}, opened, its ${PARTS_ARE[which]} numbered`}>
             <div ref={box} className="fu-box fu-sheet__box">
               <div className="fu-box__clip fu-sheet__view on-black" onClick={pickNumber}>
-                <Stage3D shadows keyLight={false} sharp fallback={<TrackFilm name={`wp-panel${which}-wide`} t={story} from={0} to={2} frames={which === 30 ? 95 : 147} />}>
+                <Stage3D shadows keyLight={false} sharp fallback={<TrackFilm name={`wp-panel${which}-wide`} t={story} from={0} to={2} frames={which === 30 ? 95 : 99} />}>
                   <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
                   <LabelProjector bus={bus} bottom={58} top={20} rows={34} />
                 </Stage3D>
@@ -513,11 +510,11 @@ function PanelsWide({ which }: { which: Which }) {
                 {/* which part is seen: its number of them, and its name */}
                 <p className="fu-sheet__now" aria-live="polite">
                   <span className="num">{part === null ? `${panel.thick} mm` : `${String(part + 1).padStart(2, '0')} / ${String(parts.length).padStart(2, '0')}`}</span>
-                  <span className="fu-sheet__name">{part === null ? `${panel.name}${closed ? ', whole' : ''}` : parts[part].short}</span>
+                  <span className="fu-sheet__name">{part === null ? `${which === 30 ? 'Solid wall panel' : panel.name}${closed ? ', whole' : ''}` : parts[part].short}</span>
                 </p>
 
                 {/* what can be done with it, once it has opened */}
-                {still && <HintTag key={part === null ? 'pick' : 'all'} hint={part === null ? PICK : ALL} className="fu-sheet__hint" />}
+                {still && <HintTag key={part === null ? 'pick' : 'all'} hint={(part === null ? PICK : ALL)[which]} className="fu-sheet__hint" />}
               </div>
               <i className="fu-box__dot" aria-hidden="true">
                 <span ref={rx} className="fu-box__x num" />
@@ -527,7 +524,7 @@ function PanelsWide({ which }: { which: Which }) {
           </figure>
 
           {/* the panel's parts on a bar to pick from: each picked shown alone, picked again let go */}
-          {!compact && <StepBar label={`The ${panel.name.toLowerCase()}'s parts`} names={parts.map((p) => p.short)} step={part ?? -1} onGo={pick} skip={false} pick />}
+          {!compact && <StepBar label={which === 30 ? 'The solid panel’s parts' : 'The insulated curtain wall’s layers'} names={parts.map((p) => p.short)} step={part ?? -1} onGo={pick} skip={false} pick />}
         </div>
       </section>
 

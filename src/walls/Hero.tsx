@@ -6,15 +6,16 @@ import { createBus, type Shot } from '../facade/three/kit'
 import { ScrubRig, mixShot } from '../facade/three/ScrubRig'
 import { FollowScroll, useScrollProgress } from '../facade/progress'
 import { useLive } from '../facade/unitized/live'
-import { HERO_END, HERO_SIP, HERO_TARGET, HeroPanel } from './three/HeroPanel'
+import { HERO_END, HERO_TARGET, HERO_WHOLE, HeroPanel } from './three/HeroPanel'
 import { LoopFilm, ScrubFilm } from '../facade/films'
+import { WALLS } from './content'
 
 /**
  * The opening, on yellow, laid out as the Façade & Cladding and Advanced Flooring overviews open (fco-hero): the page's
- * name and what the panels are, top left; the line, a step down, bottom left; "Scroll" bottom right; one panel lying on its long edge on the right,
- * turned towards the words, on its own clock: the 30 mm panel with its ferrule inserts and lifting holes; the camera
- * goes in to its far end, where it divides into two 15 mm leaves and takes the EPS core, the 100 mm SIP panel; the
- * camera comes back out along it; it goes back to 30 mm. The panel speaks for itself: no labels on it.
+ * name and what the panel is, top left; the line, a step down, bottom left; "Scroll" bottom right; one insulated curtain
+ * wall lying on its long edge on the right, its decorative face turned towards the words, on its own clock: the camera goes
+ * in to its far end, where its two concrete leaves stand off the insulated core, and comes back out along it. The panel
+ * speaks for itself: no labels on it.
  */
 
 /** the panel reports its phases for labels; the opening has none */
@@ -24,7 +25,7 @@ const noPhase = () => {}
 export function shots(compact: boolean): [Shot, Shot, Shot] {
   return compact
     ? [
-        // (a phone: the SIP panel whole, floating, the whole of it in the screen between the words, as the other openings)
+        // (a phone: the panel whole, floating, the whole of it in the screen between the words, as the other openings)
         // (framed as the Façade overview's opening on a phone: low, turned, in the screen's middle, clear of the words)
         { target: HERO_TARGET, dist: 11.8, azim: 56, elev: 10, frame: [0.5, 0.48] },
         { target: HERO_TARGET, dist: 11.0, azim: 62, elev: 20, frame: [0.5, 0.4] },
@@ -55,20 +56,20 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
         <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="wp-hero" section={sectionRef} open={0} frames={49} /> : <LoopFilm name="wp-hero-wide" front />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} />
           <MovingKeyLight focus={HERO_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-          <HeroPanel bus={bus} live={live} onPhase={noPhase} zoom={zoom} hold={compact ? HERO_SIP : undefined} />
+          <HeroPanel bus={bus} live={live} onPhase={noPhase} zoom={zoom} hold={compact ? HERO_WHOLE : undefined} insulated />
           <FollowScroll progress={progress} />
         </Stage3D>
       </div>
 
       <header className="fco-head">
         <h1 id="wp-title" className="fco-head__name">
-          Wall Panels
+          {WALLS.title}
         </h1>
-        <p className="fco-head__kind">30 mm solid and 100 mm insulated concrete panels, reinforced with RTARIUM.</p>
+        <p className="fco-head__kind">{WALLS.kind}</p>
       </header>
 
       <div className="fco-hero__copy">
-        <Words as="p" className="fco-mega" lines={compact ? ['Wall panels,', 'insulated and', 'interlocked.'] : ['Wall panels, insulated', 'and interlocked.']} />
+        <Words as="p" className="fco-mega" lines={[WALLS.mega]} />
       </div>
       <span className="fco-cue" aria-hidden="true">
         Scroll

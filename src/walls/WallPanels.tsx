@@ -9,30 +9,33 @@ import { FacadePage, usePageMeta } from '../facade/Shell'
 import { usePageSteps } from '../facade/pageSteps'
 import { useIsCompact } from '../lib/motion'
 import { Hero } from './Hero'
-import { Story } from './Story'
 import { Answers } from './Answers'
+import { Muscle } from './Muscle'
 import { Say } from '../components/Say'
 import { Panels } from './Panels'
+import { Performance } from './Performance'
+import { Precision } from './Precision'
+import { Partitions } from './Partitions'
 import { Streams, SystemRoute } from './Streams'
-import { PAIRED, SOLID, STREAMS } from './content'
+import { STREAMS, THREE_IN_ONE, WALLS } from './content'
 import { useRoute } from '../lib/router'
 
 /**
- * Wall Panels: one page, one continuous scroll, the grounds taking turns as on the other pages:
+ * Insulated Curtain Walls (the Wall Panels page): one page, one continuous scroll, in the client's six sections (20 Dec
+ * 2026), the grounds taking turns as on the other pages:
  *
- *   the opening    yellow: one panel, a storey high, going from 30 mm solid to 100 mm SIP and back
- *   two walls      the Façade overview's story: the precast concrete wall and the insulated metal
- *                  panel, each struck as it goes, then RTARIUM's own layout (concrete muscle, cladding speed)
- *   the answers    yellow, pinned: the client's six points over one scene of panels between two columns
- *   solid panel    black: its promise, the site's statement
- *   solid parts    yellow, pinned, in a studio box: the solid panel opening, its parts a step each on the bar
- *   SIP panel      black: its promise
- *   SIP parts      yellow, pinned: the solid panel taking its core and opening as the SIP panel, its parts the same way
- *   streams        warm white: choose a stream; its building drawn as the panels go on; its case study
+ *   the opening        yellow: one panel, its three layers standing off each other and closing again
+ *   1 the approach     yellow, pinned: the last panels lifted onto an industrial building, the fixing made from behind,
+ *                      then through the wall to the concrete inside
+ *   2 concrete muscle  warm white: the three impact tests
+ *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; black: its figures
+ *   4 factory precision  yellow: how it is made, and a caliper on its edge
+ *   5 solid wall panels  black: what they are for; yellow, pinned: the solid panel opened, its parts
+ *   6 built with them  warm white: choose a building; it is drawn as the panels go on; its case study
  *
  * Everything on the page moves with the scroll; only the 3D has motion of its own, in time.
  */
-/** the section whose run plays with the scroll itself, left to the scroll: the answers */
+/** the section whose run plays with the scroll itself, left to the scroll: the approach */
 const FREE = ['wall-answers']
 const NONE: string[] = []
 
@@ -40,12 +43,10 @@ export default function WallPanels() {
   const { path } = useRoute()
   const stream = STREAMS.find((s) => s.path === path) ?? null
   usePageMeta(
-    stream ? `${stream.name} · Wall Panels` : 'Wall Panels',
-    stream?.description ??
-      'RTARIUM wall panels: 30 mm solid and 100 mm SIP insulated panels with 3D basalt mesh. Non-magnetic, fire-rated, interlocking on four sides, bolted not welded.',
+    stream ? `${stream.name} · ${WALLS.title}` : WALLS.title,
+    stream?.description ?? WALLS.description,
   )
   const hero = useRef<HTMLElement>(null)
-  const story = useRef<HTMLElement>(null)
 
   // the header takes the ground of whatever is under it, the footer included
   useEffect(() => {
@@ -95,22 +96,28 @@ export default function WallPanels() {
         <Hero sectionRef={hero} />
       </div>
       <div className="fu" data-ground="yellow">
-        <Story sectionRef={story} />
-      </div>
-      <div className="fu" data-ground="yellow">
         <Answers />
       </div>
-      <div className="fu" data-ground="black">
-        <Say kicker={SOLID.name} label={SOLID.name} text={SOLID.usp} />
-      </div>
-      <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
-        <Panels which={30} />
+      <div className="fu" data-ground="light">
+        <Muscle />
       </div>
       <div className="fu" data-ground="black">
-        <Say kicker={PAIRED.name} label={PAIRED.name} text={PAIRED.usp} />
+        <Say kicker={THREE_IN_ONE.kicker} label={THREE_IN_ONE.kicker} text={THREE_IN_ONE.text} />
       </div>
       <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
         <Panels which={100} />
+      </div>
+      <div className="fu" data-ground="black">
+        <Performance />
+      </div>
+      <div className="fu" data-ground="yellow">
+        <Precision />
+      </div>
+      <div className="fu" data-ground="black">
+        <Partitions />
+      </div>
+      <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
+        <Panels which={30} />
       </div>
       <div className="fu" data-ground="light">
         <Streams initial={stream?.id ?? null} />

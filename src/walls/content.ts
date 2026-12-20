@@ -1,19 +1,28 @@
 /**
- * Wall Panels: the one page's copy and figures. Everything here is the client's (the wall-panel brief
- * of 2 Nov 2026, and the 100 mm panel's section, plan and tie-plate sketches of 28 Oct 2026) or the
- * owner's answers; where the page has to draw something the client has not given (the 30 mm panel's
- * ferrule spacing and joint size, the case studies), `REVIEW` says so beside it under `?review`.
+ * Insulated Curtain Walls (the Wall Panels page): the one page's copy and figures. The copy is the client's "Changes to
+ * the WALL PANELS page" (20 Dec 2026) and the insulated panel's figures their "Insulated Wall Panel - Curtain Wall -
+ * Data Sheet" of the same day; the panels' build-up, joints and fixings are their wall-panel brief of 2 Nov 2026 and
+ * the 100 mm panel's section, plan and tie-plate sketches of 28 Oct 2026, with the owner's answers. Where a figure is
+ * still to be confirmed, or is left out until it is, `REVIEW` says so beside it under `?review`.
  */
 
-export const WALLS = { path: '/wall-panels', title: 'Wall Panels' } as const
+export const WALLS = {
+  path: '/wall-panels',
+  /** the page's name: its heading and its title */
+  title: 'Insulated Curtain Walls',
+  /** (the same text is in scripts/seo-pages.mjs, for the pre-rendered page) */
+  description: 'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 6 m high.',
+  /** the opening's two lines: the client's one, its first words set large */
+  kind: 'Exterior finish, insulation and interior wall in a single factory-made element, up to 6 m high.',
+  mega: 'One panel.',
+} as const
 
-/** the two panels, as the client gives them (m and mm as published) */
+/** the solid panel, as the client gives it (m and mm as published) */
 export const SOLID = {
-  name: 'Solid panel',
+  name: 'Solid wall panels',
   thick: 30,
-  width: 600,
-  length: 5.8,
-  usp: 'High impact resistant. Thin, blind-mountable panels. Durable. Custom lengths.',
+  /** kg/m² */
+  weight: 70,
   construction: ['15 mm RTARIUM mesh', '7.5 mm concrete cover, both sides', 'Ferrule inserts at set intervals, for fixing', 'Tie holes, 20 mm, through: to lift by', 'Male / female joint, all four sides'],
   dimensions: [
     ['Thickness', '30', 'mm'],
@@ -28,14 +37,12 @@ export const SOLID = {
   ],
 } as const
 
+/** the insulated panel: its core is stay-in-place, the form the two leaves are cast against, left in as the insulation */
 export const PAIRED = {
-  /** a SIP: the core is stay-in-place, the form the two leaves are cast against, and stays in as the insulation */
-  name: 'SIP insulated panel',
-  kind: 'Stay-in-place',
+  name: 'Insulated curtain wall',
   thick: 100,
-  usp: 'Insulated at the core. Two thin concrete leaves, RTARIUM in each. Stay-in-place. Custom lengths.',
-  width: 600,
-  length: 5.8,
+  /** kg/m² (the data sheet's) */
+  weight: 60,
   /** the client's layout, outside in */
   layers: [
     ['Concrete cover', 7],
@@ -56,20 +63,24 @@ export const PAIRED = {
   ],
   dimensions: [
     ['Thickness', '100', 'mm'],
-    ['Width', '600', 'mm'],
-    ['Length', 'Up to 5.8', 'm'],
+    ['Width', 'As per your project', ''],
+    ['Height', 'Up to 6', 'm'],
   ],
   dynamics: [
     ['Dry density', '2,350', 'kg/m³'],
-    ['Panel weight', '74', 'kg/m²'],
+    ['Panel weight', '60', 'kg/m²'],
     ['Ferrule', 'M8 / 10 mm', 'insert'],
-    ['Load snapping limit', '72', 'kg per point'],
+    ['Anchor pull-out, mean ultimate', '6.28', 'kN'],
+    ['Anchor pull-out, safe working load', '1.98', 'kN'],
   ],
 } as const
 
-/** A smarter approach to wall systems: the client's points in six slides (weld-free and rust-proof in one, owner 2 Nov 2026), the name and the line each */
+/**
+ * A smarter approach to wall systems: the client's paragraph, told in the scene's three steps (outside, the fixing,
+ * through the wall to the inside), a name and its own sentences each.
+ */
 export interface Answer {
-  id: string
+  id: 'outside' | 'behind' | 'inside'
   /** the name as it is set, in two lines (each short enough for the words' column) */
   head: [string, string]
   /** its cell in the bar */
@@ -77,46 +88,130 @@ export interface Answer {
   line: string
 }
 export const ANSWERS: Answer[] = [
-  { id: 'span', head: ['Span further with', 'thinner panels.'], bar: 'Span further', line: '30 mm solid panels span 5.8 m column bays while maintaining deflection control.' },
-  { id: 'weld', head: ['Prevent corrosion', 'with basalt.'], bar: 'Prevent corrosion', line: 'Made with inert basalt, with ferrule inserts cast in at the factory.' },
-  { id: 'bolt', head: ['Assemble', 'without welding.'], bar: 'Assemble', line: 'Lift the panels using their tie holes, clamp them and bolt them to the frame. No welding required.' },
-  { id: 'joint', head: ['Align panels with', 'interlocking joints.'], bar: 'Align panels', line: 'A four-sided tongue-and-groove system aligns each panel and distributes horizontal wind shear.' },
-  { id: 'zoned', head: ['Match materials', 'to each zone.'], bar: 'Match materials', line: 'Use insulated panels in climate-controlled zones below and thin solid panels above to maintain clear height.' },
-  { id: 'space', head: ['Create more', 'usable floor space.'], bar: 'Floor space', line: 'Slender walls free up floor space for automated racking and routing tracks.' },
+  {
+    id: 'outside',
+    head: ['One wall,', 'many jobs.'],
+    bar: 'Outside',
+    line: 'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it.',
+  },
+  {
+    id: 'behind',
+    head: ['Fixed from', 'behind.'],
+    bar: 'Fixed from behind',
+    line: 'Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean.',
+  },
+  {
+    id: 'inside',
+    head: ['Concrete', 'inside.'],
+    bar: 'Through to the inside',
+    line: 'Inside, the building gets a durable concrete surface with thermal, acoustic and fire protection built in.',
+  },
+]
+/** what the inner face gives, over the interior, each with its icon */
+export type Comfort = 'load' | 'thermal' | 'sound' | 'fire'
+export const COMFORTS: { id: Comfort; name: string }[] = [
+  { id: 'load', name: 'Load resting on the wall' },
+  { id: 'thermal', name: 'Thermal comfort' },
+  { id: 'sound', name: 'Sound comfort' },
+  { id: 'fire', name: 'Fire safety' },
 ]
 
-/** the streams: each one's building, drawn as the panels go onto it; its card shows a still of that build, finished (owner: our own renders, no stock photographs) */
-export type StreamId = 'housing' | 'industrial' | 'frame'
+/** The concrete muscle: the three impact tests, and what each proves */
+export interface Test {
+  id: 'bag' | 'ball' | 'weight'
+  name: string
+  proves: string
+  /** what the laboratory found: shown once there is a report to take it from (REVIEW.tests) */
+  result?: string
+}
+export const MUSCLE = {
+  title: 'The concrete muscle.',
+  line: 'Thin does not mean fragile. Every panel is built to take real-world abuse.',
+  tests: [
+    { id: 'bag', name: 'Soft-body bag impact', proves: 'Safe against the impact of a person or a heavy, soft object' },
+    { id: 'ball', name: 'Hard-body impact', proves: 'Resists thrown or dropped hard objects' },
+    { id: 'weight', name: 'Drop weight test', proves: 'Absorbs high energy without breaking up' },
+  ] as Test[],
+}
+
+/** 3-in-1: the panel's three layers, outside in */
+export const THREE_IN_ONE = {
+  kicker: '3-in-1',
+  text: 'One panel. Three layers. Zero compromise.',
+}
+
+/** Performance at a glance: the data sheet's figures for the insulated panel */
+export const PERFORMANCE: { name: string; values: [string, string, string?][]; review?: string }[] = [
+  {
+    name: 'Thermal performance',
+    values: [
+      ['0.44', 'W/m²·K', 'U-value'],
+      ['≥ 2.43', 'm²·K/W', 'R-value'],
+    ],
+    review: 'U 0.44 (the whole assembly) is an R of about 2.27, so R ≥ 2.43 can only be the core’s alone: the data sheet says "Total / Core Only". Confirm which.',
+  },
+  { name: 'Sound transmission', values: [['44', 'dB', 'STC / Rw']], review: 'The data sheet does not say whether 44 is the STC or the Rw.' },
+  { name: 'Fire rating', values: [['60', 'minutes', 'EN 13501']], review: 'The page said 4 hours until 20 Dec 2026. The class (EI, REI) is not given.' },
+  {
+    name: 'Anchor pull-out strength',
+    values: [
+      ['1.98', 'kN', 'safe working load'],
+      ['6.28', 'kN', 'mean ultimate'],
+    ],
+    review: 'The panel’s earlier figure was 72 kg per point; 1.98 kN is about 200 kg.',
+  },
+  { name: 'Panel thickness', values: [['100', 'mm']], review: 'The copy says "110 mm standard"; the data sheet and the panel’s drawings say 100 (owner, 20 Dec 2026).' },
+  {
+    name: 'Weight',
+    values: [['60', 'kg/m²']],
+    review: 'The panel’s earlier figure was 74. Its two 15 mm leaves at 2,350 kg/m³ come to 70 before the core: confirm before a lift is planned on it.',
+  },
+]
+
+/** Factory precision */
+export const PRECISION = {
+  title: 'Factory precision.',
+  line: 'Made to size, made to order, made under controlled conditions.',
+  size: 'Heights up to 6 m',
+  sizeLine: 'with widths as per your project.',
+  points: ['Consistent dimensions and finish, panel after panel', 'Fewer site trades: no masonry, plaster, separate insulation or sub-frame', 'Faster installation and a cleaner site'],
+}
+
+/** Solid wall panels, for internal partitions */
+export const PARTITIONS = {
+  title: 'Solid wall panels for interiors.',
+  lines: ['The same RTARIUM strength in a slim, single-layer panel.', 'Ideal for internal partitions, service shafts and separating walls, where fire, sound and durability matter more than insulation.'],
+  figures: [
+    ['Thickness', '30', 'mm'],
+    ['Max height', '5.8', 'm'],
+  ] as [string, string, string][],
+  uses: ['Plant rooms', 'Stair cores', 'Warehouses', 'Labour accommodation', 'Institutional buildings'],
+}
+
+/** the case studies: each one's building, drawn as the panels go onto it; its card shows a still of that build, finished (owner: our own renders, no stock photographs) */
+export type StreamId = 'industrial' | 'frame'
 export interface Stream {
   id: StreamId
   name: string
   /** its own page (a phone opens it from the carousel; Streams: SystemPage) */
   path: string
-  /** the name as it is set, in two lines, so the three start on one line */
+  /** the name as it is set, in two lines, so they start on one line */
   head: [string, string]
   line: string
   /** its page's meta description (≤ 160 characters; the same text is in scripts/seo-pages.mjs for the pre-rendered page) */
   description: string
   still: { src: string; alt: string }
 }
+export const STREAMS_TITLE = 'Built with insulated curtain walls.'
 export const STREAMS: Stream[] = [
-  {
-    id: 'housing',
-    name: 'Affordable housing',
-    path: '/wall-panels/affordable-housing',
-    head: ['Affordable', 'housing'],
-    line: 'A single-storey home: vertical SIP walls, a lintel over every opening.',
-    description: 'RTARIUM wall panels for affordable housing: a single-storey home of vertical SIP insulated walls with a lintel panel over every opening, bolted not welded.',
-    still: { src: '/img/walls/streams/housing.webp', alt: 'The single-storey home built in 3D: vertical RTARIUM SIP walls, horizontal lintel panels over the door and windows, a flat roof drawn over them' },
-  },
   {
     id: 'industrial',
     name: 'Industrial building',
     path: '/wall-panels/industrial-building',
     head: ['Industrial', 'building'],
-    line: 'A logistics hub: SIP to 3.7 m, 30 mm solid above, three loading bays.',
-    description: 'RTARIUM wall panels for industrial buildings: a logistics hub with 100 mm SIP panels to 3.7 m, 30 mm solid panels above and three loading bays.',
-    still: { src: '/img/walls/streams/hub.webp', alt: 'The logistics hub built in 3D: anthracite SIP panels below, light grey solid panels above, three loading bays and an access door in its front, a shutter in its side' },
+    line: 'A logistics hub: insulated curtain walls in one piece to 6 m, three loading bays.',
+    description: 'RTARIUM insulated curtain walls for industrial buildings: a logistics hub clad in 100 mm panels, in one piece to 6 m, fixed from behind, with three loading bays.',
+    still: { src: '/img/walls/streams/hub.webp', alt: 'The logistics hub built in 3D: ribbed insulated curtain walls in one piece from the ground to the roof, three loading bays and an access door in its front, a shutter in its side' },
   },
   {
     id: 'frame',
@@ -124,7 +219,7 @@ export const STREAMS: Stream[] = [
     path: '/wall-panels/frame-structure',
     head: ['Frame', 'structure'],
     line: 'An RC frame infilled, or a steel portal clad.',
-    description: 'RTARIUM wall panels for frame structures: infill an RC frame or clad a steel portal with interlocking 30 mm solid or 100 mm SIP insulated panels.',
+    description: 'RTARIUM insulated curtain walls for frame structures: infill an RC frame storey by storey, or clad a steel portal, in 100 mm insulated concrete panels.',
     still: { src: '/img/walls/streams/frame.webp', alt: 'A G+3 RC frame built in 3D, its bays infilled with RTARIUM panels, a window in each' },
   },
 ]
@@ -133,6 +228,10 @@ export const STREAMS: Stream[] = [
 export const REVIEW = {
   core: 'The client\'s brief says "70mm XPS core"; the section sketch says "70mm THK EPS/SPS". Published as EPS/SPS (owner, 2 Nov 2026).',
   caseStudy: 'Illustrative case study, drafted from the brief\'s figures (owner, 2 Nov 2026); its quantities are computed from the 3D building and the panels\' own figures. No programme, cost or result is given by the client, so none is claimed. Review before publishing.',
+  tests:
+    'Held by the owner (20 Dec 2026): no results, no "and it is tested for it", and no closing line ("Reinforced with RTARIUM, the panel stays intact and keeps its protective role after impact."). The data sheet\'s tables are "Expected 16 mm Grade 18P Result", cracks bridged by AR glass fibres. They go in (`Test.result`) once there is a laboratory report on the RTARIUM panel.',
+  size: 'The client\'s copy asks to confirm a 1.2 m width. 6 m is the copy\'s; the longest RTARIUM sheet is 5.8 m.',
+  partitions: 'Fire rating and sound transmission are not given for the solid panel: their rows are left out. Thickness and height are the 30 mm panel\'s earlier figures.',
 }
 
 /**
@@ -151,50 +250,40 @@ export interface CaseStudy {
   pros: string[]
   limits: string[]
 }
-export const CASES: Record<'housing' | 'hub' | 'rc' | 'peb', CaseStudy> = {
-  housing: {
-    title: 'A single-storey home',
-    brief: 'An affordable home, 7.2 × 6.2 m: one storey on a 150 mm slab, its walls of vertical RTARIUM SIP panels, a flat roof, a bedroom closed by a partition.',
-    challenge: 'Homes that go up quickly with a small crew, stay dry and last without rust or rot, built in numbers to one layout.',
-    wall: [
-      '100 mm SIP panels, 600 mm wide, standing vertical, 3.0 m, slid into a 100 mm U-track: insulated, concrete faces inside and out',
-      'Over the door and windows a steel lintel, and on it panels laid horizontal: the lintel; under the windows, short vertical panels',
-      'Walls without an opening: full-height vertical panels; a top track round the heads, the flat roof on it',
-      'The partition: 30 mm panels on both sides of a 40 mm light-gauge stud, the void for plumbing and wiring',
-    ],
-    sequence: ['Cast the slab and set out the U-track', 'The front wall: vertical panels, the steel lintels over the door and windows, the horizontal panels on them', 'The back and side walls; the top track round their heads; the flat roof’s joists', 'The partition: one side, the services in the void, the other side; then the doors and windows'],
-    needs: ['A level slab, true to the wall lines', 'A small hoist: a 3 m SIP panel 600 mm wide weighs about 133 kg (74 kg/m²)', 'M8 bolts, the U-track and top track, a steel lintel for each opening', 'Openings fixed in the layout before the panels are cast'],
-    pros: ['Dry, bolted walls: no welding, no wet trades for the walls', 'Insulated all round, concrete faces inside and out', 'Basalt reinforcement: nothing to rust', 'Fire-rated, non-magnetic', 'One layout, panels made to the millimetre'],
-    limits: ['The roof is designed for each site', 'Openings are planned before casting', 'Thermal and acoustic figures for the SIP panel are not yet published', 'Joints are sealed on site'],
-  },
+export const CASES: Record<'hub' | 'rc' | 'peb', CaseStudy> = {
   hub: {
     title: 'A logistics hub',
-    brief: 'A 34.8 × 24 m logistics hub on a steel frame: six 5.8 m bays, 8 m walls, three loading bays and an access door on its front, a shutter in its side.',
-    challenge: 'A conditioned working zone at the docks, a tall clear height above it for racking, and an envelope that goes up fast without welding.',
-    wall: ['100 mm SIP panels, vertical, to 3.6 m, slid into a 100 mm U-track: the conditioned zone', 'A steel beam on them with a U-track on top (3.7 m); 30 mm solid panels above, vertical, to 8 m, their outer faces flush, fixed back to light-gauge studs', 'Over the loading bays (2.4 m), the access door (2.1 m) and the shutter (3.1 m): a steel lintel and panels laid horizontal', 'The roof inside the walls, on the steel frame'],
-    sequence: ['The steel frame: columns, rafters, gable posts', 'One bay: the U-track, the SIP panels, the steel beam, the solid panels above', 'The loading face and the side wall: each opening under its lintel', 'The back and the other side; the doors, the shutter, the dock shelters'],
-    needs: ['Columns or posts at up to 5.8 m centres', 'A levelled base for the U-track', 'A crane or telehandler, lifting by the tie holes', 'M8 bolts, the steel beam and a lintel for each opening'],
-    pros: ['Hyper-slender 30 mm panels cross 5.8 m bays', 'Insulation only where the conditioned zone needs it', 'Weld-free, bolted assembly', 'High impact resistance at the working level', 'Non-magnetic, rust-proof, fire-rated; no out-dusting'],
-    limits: ['Bays over 5.8 m need intermediate posts', 'The panels clad the frame; the frame carries the building', 'Thermal figures for the SIP panel are not yet published', 'Joints are sealed on site'],
+    brief: 'A 34.8 × 24 m logistics hub on a steel frame: six 5.8 m bays, 6 m walls, three loading bays and an access door on its front, a shutter in its side.',
+    challenge: 'A comfortable building behind a clean façade, its walls strong enough to mount on, put up fast without masonry, plaster or a sub-frame.',
+    wall: [
+      '100 mm insulated curtain walls, vertical, each in one piece from the slab to 6 m, slid into a 100 mm U-track at the foot',
+      'Fixed from behind to the frame’s own steel beams, at mid-height and at the eaves: nothing shows on the outer face',
+      'Over the loading bays (2.4 m), the access door (2.1 m) and the shutter (3.1 m): a steel lintel and panels laid horizontal',
+      'The roof inside the walls, on the steel frame',
+    ],
+    sequence: ['The steel frame: columns, beams, rafters, gable posts', 'One bay: the U-track, the panels, each fixed from behind', 'The loading face and the side wall: each opening under its lintel', 'The back and the other side; the doors, the shutter, the dock shelters'],
+    needs: ['Columns or posts at up to 5.8 m centres, a beam at mid-height and at the eaves', 'A levelled base for the U-track', 'A crane or telehandler, lifting by the tie holes', 'M8 bolts and brackets, and a lintel for each opening'],
+    pros: ['Outside finish, insulation and inside wall in one lift', 'Fixed from behind: a clean façade', 'A concrete inner face, ready to mount on', 'Weld-free, bolted assembly', 'Rust-proof, fire-rated, non-magnetic'],
+    limits: ['Walls over 6 m need a second panel', 'The panels clad the frame; the frame carries the building', 'Openings are planned before casting', 'Joints are sealed on site'],
   },
   rc: {
     title: 'An RC frame, infilled',
-    brief: 'A G+3 reinforced-concrete frame, four 5.8 m bays by two (23.2 × 11.6 m), 3.45 m storeys: its walls are RTARIUM SIP infill, set within the frame.',
+    brief: 'A G+3 reinforced-concrete frame, four 5.8 m bays by two (23.2 × 11.6 m), 3.45 m storeys: its walls are RTARIUM insulated panels, set within the frame.',
     challenge: 'Infill walls that are thin, light and dry, set storey by storey once the frame is up, with a window in every bay.',
-    wall: ['100 mm SIP panels, vertical, from the slab to the beam’s soffit in a U-track, column face to column face', 'Their outer face on the columns’ face; a window in every bay (1.8 × 1.5 m): a steel lintel over it carries the horizontal panel above, short vertical panels under it', 'Bolted to plates cast in the columns', 'A sealed movement joint under every beam'],
+    wall: ['100 mm insulated panels, vertical, from the slab to the beam’s soffit in a U-track, column face to column face', 'Their outer face on the columns’ face; a window in every bay (1.8 × 1.5 m): a steel lintel over it carries the horizontal panel above, short vertical panels under it', 'Bolted to plates cast in the columns', 'A sealed movement joint under every beam'],
     sequence: ['The RC frame: columns, beams, slabs and the stair core', 'One infill: its U-track, the vertical panels slab to beam, the window’s steel lintel and the panel on it', 'The front, floor by floor from the ground', 'The other faces; then the windows set'],
     needs: ['Up to 5.8 m between column faces', 'Slab edges and beam soffits true to line', 'Plates cast in the columns for the bolts', 'Lifting by the panels’ tie holes'],
-    pros: ['Thin, light infill: 74 kg/m²', 'More floor inside the same frame', 'Dry, bolted, made to the millimetre', 'Rust-proof, fire-rated, non-magnetic'],
+    pros: [`Thin, light infill: ${PAIRED.weight} kg/m²`, 'More floor inside the same frame', 'Dry, bolted, made to the millimetre', 'Rust-proof, fire-rated, non-magnetic'],
     limits: ['Infill only: the frame carries the floors', 'Openings are planned before casting', 'Fire, thermal and acoustic ratings to be confirmed for each project', 'Joints are sealed on site'],
   },
   peb: {
     title: 'A steel portal, clad',
-    brief: 'A pre-engineered steel portal on the same footprint as the RC frame: four 5.8 m bays by an 11.6 m span, 7.2 m to the eaves; tapered columns and rafters, purlins and bracing.',
-    challenge: 'A steel building walled in solid concrete outside its frame, without a weld on the steel.',
-    wall: ['Panels outside the frame, vertical', '100 mm SIP to 3.6 m in a U-track, a steel beam with its U-track (3.7 m), 30 mm solid above on light-gauge studs to the eaves', 'A steel lintel and a horizontal panel over the shutter (3.1 m) and the access door (2.1 m)', 'The gables’ solid panels each cut to the roof’s pitch'],
+    brief: 'A pre-engineered steel portal on the same footprint as the RC frame: four 5.8 m bays by an 11.6 m span, 5.4 m to the eaves; tapered columns and rafters, purlins and bracing.',
+    challenge: 'A steel building walled in insulated concrete outside its frame, without a weld on the steel.',
+    wall: ['Insulated curtain walls outside the frame, vertical, each in one piece from the U-track to the eaves', 'Fixed from behind to the frame’s beams, at mid-height and at the eaves', 'A steel lintel and a horizontal panel over the shutter (3.1 m) and the access door (2.1 m)', 'The gables’ panels each cut to the roof’s pitch'],
     sequence: ['The steel portal: tapered columns and rafters, purlins, bracing', 'One bay of the side wall, outside the frame', 'The side wall, bay by bay: its shutter and access door', 'The back and the gables, cut to the pitch; the roof sheeted'],
-    needs: ['Portals at up to 5.8 m centres', 'Light-gauge studs over the steel beam', 'A crane, lifting by the tie holes', 'M8 bolts and cleats'],
-    pros: ['A concrete wall on a steel frame, bolted, no welding', 'Panels outside the frame: the steel stays inside, dry', 'Insulated where needed, solid above', 'Rust-proof, fire-rated, non-magnetic'],
-    limits: ['The portal is designed for the panels’ weight (70–74 kg/m²)', 'Bays over 5.8 m need intermediate posts', 'Thermal figures for the SIP panel are not yet published', 'Joints are sealed on site'],
+    needs: ['Portals at up to 5.8 m centres, a beam at mid-height and at the eaves', 'A crane, lifting by the tie holes', 'M8 bolts, brackets and cleats'],
+    pros: ['A concrete wall on a steel frame, bolted, no welding', 'Panels outside the frame: the steel stays inside, dry', 'Insulated from the ground to the eaves', 'Rust-proof, fire-rated, non-magnetic'],
+    limits: [`The portal is designed for the panels’ weight (${PAIRED.weight} kg/m²)`, 'Bays over 5.8 m need intermediate posts', 'Openings are planned before casting', 'Joints are sealed on site'],
   },
 }

@@ -8,6 +8,7 @@ import { prefersReducedMotion } from '../../lib/motion'
 import { disposeWallKit, faceEdge, fade, ferruleBore, ferruleRim, MM, slab, useWallTextures, W, wallKit } from './kit'
 import { FERRULE_LINES } from './piece'
 import { plate } from './cutaway'
+import { curtainFinish } from './finish'
 
 /**
  * The opening: one panel on its long edge, as it spans between two columns, over its shadow, its inner face towards
@@ -63,6 +64,14 @@ function phaseAt(t: number): HeroPhase {
   return 'solid'
 }
 
+/**
+ * The page's own opening (`insulated`): the insulated curtain wall alone, its decorative face to the front. The camera goes
+ * in to its far end; its two concrete leaves stand off the core, so its three layers are seen; they close again and the
+ * camera comes back out (the same times in and out: `AT.in`, `AT.out`)
+ */
+const LAYERS = { part: [6.3, 7.3], close: [9.2, 10.2], by: 0.06 } as const
+export const LOOP_INSULATED = 14.6
+
 /** how far the camera is in on the far end (0..1) at t */
 export function heroZoomAt(t: number) {
   return ease(smooth(AT.in[0], AT.in[1], t)) * (1 - ease(smooth(AT.out[0], AT.out[1], t)))
@@ -97,8 +106,8 @@ function holed(x0: number, y0: number, x1: number, y1: number, t: number, holes:
   return out
 }
 
-/** a phone's opening: the 100 mm SIP panel whole, out of its loop (the camera back out, before it goes back to 30 mm) */
-export const HERO_SIP = 13
+/** held: the insulated panel whole, out of the loop (the camera back out, before it goes back to 30 mm) */
+export const HERO_WHOLE = 13
 
 export function HeroPanel({
   bus,
@@ -106,6 +115,7 @@ export function HeroPanel({
   onPhase,
   zoom,
   hold,
+  insulated = false,
 }: {
   bus: LabelBus
   live: { current: boolean }
@@ -113,6 +123,8 @@ export function HeroPanel({
   zoom: { current: number }
   /** held at this point of the loop, floating gently instead of playing it (a phone, as the other pages' openings) */
   hold?: number
+  /** the insulated curtain wall alone, its decorative face to the front (the Wall Panels opening) */
+  insulated?: boolean
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const reduced = useMemo(() => prefersReducedMotion(), [])
@@ -121,8 +133,9 @@ export function HeroPanel({
     const k = wallKit(tex)
     // the sleeve lining a lifting hole: dark, so the hole reads as a hole from any side
     const sleeve = new THREE.MeshStandardMaterial({ color: '#2b2726', roughness: 0.7, side: THREE.DoubleSide })
-    return { ...k, sleeve }
-  }, [tex])
+    // (the outer leaf's face: the decorative finish, on the curtain wall; its outside is +z in the leaf's own space)
+    return { ...k, sleeve, decor: insulated ? curtainFinish(k.outer.clone(), [0, -1], { lying: true }) : k.outer }
+  }, [tex, insulated])
   const L = HERO_LEN
   const holes = useMemo<[number, number][]>(() => [0.2, L - 0.2].flatMap((x) => [0.15, 0.45].map((y) => [x, y] as [number, number])), [L])
   const ferrules = useMemo<[number, number][]>(() => FERRULE_LINES(L).flatMap((x) => [0.1, 0.5].map((y) => [x, y] as [number, number])), [L])
@@ -130,6 +143,8 @@ export function HeroPanel({
     () => ({
       // a leaf: a 7.5 mm cover and its half of the RTARIUM zone, 15 mm in all; its half of the tongue along the top and the far end
       leaf: holed(0, 0, L, W, LEAF, holes),
+      // (the curtain wall's outer leaf: nothing goes through it, so nothing shows on its face)
+      plain: holed(0, 0, L, W, LEAF, []),
       rim: ferruleRim(),
       bore: ferruleBore(),
       tongueTop: wedge(TONGUE, L, W, W + TONGUE, TONGUE / 2, 3 * MM, 'x'),
@@ -168,7 +183,7 @@ export function HeroPanel({
   useFrame((_, delta) => {
     // the loop runs only while the opening is on screen (it resumes where it stopped)
     if (hold !== undefined) clock.current = hold
-    else if (!reduced && live.current) clock.current = (clock.current + Math.min(delta, 1 / 20)) % LOOP
+    else if (!reduced && live.current) clock.current = (clock.current + Math.min(delta, 1 / 20)) % (insulated ? LOOP_INSULATED : LOOP)
     const t = clock.current
     zoom.current = reduced || hold !== undefined ? 0 : heroZoomAt(t)
     const f = floater.current
@@ -182,7 +197,11 @@ export function HeroPanel({
     let d = 0
     let coreT = 0
     let coreY = 0
-    if (t >= AT.part[0] && t < AT.back[0]) {
+    if (insulated) {
+      const off = ease(smooth(LAYERS.part[0], LAYERS.part[1], t)) * (1 - ease(smooth(LAYERS.close[0], LAYERS.close[1], t)))
+      d = CORE / 2 + LAYERS.by * (hold === undefined ? off : 0)
+      coreT = CORE
+    } else if (t >= AT.part[0] && t < AT.back[0]) {
       const part = ease(smooth(AT.part[0], AT.part[1], t))
       const shut = ease(smooth(AT.close[0], AT.close[1], t))
       d = OPEN * part + (CORE / 2 - OPEN) * shut
@@ -197,7 +216,7 @@ export function HeroPanel({
     front.current?.position.set(0, 0, d)
     back.current?.position.set(0, 0, -d)
     // (it comes into sight as it starts to slide, not all at once)
-    fade(m.core, t >= AT.core[0] && t < AT.core[1] ? smooth(AT.core[0], AT.core[0] + 0.35, t) : 1)
+    fade(m.core, !insulated && t >= AT.core[0] && t < AT.core[1] ? smooth(AT.core[0], AT.core[0] + 0.35, t) : 1)
     const c = core.current
     if (c) {
       c.visible = coreT > 0.0005
@@ -205,7 +224,7 @@ export function HeroPanel({
       c.scale.set(1, 1, Math.max(1e-3, coreT / CORE))
     }
     // the 30 mm panel's tongue draws in as it divides (the core's 20 mm step is the SIP's), and comes back with it
-    const tg = t < AT.back[0] ? 1 - smooth(AT.part[0], AT.part[1] - 0.2, t) : smooth(AT.back[0] + 0.3, AT.back[1], t)
+    const tg = insulated ? 0 : t < AT.back[0] ? 1 - smooth(AT.part[0], AT.part[1] - 0.2, t) : smooth(AT.back[0] + 0.3, AT.back[1], t)
     for (const { el, along } of tongues.current) {
       if (!el) continue
       el.visible = tg > 0.01
@@ -229,7 +248,7 @@ export function HeroPanel({
   }
   const conc = [m.concrete, m.edge, m.outer]
   /** a leaf turned about (scale z −1) shows its geometry's back as its front: its faces swap materials */
-  const turned = [m.outer, m.edge, m.concrete]
+  const turned = [m.decor, m.edge, m.concrete]
   // (a tongue half scales about its root, the leaf's edge it stands on: the top's at y = W, the far end's at x = L)
   const tongue = (k: number, geo: THREE.BufferGeometry, mat: THREE.Material[], along: 'x' | 'y') => {
     const at: [number, number, number] = along === 'y' ? [0, W, 0] : [L, 0, 0]
@@ -245,7 +264,8 @@ export function HeroPanel({
       {/* (about the panel's middle, so a held panel floats in place: `floater`) */}
       <group position={HERO_TARGET}>
         <group ref={floater}>
-          <group position={[-HERO_TARGET[0], -HERO_TARGET[1], -HERO_TARGET[2]]}>
+          {/* (the curtain wall's outside to the front: the panel mirrored through its thickness) */}
+          <group position={[-HERO_TARGET[0], -HERO_TARGET[1], -HERO_TARGET[2]]} scale={[1, 1, insulated ? -1 : 1]}>
             {/* the inner leaf: its face looks out along +z, the ferrules in it */}
             <group ref={front}>
               <mesh geometry={g.leaf} material={conc} castShadow receiveShadow />
@@ -278,8 +298,8 @@ export function HeroPanel({
             {/* the outer leaf, the inner one turned about */}
             <group ref={back}>
               <group scale={[1, 1, -1]}>
-                <mesh geometry={g.leaf} material={turned} castShadow receiveShadow />
-                <instancedMesh args={[g.sleeveLeaf, m.sleeve, holes.length]} ref={placeAt(holes, 0)} />
+                <mesh geometry={insulated ? g.plain : g.leaf} material={turned} castShadow receiveShadow />
+                {!insulated && <instancedMesh args={[g.sleeveLeaf, m.sleeve, holes.length]} ref={placeAt(holes, 0)} />}
                 {tongue(2, g.tongueTop, turned, 'y')}
                 {tongue(3, g.tongueEnd, turned, 'x')}
               </group>

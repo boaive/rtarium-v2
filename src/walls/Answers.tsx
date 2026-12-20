@@ -1,75 +1,94 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { damp, prefersReducedMotion, useIsCompact } from '../lib/motion'
 import { scrollToY } from '../lib/scroll'
 import { Stage3D, LabelProjector, Labels, type LabelSpec } from '../facade/three/Stage3D'
 import { createBus } from '../facade/three/kit'
 import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
-import { EnvelopeScene, spanAt, zoomAt } from './three/EnvelopeScene'
+import { CurtainScene, zoomAt } from './three/CurtainScene'
 import type { Room } from './three/fit'
-import { ANSWERS } from './content'
+import { ANSWERS, COMFORTS, type Answer, type Comfort } from './content'
 import { RunStations } from '../flooring/RunStations'
 import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
  * always in one place on the left (every name two lines, starting on one line), the 3D in the room right of them, a
- * bar along the foot. One wall is put up in front of you: the panel grows to 5.8 m and is laid down; it is X-rayed
- * and looked at close; it is lifted by its tie holes and lowered between two steel channel posts, its ends in them,
- * and clamped and bolted to them; two more interlock on it; the lower ones swell
- * into SIPs under a beam, solid panels go on above; a thick wall closes in and draws back. Each slide's words come
- * in, then it plays out. The 3D never leaves its room: a close look is cropped to it, and while the camera is in,
- * the room shows its edge. The ferrule fixed on the mesh, before the concrete, is one of RTARIUM's own photographs.
+ * bar along the foot. The client's scene (20 Dec 2026): an industrial building's last insulated curtain walls lifted
+ * into place; their fixing, made from behind; then the camera goes through the wall to the concrete inner face, with
+ * what is mounted on it and, over it, what it gives: load, thermal comfort, sound comfort and fire safety. The 3D never
+ * leaves its room: a close look is cropped to it, and while the camera is in, the room shows its edge.
  */
 
-const LABELS: LabelSpec[] = [
-  { id: 'span', anchor: 'e-span', text: <span className="wp-span"><span className="wp-span-count num">3.6</span> m</span>, dx: 30, dy: -26 },
-  { id: 'mesh', anchor: 'e-mesh', text: 'Inert basalt: nothing to rust', dx: -40, dy: -84 },
-  { id: 'xray', anchor: 'e-ferrule', text: 'Ferrule insert, cast on the RTARIUM', dx: 46, dy: -92 },
-  { id: 'ferrules', anchor: 'e-ferrules', text: 'Ferrule inserts: to fix by', dx: 30, dy: -64 },
-  { id: 'ties', anchor: 'e-ties', text: 'Tie holes: to lift by, 20 mm, through', dx: 34, dy: 60 },
-  { id: 'lift', anchor: 'e-lift', text: 'Lifted by its tie holes', dx: 40, dy: -60 },
-  { id: 'angle', anchor: 'e-angle', text: 'Steel clamp, bolted to the post', dx: 60, dy: -80 },
-  { id: 'bolt', anchor: 'e-bolt', text: 'M8 bolt, washers and nut', dx: 70, dy: 70 },
-  { id: 'joint', anchor: 'e-joint', text: 'Tapered tongue, taken into its groove', dx: -60, dy: -96 },
-  { id: 'sip', anchor: 'e-sip', text: '100 mm SIP · climate-controlled zone', dx: 30, dy: 56 },
-  { id: 'beam', anchor: 'e-beam', text: 'Steel beam, bolted to the columns', dx: 40, dy: -64 },
-  { id: 'solid', anchor: 'e-solid', text: '30 mm solid · clear height', dx: 30, dy: -56 },
-  { id: 'ghost', anchor: 'e-ghost', text: 'A 230 mm masonry wall', dx: 50, dy: -56 },
-  { id: 'floor', anchor: 'e-floor', text: 'Floor given back', dx: 50, dy: 56 },
-]
-/** each slide's labels, and when each is up (in the slide's own run, 0..1; to the words' going if no end) */
-const SHOWN: Record<string, [string, number, number?][]> = {
-  span: [['span', 0.06, 0.64]],
-  weld: [
-    ['mesh', 0.24, 0.38],
-    ['xray', 0.4, 0.5],
-    ['ferrules', 0.62],
-    ['ties', 0.64],
-  ],
-  bolt: [
-    ['lift', 0.34, 0.56],
-    ['angle', 0.71, 0.79],
-    ['bolt', 0.81, 0.92],
-  ],
-  joint: [['joint', 0.56, 0.7]],
-  zoned: [
-    ['beam', 0.2, 0.34],
-    ['solid', 0.62],
-    ['sip', 0.64],
-  ],
-  space: [
-    ['ghost', 0.26, 0.46],
-    ['floor', 0.66],
-  ],
+/** what the inner face gives, each as a plain hairline drawing with a touch of yellow */
+const ICONS: Record<Comfort, ReactNode> = {
+  // a shelf on the wall, its load on it
+  load: (
+    <>
+      <path d="M5 3v18M5 15h15M5 20l6-5" />
+      <path className="wp-comfort__fill" d="M9 8h8v7H9z" />
+    </>
+  ),
+  // a thermometer against the wall
+  thermal: (
+    <>
+      <path d="M14 14.5V5.5a2.5 2.5 0 0 0-5 0v9a4.5 4.5 0 1 0 5 0ZM18 6h3M18 10h3" />
+      <circle className="wp-comfort__fill" cx="11.5" cy="18" r="2" />
+    </>
+  ),
+  // sound stopped at the wall
+  sound: (
+    <>
+      <path className="wp-comfort__fill" d="M11 3h4v18h-4z" />
+      <path d="M7.5 8.5a5 5 0 0 1 0 7M4.5 6a9 9 0 0 1 0 12M19 11v2" />
+    </>
+  ),
+  // a flame
+  fire: (
+    <>
+      <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C10 8 11 9 11.5 10.5 12.5 8.5 12.5 5.5 12 3Z" />
+      <path className="wp-comfort__fill" d="M12 20a2.5 2.5 0 0 1-2.5-2.5c0-1.8 1.5-2.3 2.5-4 1 1.7 2.5 2.2 2.5 4A2.5 2.5 0 0 1 12 20Z" />
+    </>
+  ),
 }
-/** what stands under a slide's words: one of RTARIUM's own photographs */
-const MEDIA: Record<string, { src: string; alt: string }> = {
-  weld: { src: '/img/client/p2.webp', alt: 'A ferrule insert fixed on the RTARIUM mesh before the concrete, a bolt coming down to it' },
+function ComfortMark({ id, name }: { id: Comfort; name: string }) {
+  return (
+    <span className="wp-comfort">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        {ICONS[id]}
+      </svg>
+      {name}
+    </span>
+  )
 }
 
-/** screens of scroll for each slide: the ones with a close look in them run longer */
-export const STRETCH = [1.7, 2.6, 2.2, 1.8, 1.7, 1.4].map((x) => x * 1.5)
+const LABELS: LabelSpec[] = [
+  { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 6 m', dx: 46, dy: -30 },
+  { id: 'bolt', anchor: 'c-bolt', text: 'Bracket and bolt, from behind', dx: 60, dy: -84 },
+  { id: 'clean', anchor: 'c-clean', text: 'Nothing shows on the façade', dx: 60, dy: -70 },
+  { id: 'section', anchor: 'c-section', text: 'Concrete, insulated core, concrete: 100 mm', dx: 70, dy: -70 },
+  ...COMFORTS.map(
+    ({ id, name }, i): LabelSpec => ({
+      id,
+      anchor: `c-${id}`,
+      text: <ComfortMark id={id} name={name} />,
+      dx: [-40, -50, -46, -40][i],
+      dy: [84, -58, -44, 52][i],
+    }),
+  ),
+]
+/** each slide's labels, and when each is up (in the slide's own run, 0..1; to the words' going if no end) */
+const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
+  outside: [['lift', 0.54, 0.86]],
+  behind: [
+    ['bolt', 0.4, 0.62],
+    ['clean', 0.76],
+  ],
+  inside: [['section', 0.31, 0.45], ...COMFORTS.map(({ id }, i): [string, number] => [id, 0.74 + 0.035 * i])],
+}
+
+/** screens of scroll for each slide: the way through the wall the longest */
+export const STRETCH = [2.6, 2.6, 4.2]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -99,7 +118,6 @@ function AnswersWide() {
   const compact = useIsCompact()
   const section = useRef<HTMLElement>(null)
   const words = useRef<(HTMLDivElement | null)[]>([])
-  const shots = useRef<(HTMLElement | null)[]>([])
   const cells = useRef<(HTMLLIElement | null)[]>([])
   const pin = useRef<HTMLDivElement>(null)
   const roomEl = useRef<HTMLDivElement>(null)
@@ -170,13 +188,6 @@ function AnswersWide() {
             w.style.filter = vis > 0.995 ? '' : `blur(${((1 - vis) * 5).toFixed(2)}px)`
           }
         }
-        // the photograph opens out of its corner as the words come in, and closes into it before they go
-        const ph = shots.current[k]
-        if (ph) {
-          const g = Math.max(0, smooth(0.06, 0.3, f) - smooth(0.82, 0.94, f))
-          ph.style.setProperty('--g', g.toFixed(4))
-          ph.style.visibility = g > 0.003 ? '' : 'hidden'
-        }
         const c = cells.current[k]
         if (c) {
           c.style.setProperty('--f', Math.min(1, Math.max(0, f / (k === N - 1 ? 0.9 : 0.84))).toFixed(4))
@@ -205,10 +216,6 @@ function AnswersWide() {
         t.listeners.forEach((f) => f())
       }
       place()
-      // the first slide counts the panel's length as it grows
-      const len = spanAt(p).toFixed(1)
-      const count = pin.current?.querySelector('.wp-span-count')
-      if (count && count.textContent !== len) count.textContent = len
       const k = Math.min(N - 1, Math.max(0, Math.floor(p)))
       setStep(k)
       // a slide's labels are up while what they name is in view, until its words go
@@ -290,8 +297,8 @@ function AnswersWide() {
     <section data-done={done} ref={section} id="wall-answers" className="fu-ans wp-ans on-yellow" aria-labelledby="wp-answers-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={6} frames={193} />}>
-            <EnvelopeScene t={t} bus={bus} room={room} />
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={ANSWERS.length} frames={193} />}>
+            <CurtainScene t={t} bus={bus} room={room} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
           <Labels bus={bus} labels={LABELS} shown={shown} />
@@ -303,25 +310,15 @@ function AnswersWide() {
         </h2>
 
         <div ref={roomEl} className="fu-ans__words">
-          {ANSWERS.map((a, k) => {
-            const media = MEDIA[a.id]
-            return (
-              <div key={a.id} ref={(el) => void (words.current[k] = el)} className="fu-ans__text" style={k ? { opacity: 0, visibility: 'hidden' } : undefined}>
-                <h3 className="fu-ans__name">
-                  {a.head[0]} <br />
-                  {a.head[1]}
-                </h3>
-                <p className="fu-ans__line">{a.line}</p>
-                {media && (
-                  <figure ref={(el) => void (shots.current[k] = el)} className="fu-ans__shot" style={{ visibility: 'hidden' }}>
-                    <span className="fu-ans__frame">
-                      <img src={media.src} alt={media.alt} loading="lazy" decoding="async" width={720} height={1280} />
-                    </span>
-                  </figure>
-                )}
-              </div>
-            )
-          })}
+          {ANSWERS.map((a, k) => (
+            <div key={a.id} ref={(el) => void (words.current[k] = el)} className="fu-ans__text" style={k ? { opacity: 0, visibility: 'hidden' } : undefined}>
+              <h3 className="fu-ans__name">
+                {a.head[0]} <br />
+                {a.head[1]}
+              </h3>
+              <p className="fu-ans__line">{a.line}</p>
+            </div>
+          ))}
         </div>
 
         <StepBar label="A smarter approach to wall systems" names={ANSWERS.map((a) => a.bar)} step={step} onGo={goTo} cellRef={(k, el) => void (cells.current[k] = el)} hints="run" />
@@ -330,12 +327,16 @@ function AnswersWide() {
   )
 }
 
-/** a phone: each slide's zoom in the card */
-export const PHONE_ZOOM = [1.08, 1.08, 1.08, 0.95, 1.08, 1.08]
+/** a phone: each slide's share of time (RunStations), the wide screen's a little shorter; its zoom in the card; and the
+ * room the scene takes there, the whole card */
+export const PHONE_STRETCH = STRETCH.map((x) => x / 1.3)
+export const PHONE_ZOOM = [0.92, 1, 1]
+export const PHONE_ROOM: { current: Room } = { current: { x: 0, y: 0, w: 1, h: 1 } }
 
 /**
  * a phone: the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
- * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card
+ * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card; what
+ * the inner face gives stands under the strip, an icon each
  */
 export function Answers() {
   return useIsCompact() ? (
@@ -343,14 +344,23 @@ export function Answers() {
       id="wall-answers"
       title="A smarter approach to wall systems."
       steps={ANSWERS.map((a) => ({ id: a.id, name: a.head.join(' '), line: a.line, labels: [] }))}
-      stretch={STRETCH.map((x) => x / 1.5)}
+      stretch={PHONE_STRETCH}
       labels={LABELS}
-      scene={(t, bus, room) => <EnvelopeScene t={t} bus={bus} room={room as { current: Room }} />}
+      scene={(t, bus) => <CurtainScene t={t} bus={bus} room={PHONE_ROOM} />}
       fallback={(k, turn, ms) => <StepFilm name="wp-answers" k={k} turn={turn} ms={ms} />}
       thumbs="/img/walls/answer-step"
       zoom={PHONE_ZOOM}
       center
       controls
+      foot={
+        <ul className="wp-comforts" aria-label="What the inner face gives">
+          {COMFORTS.map((c) => (
+            <li key={c.id}>
+              <ComfortMark {...c} />
+            </li>
+          ))}
+        </ul>
+      }
     />
   ) : (
     <AnswersWide />
