@@ -15,6 +15,8 @@ import './styles/consent.css'
 import { App } from './App'
 import { startSmoothScroll } from './lib/scroll'
 import { startAnalytics } from './lib/analytics'
+import { startMarketing } from './lib/marketing'
+import { startEngagement } from './lib/engagement'
 import { runOpener } from './opener'
 import { startSettle } from './lib/settle'
 import { startGlDebug } from './dev/gldebug'
@@ -22,7 +24,12 @@ import { startGlDebug } from './dev/gldebug'
 // (`?gldebug`: a panel of what the device's 3D is doing; nothing without it)
 startGlDebug()
 startSmoothScroll()
+// one clock of active time (tab in front, visitor doing something) for sections and engagement thresholds
+startEngagement()
 startAnalytics()
+// the ad platforms (Meta), behind the same answer (the arrival's campaign tags and ad click ID were read as the code
+// loaded, before the app renders and its router drops the query: src/lib/arrival.ts)
+startMarketing()
 // (a phone: a pinned section that reads best at rest on a stop is glided there slowly once the scroll stops)
 startSettle()
 
