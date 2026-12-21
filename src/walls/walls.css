@@ -1407,6 +1407,77 @@ html.sheet-open {
   inset: 0;
 }
 
+/* ---- plain or decorative: the brochure's two panels, in a black box on warm white, each named under it ---- */
+
+.wp-fin {
+  background: var(--white);
+}
+.wp-fin__list {
+  max-width: 34rem;
+  margin: clamp(6px, 1.6vh, 16px) 0 0;
+  border-bottom: 1px solid var(--line);
+}
+.wp-fin__list > div {
+  display: grid;
+  gap: 4px;
+  padding: clamp(12px, 2vh, 18px) 0;
+  border-top: 1px solid var(--line);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.6s ease calc(var(--i) * 0.12s),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.12s);
+}
+.wp-fin__list.is-in > div {
+  opacity: 1;
+  transform: none;
+}
+.wp-fin__list dt {
+  font-size: var(--t-lead);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.wp-fin__list dd {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 500;
+  color: var(--on-light-2);
+}
+.wp-fin__box {
+  margin: 0;
+}
+.wp-fin__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* (the two names under their panels: the scene stands them a quarter and three quarters across) */
+.wp-fin__names {
+  position: absolute;
+  inset: auto 0 clamp(14px, 3vh, 28px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding-inline: 9%;
+  pointer-events: none;
+}
+.wp-fin__names span {
+  justify-self: center;
+  font-size: var(--t-micro);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wp-fin__list > div {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* ---- solid wall panels: what they are for, before the panel is opened ---- */
 
 .wp-part {

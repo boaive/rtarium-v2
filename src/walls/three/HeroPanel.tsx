@@ -8,7 +8,7 @@ import { prefersReducedMotion } from '../../lib/motion'
 import { disposeWallKit, faceEdge, fade, ferruleBore, ferruleRim, MM, slab, useWallTextures, W, wallKit } from './kit'
 import { FERRULE_LINES } from './piece'
 import { plate } from './cutaway'
-import { curtainFinish } from './finish'
+import { flutedFace } from './brochure'
 
 /**
  * The opening: one panel on its long edge, as it spans between two columns, over its shadow, its inner face towards
@@ -133,8 +133,8 @@ export function HeroPanel({
     const k = wallKit(tex)
     // the sleeve lining a lifting hole: dark, so the hole reads as a hole from any side
     const sleeve = new THREE.MeshStandardMaterial({ color: '#2b2726', roughness: 0.7, side: THREE.DoubleSide })
-    // (the outer leaf's face: the decorative finish, on the curtain wall; its outside is +z in the leaf's own space)
-    return { ...k, sleeve, decor: insulated ? curtainFinish(k.outer.clone(), [0, -1], { lying: true }) : k.outer }
+    // (the outer leaf's face: on the curtain wall, the decorative finish's ribs are modelled on it, `g.ribs`)
+    return { ...k, sleeve, decor: k.outer }
   }, [tex, insulated])
   const L = HERO_LEN
   const holes = useMemo<[number, number][]>(() => [0.2, L - 0.2].flatMap((x) => [0.15, 0.45].map((y) => [x, y] as [number, number])), [L])
@@ -145,6 +145,8 @@ export function HeroPanel({
       leaf: holed(0, 0, L, W, LEAF, holes),
       // (the curtain wall's outer leaf: nothing goes through it, so nothing shows on its face)
       plain: holed(0, 0, L, W, LEAF, []),
+      // the decorative finish on it, the brochure's: ribs along the panel's length, on its outside face (+z in the leaf's space)
+      ribs: flutedFace(W, L).rotateZ(-Math.PI / 2).translate(0, W, LEAF),
       rim: ferruleRim(),
       bore: ferruleBore(),
       tongueTop: wedge(TONGUE, L, W, W + TONGUE, TONGUE / 2, 3 * MM, 'x'),
@@ -299,6 +301,7 @@ export function HeroPanel({
             <group ref={back}>
               <group scale={[1, 1, -1]}>
                 <mesh geometry={insulated ? g.plain : g.leaf} material={turned} castShadow receiveShadow />
+                {insulated && <mesh geometry={g.ribs} material={m.decor} castShadow receiveShadow />}
                 {!insulated && <instancedMesh args={[g.sleeveLeaf, m.sleeve, holes.length]} ref={placeAt(holes, 0)} />}
                 {tongue(2, g.tongueTop, turned, 'y')}
                 {tongue(3, g.tongueEnd, turned, 'x')}

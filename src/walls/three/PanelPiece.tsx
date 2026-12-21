@@ -33,7 +33,7 @@ import {
   zoneGeometry,
 } from './piece'
 import { WIRE } from '../../three/wire'
-import { curtainFinish } from './finish'
+import { FLUTE, flutedFace } from './brochure'
 
 /**
  * One piece of panel, upright (see piece.ts), that is the 30 mm solid panel, can open up, and divides into the
@@ -160,8 +160,8 @@ export function PanelPiece({
       a: set(),
       /** the outer cover: the 30 mm panel's; the SIP's outer leaf (its 7 and 2 mm covers) */
       b: set(),
-      /** its outside face: the decorative finish (its outside is +z in its own space; its ribs as wide as it is drawn) */
-      decor: curtainFinish(k.outer.clone(), [0, -1], { pitch: 0.1 * wide }),
+      /** its outside face, and the decorative finish's ribs modelled on it (`g.ribs`: the brochure's, as wide as it is drawn) */
+      decor: k.outer.clone(),
       /** the SIP's inner 2 mm cover */
       c: set(),
       /** the RTARIUM zone's concrete: `zone` the 30 mm panel's and the SIP's inner leaf's, `zoneB` the outer leaf's */
@@ -195,6 +195,7 @@ export function PanelPiece({
       foot: slabs([slab(0, w, 0, J, 0, h)]),
       // 100 mm: layer by layer from the core out, and the core: 20 mm proud on the right, 20 mm short on the left and at the foot
       outer: layer(0, w, 0, L, k2, k3),
+      ribs: flutedFace(w, L, { ...FLUTE, pitch: FLUTE.pitch * wide }).translate(0, 0, k3),
       zone: layer(0, w, 0, L, k1, k2),
       inner: layer(0, w, 0, L, k0, k1),
       core: slab(recess, w + recess, recess, L, -k0, k0),
@@ -555,6 +556,7 @@ export function PanelPiece({
             ) : (
               <group scale={[1, 1, l.z]}>
                 <mesh geometry={l.geo} material={l.set} castShadow receiveShadow />
+                {l.key === 'o7' && <mesh geometry={g.ribs} material={m.decor} castShadow receiveShadow />}
                 <instancedMesh
                   args={[l.key.endsWith('7') ? g.sleeve100[0] : l.key.endsWith('6') ? g.sleeve100[1] : g.sleeve100[2], m.sleeve, holes.length]}
                   ref={place(holes, l.key.endsWith('7') ? (k2 + k3) / 2 : l.key.endsWith('6') ? zm : (k0 + k1) / 2)}

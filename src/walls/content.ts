@@ -150,6 +150,16 @@ export const THREE_IN_ONE = {
   text: 'One panel. Three layers. Zero compromise.',
 }
 
+/** Plain or decorative: the brochure's two finishes ("Wall panels" and "Calm in front, clever behind"), as its panels show them */
+export const FINISHES = {
+  title: 'Plain or decorative.',
+  line: 'Slim insulated walls, made to custom sizes. Two concrete skins around an insulation core. Choose a plain or a decorative finish.',
+  finishes: [
+    { id: 'plain', name: 'Plain finish', line: 'Smooth concrete, as it leaves the mould.' },
+    { id: 'decorative', name: 'Decorative finish', line: 'Relief and grain cast into the concrete, not printed on top.' },
+  ],
+}
+
 /**
  * Performance at a glance: the data sheet's figures for the insulated panel. (`review` ships with the page, so it only
  * says what to confirm. Why: U 0.44 for the whole assembly is an R of about 2.27, so R >= 2.43 can only be the core's

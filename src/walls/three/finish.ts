@@ -1,8 +1,10 @@
 import * as THREE from 'three'
+import { FLUTE } from './brochure'
 
 /**
- * A curtain wall's two faces on one material: outside, the decorative finish, a fluted concrete (a stand-in for the
- * finish a project chooses: owner's, 20 Dec 2026), its ribs upright and in line from panel to panel whatever their size;
+ * A curtain wall's two faces on one material, for a building seen whole: outside, the decorative finish, a fluted
+ * concrete at the brochure's rib (`FLUTE`, brochure.ts: 50 mm), its ribs upright and in line from panel to panel whatever
+ * their size; (a panel seen close is modelled instead: brochure.ts, flutedFace)
  * inside, plain and smooth. Worked out in the shader from where a point is on the building, so the panels stay plain
  * boxes, instanced or merged. The ribs fade out with distance before they can shimmer.
  *
@@ -10,7 +12,7 @@ import * as THREE from 'three'
  * an outside one. `face`: a seamless concrete to lay over both (a tile every 0.75 m), for a close look. `pitch`: from rib
  * to rib (m). `lying`: a panel lying on its long edge, its faces along z: its ribs run along x.
  */
-export function curtainFinish(m: THREE.MeshStandardMaterial, centre: [number, number], { face, pitch = 0.1, lying = false }: { face?: THREE.Texture; pitch?: number; lying?: boolean } = {}) {
+export function curtainFinish(m: THREE.MeshStandardMaterial, centre: [number, number], { face, pitch = FLUTE.pitch, lying = false }: { face?: THREE.Texture; pitch?: number; lying?: boolean } = {}) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCentre = { value: new THREE.Vector2(...centre) }
     if (face) sh.uniforms.uFace = { value: face }
