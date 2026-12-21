@@ -14,6 +14,8 @@ import { Muscle } from './Muscle'
 import { Say } from '../components/Say'
 import { Panels } from './Panels'
 import { Finishes } from './Finishes'
+import { Sizes } from './Sizes'
+import { Fixing } from './Fixing'
 import { Performance } from './Performance'
 import { Precision } from './Precision'
 import { Partitions } from './Partitions'
@@ -30,8 +32,10 @@ import { useRoute } from '../lib/router'
  *                      then through the wall to the concrete inside
  *   2 concrete muscle  warm white: the three impact tests
  *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; warm white: the
- *                      brochure's two panels, plain and decorative; black: its figures
- *   4 factory precision  yellow: how it is made, and a caliper on its edge
+ *                      brochure's two panels, plain and decorative; yellow: 50, 75 or 100 mm, and the panel's
+ *                      size against a person; black: its figures
+ *   4 factory precision  yellow: how it is made, and a caliper on its edge; warm white: fixed from behind, the
+ *                      brochure's three steps (cast in, lift, bolt from behind)
  *   5 solid wall panels  black: what they are for; yellow, pinned: the solid panel opened, its parts
  *   6 built with them  warm white: choose a building; it is drawn as the panels go on; its case study
  *
@@ -112,11 +116,17 @@ export default function WallPanels() {
       <div className="fu" data-ground="light">
         <Finishes />
       </div>
+      <div className="fu" data-ground="yellow">
+        <Sizes />
+      </div>
       <div className="fu" data-ground="black">
         <Performance />
       </div>
       <div className="fu" data-ground="yellow">
         <Precision />
+      </div>
+      <div className="fu" data-ground="light">
+        <Fixing />
       </div>
       <div className="fu" data-ground="black">
         <Partitions />

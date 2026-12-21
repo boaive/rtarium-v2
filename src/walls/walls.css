@@ -1478,6 +1478,226 @@ html.sheet-open {
   }
 }
 
+/* ---- slim insulated walls: the three cut pieces in a black box, the panel's size against a person ---- */
+
+.wp-size {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(18px, 3.4vh, 40px);
+  min-height: 100lvh;
+  padding: calc(var(--nav-h) + clamp(20px, 4vh, 44px)) var(--gutter) clamp(28px, 6vh, 64px);
+  background: var(--yellow);
+  color: var(--black);
+}
+.wp-size__title span,
+.wp-fix__title span {
+  display: block;
+  font-weight: 400;
+}
+.wp-size__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+/* (its shape the scene's own, so the numbers under the pieces stand where the pieces do) */
+.wp-size__box {
+  margin: 0;
+  aspect-ratio: 2.9 / 1.25;
+}
+.wp-size__thicks {
+  position: absolute;
+  inset: auto 0 clamp(12px, 2.6vh, 24px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-inline: 11.7%;
+  color: var(--white);
+  pointer-events: none;
+}
+.wp-size__thicks span {
+  justify-self: center;
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+.wp-size__thicks strong {
+  font-size: clamp(1.5rem, min(2.6vw, 4.6vh), 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.wp-size__side {
+  display: grid;
+  gap: clamp(8px, 1.6vh, 14px);
+  align-content: center;
+}
+.wp-size__fig {
+  width: min(100%, 15rem);
+  height: auto;
+  margin-top: clamp(4px, 1vh, 10px);
+}
+.wp-size__panel {
+  fill: #d9d8d4;
+  stroke: var(--black);
+  stroke-width: 1;
+}
+.wp-size__dim,
+.wp-size__ground {
+  stroke: var(--black);
+  stroke-width: 1;
+}
+.wp-size__ground {
+  stroke-width: 0.8;
+  opacity: 0.5;
+}
+.wp-size__num {
+  font-size: 13px;
+  font-weight: 800;
+}
+.wp-size__small {
+  font-size: 9px;
+  font-weight: 700;
+}
+.wp-size__person {
+  fill: var(--black);
+}
+.wp-size__name {
+  font-size: var(--t-lead);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.wp-size__line {
+  font-size: var(--t-body);
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+/* ---- fixed from behind: three steps, each its model in a yellow disc (one canvas over the row) ---- */
+
+.wp-fix {
+  display: grid;
+  align-content: center;
+  gap: clamp(18px, 3.4vh, 40px);
+  min-height: 100lvh;
+  padding: calc(var(--nav-h) + clamp(20px, 4vh, 44px)) var(--gutter) clamp(28px, 6vh, 64px);
+  background: var(--white);
+  color: var(--black);
+}
+/* (its shape the scene's own: the three models stand over the discs' middles, 27% either side of the row's; never
+   more than about half the screen tall, so the steps' words stay in view under it) */
+.wp-fix__row,
+.wp-fix__steps {
+  width: min(100%, 150vh);
+  margin-inline: auto;
+}
+.wp-fix__row {
+  position: relative;
+  aspect-ratio: 3.2 / 1;
+}
+.wp-fix__discs {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-inline: 9.5%;
+}
+.wp-fix__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.wp-fix__disc {
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+.wp-fix__num {
+  position: absolute;
+  left: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: clamp(3rem, min(9vw, 15vh), 9rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.wp-fix__stage {
+  position: absolute;
+  inset: 0;
+}
+.wp-fix__stage .fc-canvas {
+  position: absolute;
+  inset: 0;
+}
+.wp-fix__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(16px, 3vw, 48px);
+  margin-block: 0;
+  padding: 0 9.5%;
+  list-style: none;
+  text-align: center;
+}
+.wp-fix__steps li {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.6s ease calc(var(--i) * 0.12s),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.12s);
+}
+.wp-fix__steps.is-in li {
+  opacity: 1;
+  transform: none;
+}
+.wp-fix__steps h3 {
+  font-size: var(--t-lead);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.wp-fix__steps p {
+  margin-top: 6px;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--on-light-2);
+}
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .wp-size,
+  .wp-fix {
+    min-height: 0;
+    padding-block: calc(var(--nav-h) + 24px) 48px;
+  }
+  .wp-size__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* (a phone: the boxes their own shapes, over the shared 5:4, so the pieces fill them and the names stay under them) */
+  .wp-made__box.wp-fin__box {
+    aspect-ratio: 4 / 5;
+  }
+  .wp-fin__names span {
+    letter-spacing: 0.08em;
+  }
+  .wp-made__box.wp-size__box {
+    aspect-ratio: 2.9 / 1.7;
+  }
+  .wp-size__fig {
+    width: min(100%, 11rem);
+  }
+  .wp-fix__steps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wp-fix__steps li {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* ---- solid wall panels: what they are for, before the panel is opened ---- */
 
 .wp-part {

@@ -515,3 +515,28 @@ live 3D.
 **To confirm with the client** (shown under `?review`): the R-value, STC or Rw, the fire class, the anchor figures and the
 weight for this panel, 6 m and the width, the solid panel's fire and sound. **Stand-ins:** the fluted finish
 (`three/finish.ts`) and the bracket in the scene.
+
+## The brochures' models and figures (21 December 2026)
+
+Source: the RTARIUM brochures (detailed, 28 pages, and lean, 18 pages, FINAL, December 2026), with the two PDFs of
+20 December. Branch `Changes`, built on `rtarium-corrections` with `main` merged in.
+
+**Owner's decisions (21 December 2026):** the brochure's figures throughout where they and the data sheet differ: panels
+up to 5.8 m long and 1.2 m wide, in 50, 75 or 100 mm, about 66–67 kg/m² (the thermal, sound, fire and anchor figures stay
+the data sheet's, for the 100 mm panel); the impact results stay held; two case studies, as before.
+
+| What | Here |
+|---|---|
+| Figures | `walls/content.ts` (PAIRED, PERFORMANCE, PRECISION, SIZES), `scripts/seo-pages.mjs`; in 3D, panels 1.2 m wide (`buildings.ts`: PANEL_W) and the hub's walls 5.8 m |
+| Plain or decorative (brochure "Wall panels") | `Finishes`, `three/FinishesScene`, built from `three/brochure.ts` (two 15 mm skins, a cream core, the fluted face modelled: 50 mm rib, 8 mm proud) |
+| The fluted face, modelled | the opening's panel (`HeroPanel`) and the 3-in-1 outer layer (`PanelPiece`); buildings seen whole keep the shader, at the same rib |
+| Flushed mounting (brochure "Slim insulated walls") | `three/CurtainScene`: galvanised Z purlins all round, stainless L-brackets on their top flange, an M8 cap screw from behind into the cast-in ferrule |
+| 50, 75 or 100 mm; 5.8 × 1.2 m beside a person | `Sizes`, `three/SizesScene`, its scale drawn in SVG |
+| Cast in, lift, bolt from behind (brochure "Fixed from behind") | `Fixing`, `three/FixingTrio`: one canvas over three yellow discs |
+
+Where there is no 3D, the three new sections show stills (`public/img/walls/finishes.webp`, `sizes.webp`, `fixing.webp`),
+made with `scripts/still-record.mjs` (Edge's own WebP; no ffmpeg).
+
+**Still to do:** the fallback films recorded before this round (`public/video/fallback/wp-*`, and the stills
+`public/img/walls/streams/*.webp`) show the 600 mm panels, the 6 m hub and the old bracket. They are recorded with
+`scripts/film-record.mjs`, which needs ffmpeg, not installed on the machine this round was made on.

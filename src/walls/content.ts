@@ -160,6 +160,24 @@ export const FINISHES = {
   ],
 }
 
+/** Slim insulated walls: the brochure's three thicknesses, and the panel's size beside a person ("Slim insulated walls. 50, 75 or 100 mm.") */
+export const SIZES = {
+  title: ['Slim insulated walls.', '50, 75 or 100 mm.'] as [string, string],
+  line: 'The same two concrete skins each time; the insulation core between them is what changes.',
+  thicks: PAIRED.thicks,
+  size: { name: 'Length × width', line: `${PAIRED.length} m × ${PAIRED.width} m, next to a 1.8 m person.` },
+}
+
+/** Fixed from behind: the brochure's three steps ("Fixed from behind. Your finish stays clean.") */
+export const FIXING = {
+  title: ['Fixed from behind.', 'Your finish stays clean.'] as [string, string],
+  steps: [
+    { id: 'cast', name: 'Cast in', line: 'M6, M8 or M10 ferrules sit between the mesh layers before the panel is cast, so the reinforcement surrounds every fixing.' },
+    { id: 'lift', name: 'Lift', line: 'The panel is lifted using its ferrule inserts and guided into place on the frame.' },
+    { id: 'bolt', name: 'Bolt from behind', line: 'A bracket joins the ferrule to the frame. No welding, and no drilling through the face.' },
+  ],
+}
+
 /**
  * Performance at a glance: the data sheet's figures for the insulated panel. (`review` ships with the page, so it only
  * says what to confirm. Why: U 0.44 for the whole assembly is an R of about 2.27, so R >= 2.43 can only be the core's
