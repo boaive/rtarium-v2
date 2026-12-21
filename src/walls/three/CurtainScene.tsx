@@ -20,14 +20,18 @@ import { material } from './StreamScene'
  *
  *   0  outside      the industrial building stands complete but for a bay; its last insulated curtain walls are lifted
  *                   into place, each in one piece, the decorative finish running on from panel to panel
- *   1  behind       in close on the bay: the panels turn to glass for a moment, so the fixing is seen, a bracket and an
- *                   M8 bolt run in from behind at each of the frame's beams; they close again, and nothing shows
+ *   1  behind       in close on the bay: the panels turn to glass for a moment, so the fixing is seen, the brochure's
+ *                   flushed mounting: at each of the frame's rails, a galvanised Z purlin, a stainless L-bracket seated
+ *                   on its top flange and an M8 cap screw run in from behind into the ferrule cast in the panel; they
+ *                   close again, and nothing shows
  *   2  inside       straight at the wall: it opens, its section in view (concrete, RTARIUM, concrete, the insulated core,
  *                   and the same again), and the camera goes through it and turns to the inner face: plain, smooth
  *                   concrete with shelves, a cabinet, pipes and a cooling unit mounted on it, no sub-frame
  *
- * Every frame is cropped to the stage's room. The bracket is a stand-in (no drawing of the fixing given yet), and so is
- * the fluted finish (finish.ts). Sizes in metres; the bolts are drawn larger than they are, so they read.
+ * Every frame is cropped to the stage's room. The fixing is the RTARIUM brochure's "Flushed mounting" (detailed, FINAL,
+ * Dec 2026: "A stainless steel L-bracket joins the panel to a horizontal girt or Z purlin. It bolts into M6, M8 or M10
+ * ferrules cast in the panel, so nothing shows on the face."). The fluted finish is finish.ts's, at the brochure's rib.
+ * Sizes in metres; the screws are drawn larger than they are, so they read.
  */
 
 export const SLIDES = 3
@@ -62,8 +66,16 @@ const SECTION: [number, 'concrete' | 'basalt' | 'core'][] = [
 ]
 /** the frame's two beams the panels are fixed back to (their middles) */
 const RAILS = [RAIL.mid, EAVES - RAIL.h / 2]
-/** a bracket's bolt drawn this much larger than it is */
+/** a bracket's screw drawn this much larger than it is */
 const BIG = 2.2
+/**
+ * The Z purlin, as the brochure draws it (galvanised, run along the wall inside it): its web upright, `back` in from the
+ * panels' inner face; its top flange reaching towards the panels and lipped down at their side, `gap` short of them; its
+ * bottom flange reaching away, lipped up. Its depth is the rail's (RAIL.h).
+ */
+const ZP = { back: 0.115, gap: 0.03, flange: 0.075, lip: 0.02, t: 0.003 }
+/** the stainless L-bracket: its width along the wall, its leg up the panel's back, its leg along the flange, its plate */
+const LB = { w: 0.07, up: 0.085, along: 0.1, t: 0.005 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
@@ -162,15 +174,36 @@ function steel() {
   }
   for (const x of xs) for (const z of [0, D]) post(x, z, 'z')
   for (const x of [0, W]) for (const z of zs.slice(1, -1)) post(x, z, 'x')
-  const n0 = RAIL.gap
-  const n1 = RAIL.gap + RAIL.d
-  for (const y of RAILS) {
-    const [y0, y1] = [y - RAIL.h / 2, y + RAIL.h / 2]
-    add([XI + n0, y0, ZI - n1], [W + P - n0, y1, ZI - n0])
-    add([XI + n0, y0, -P + n0], [W + P - n0, y1, -P + n1])
-    add([XI + n0, y0, -P + n1], [XI + n1, y1, ZI - n1])
-    add([W + P - n1, y0, -P + n1], [W + P - n0, y1, ZI - n1])
+  return out
+}
+
+/**
+ * The rails the panels are fixed back to, all round inside the walls at each of the two heights: Z purlins (`ZP`). Each
+ * wall's: along `along` from u0 to u1, its panels' inner face at `face`, the inside towards `inward` (±1).
+ */
+function purlins() {
+  const out: Solid[] = []
+  const { back, gap, flange, lip, t } = ZP
+  const run = (along: 'x' | 'z', u0: number, u1: number, face: number, inward: 1 | -1) => {
+    // (n: how far in from the panels' face; a box from n0 to n1 in, y0 to y1 up)
+    const box = (y0: number, y1: number, n0: number, n1: number) => {
+      const [w0, w1] = [face + inward * n0, face + inward * n1]
+      const [p, q] = [Math.min(w0, w1), Math.max(w0, w1)]
+      out.push(along === 'x' ? { a: [u0, y0, p], b: [u1, y1, q] } : { a: [p, y0, u0], b: [q, y1, u1] })
+    }
+    for (const y of RAILS) {
+      const [y0, y1] = [y - RAIL.h / 2, y + RAIL.h / 2]
+      box(y0, y1, back - t / 2, back + t / 2)
+      box(y1 - t, y1, gap, back)
+      box(y1 - lip, y1, gap, gap + t)
+      box(y0, y0 + t, back, back + flange)
+      box(y0, y0 + lip, back + flange - t, back + flange)
+    }
   }
+  run('x', XI + 0.12, W + P - 0.12, ZI, -1)
+  run('x', XI + 0.12, W + P - 0.12, -P, 1)
+  run('z', -P + 0.12, ZI - 0.12, XI, 1)
+  run('z', -P + 0.12, ZI - 0.12, W + P, -1)
   return out
 }
 
@@ -258,6 +291,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     return { wall, rest: [...by.entries()], seal, gate }
   }, [building])
   const frame = useMemo(steel, [])
+  const rails = useMemo(purlins, [])
 
   /** the wall's opening: what is inside it is cut away from the panels there */
   const cut = useMemo(() => [new THREE.Plane(new THREE.Vector3(-1, 0, 0)), new THREE.Plane(new THREE.Vector3(1, 0, 0)), new THREE.Plane(new THREE.Vector3(0, -1, 0)), new THREE.Plane(new THREE.Vector3(0, 1, 0))], [])
@@ -281,7 +315,11 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       roof: std({ color: '#dfe1df', metalness: 0.1, roughness: 0.7, side: THREE.DoubleSide }),
       floorTex,
       floor: std({ color: '#c9c7c1', map: floorTex, roughness: 0.85 }),
-      bracket: std({ color: '#2b2f33', metalness: 0.5, roughness: 0.4 }),
+      // (the brochure's: a stainless bracket, a galvanised purlin, a dark cap screw and its socket)
+      bracket: std({ color: '#c9cdd1', metalness: 0.85, roughness: 0.28 }),
+      galv: std({ color: '#b3b9be', metalness: 0.7, roughness: 0.38 }),
+      screw: std({ color: '#3a3d40', metalness: 0.6, roughness: 0.35 }),
+      socket: std({ color: '#0d0e0f', roughness: 0.8 }),
       zinc: std({ color: '#fdd001', metalness: 0.25, roughness: 0.4 }),
       black: std({ color: '#24272a', metalness: 0.35, roughness: 0.5 }),
       carton: std({ color: '#c6a577', roughness: 0.95 }),
@@ -325,16 +363,22 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3))
       return r
     }
-    const hex = new THREE.CylinderGeometry(0.011, 0.011, 0.009, 6).rotateX(Math.PI / 2).translate(0, 0, -0.0045)
+    const hex = new THREE.CylinderGeometry(0.0032, 0.0032, 0.0012, 6).rotateX(Math.PI / 2).translate(0, 0, -0.0006)
     return {
       panel: new THREE.BoxGeometry(C - 0.008, TOP - 0.008, T).translate(0, TOP / 2, -T / 2),
       ring: ring(),
-      // the bracket: a plate on the panel's back, a leg on the beam's top; its bolt, head to the inside
-      plate: new THREE.BoxGeometry(0.14, 0.14, 0.008).translate(0, 0.07, -0.004),
-      leg: new THREE.BoxGeometry(0.14, 0.008, RAIL.gap + RAIL.d - 0.01).translate(0, 0.004, -(RAIL.gap + RAIL.d - 0.01) / 2),
+      // the L-bracket, from the purlin's top (y = 0) and the panels' inner face (z = 0): its leg up the panel's back, its
+      // leg out along the flange, and a fillet in its corner
+      up: new THREE.BoxGeometry(LB.w, LB.up, LB.t).translate(0, LB.up / 2, -LB.t / 2),
+      along: new THREE.BoxGeometry(LB.w, LB.t, LB.along).translate(0, LB.t / 2, -LB.along / 2),
+      fillet: new THREE.CylinderGeometry(LB.t * 1.4, LB.t * 1.4, LB.w, 12, 1, false, 0, Math.PI / 2).rotateZ(Math.PI / 2).rotateX(Math.PI).translate(0, LB.t, -LB.t),
+      // an M8 socket cap screw, its head (13 mm across, 8 mm) at z <= 0, its shank into +z; its hex socket in the head's face
+      head: new THREE.CylinderGeometry(0.0065, 0.0065, 0.008, 24).rotateX(Math.PI / 2).translate(0, 0, -0.004),
       hex,
-      washer: new THREE.CylinderGeometry(0.014, 0.014, 0.003, 24).rotateX(Math.PI / 2).translate(0, 0, -0.0015),
-      shank: new THREE.CylinderGeometry(0.005, 0.005, 0.034, 16).rotateX(Math.PI / 2).translate(0, 0, 0.017),
+      washer: new THREE.CylinderGeometry(0.009, 0.009, 0.0016, 24).rotateX(Math.PI / 2).translate(0, 0, -0.0008),
+      shank: new THREE.CylinderGeometry(0.004, 0.004, 0.026, 16).rotateX(Math.PI / 2).translate(0, 0, 0.013),
+      // the ferrule cast in the panel's inner skin, its mouth flush with the face
+      ferrule: new THREE.CylinderGeometry(0.0075, 0.0075, 0.013, 20).rotateX(Math.PI / 2).translate(0, 0, 0.0065),
       rafter: new THREE.BoxGeometry(0.14, 0.3, Math.hypot(D / 2, RIDGE - EAVES)),
       roof: new THREE.PlaneGeometry(W + 2 * P, Math.hypot(D / 2 + P, RIDGE - EAVES)).rotateX(-Math.PI / 2),
     }
@@ -455,7 +499,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     bolts.current.forEach((el, i) => {
       if (!el) return
       // (the bolt looked at first, its neighbours with it)
-      const k = easeOut(smooth(1.32 + 0.02 * (i % 5), 1.48 + 0.02 * (i % 5), p))
+      const k = easeOut(smooth(1.32 + 0.02 * (i % 6), 1.48 + 0.02 * (i % 6), p))
       el.position.z = -0.2 * (1 - k)
       el.rotation.z = (1 - k) * Math.PI * 5
     })
@@ -507,6 +551,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       ))}
       <primitive object={joints.obj} />
       <Boxes list={frame} material={m.steel} />
+      <Boxes list={rails} material={m.galv} />
       {Array.from({ length: 7 }, (_, i) =>
         [1, -1].map((s) => (
           <mesh key={`${i}${s}`} geometry={g.rafter} material={m.steel} position={[i * B, (EAVES + RIDGE) / 2 - 0.2, D / 2 + (s * D) / 4]} rotation={[s * Math.atan2(RIDGE - EAVES, D / 2), 0, 0]} />
@@ -538,26 +583,41 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
         <Boxes list={parts.gate} material={m.gate} cast={false} />
       </group>
 
-      {/* ---- fixed from behind: a bracket at each beam, its bolt run in from the inside ---- */}
+      {/* ---- fixed from behind: at each rail, a stainless L-bracket on the Z purlin, its cap screw run in from the
+           inside into the ferrule cast in the panel (two to a panel, a quarter in from each edge) ---- */}
       <group ref={fixings} visible={false}>
         {RAILS.flatMap((y, n) =>
-          LIFTED.map((k, i) => (
-            <group key={`${n}${k}`} position={[X0 + (k + 0.5) * C, y + RAIL.h / 2, ZI]}>
-              <mesh geometry={g.leg} material={m.bracket} castShadow />
-              <mesh geometry={g.plate} material={m.bracket} castShadow />
-              <group position={[0, 0.075, -0.008]}>
-                <group scale={[BIG, BIG, 1.4]}>
-                  <group ref={(el) => void (bolts.current[n * LIFTED.length + i] = el)}>
-                    <mesh geometry={g.washer} material={m.pipe} />
-                    <mesh geometry={g.hex} material={m.zinc} position={[0, 0, -0.003]} castShadow />
-                    <mesh geometry={g.shank} material={m.zinc} />
+          LIFTED.flatMap((k, i) =>
+            [-0.25, 0.25].map((f, j) => (
+              <group key={`${n}${k}${j}`} position={[X0 + (k + 0.5 + f) * C, y + RAIL.h / 2, ZI]}>
+                <mesh geometry={g.up} material={m.bracket} castShadow />
+                <mesh geometry={g.along} material={m.bracket} castShadow />
+                <mesh geometry={g.fillet} material={m.bracket} />
+                {/* the ferrule, in the panel (seen while the panel is glass) */}
+                <mesh geometry={g.ferrule} material={m.zinc} position={[0, LB.up * 0.6, 0]} />
+                {/* the screw down through the bracket into the purlin's flange: set before the panel comes */}
+                <group position={[0, LB.t, -LB.along * 0.62]} rotation={[Math.PI / 2, 0, 0]} scale={[BIG * 0.8, BIG * 0.8, 1.2]}>
+                  <mesh geometry={g.head} material={m.screw} castShadow />
+                  <mesh geometry={g.hex} material={m.socket} position={[0, 0, -0.008]} />
+                </group>
+                {/* the screw into the ferrule, run in from behind */}
+                <group position={[0, LB.up * 0.6, -LB.t]}>
+                  <group scale={[BIG, BIG, 1.4]}>
+                    <group ref={(el) => void (bolts.current[(n * LIFTED.length + i) * 2 + j] = el)}>
+                      <mesh geometry={g.washer} material={m.bracket} />
+                      <group position={[0, 0, -0.0016]}>
+                        <mesh geometry={g.head} material={m.screw} castShadow />
+                        <mesh geometry={g.hex} material={m.socket} position={[0, 0, -0.008]} />
+                      </group>
+                      <mesh geometry={g.shank} material={m.screw} />
+                    </group>
                   </group>
                 </group>
               </group>
-            </group>
-          )),
+            )),
+          ),
         )}
-        <Anchor bus={bus} id="c-bolt" position={[X0 + 2.5 * C, RAIL.mid + RAIL.h / 2 + 0.075, ZI - 0.02]} />
+        <Anchor bus={bus} id="c-bolt" position={[X0 + 2.25 * C, RAIL.mid + RAIL.h / 2 + LB.up * 0.6, ZI - 0.02]} />
       </group>
       <Anchor bus={bus} id="c-clean" position={[X0 + 2.5 * C, RAIL.mid + 0.2, ZF]} />
 
