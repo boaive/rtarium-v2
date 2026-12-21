@@ -10,6 +10,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from '../unitized/live'
 import { REPLAY_HINT, StepBar } from '../unitized/StepBar'
 import { StepFloor } from '../unitized/StepFloor'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * From structure to facade: the rainscreen put up, in the order the installation films show. One scene on the
@@ -20,7 +21,7 @@ import { StepFloor } from '../unitized/StepFloor'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'Brackets', line: 'Brackets are fixed to the structure, bay by bay.', from: 0, to: INSTALL.bracket[1] },
   { name: 'Insulation', line: 'Mineral wool goes on between them, unbroken across the wall.', from: INSTALL.bracket[1] + 0.04, to: INSTALL.wool[1] },
   { name: 'Rails', line: 'Rails are hung on the brackets, ready for the panels.', from: INSTALL.wool[1] + 0.04, to: INSTALL.hanger[1] },
@@ -79,7 +80,7 @@ function InstallWide() {
           <ReviewNote>{REVIEW.subframe}</ReviewNote>
         </h2>
         <div ref={stage} className="fu-hang__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="rainscreen-install-wide" t={progress} from={0} to={1} frames={265} />}>
             <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
             <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
             <InstallScene progress={progress} live={live} settle={settle} />
@@ -97,10 +98,10 @@ function InstallWide() {
  * another, the scene live: each step played out from where the last left off over its share of the wide screen's play,
  * then held a moment before the next comes in
  */
-const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
+export const STEP_MS = PHASES.map((ph, i) => Math.round((ph.to - (i ? PHASES[i - 1].to : 0)) * PLAY * 1000 + 700))
 
 /** a phone: each step's scene drawn as large as the Unitized page's slab to slab (the bay close, the building whole) */
-const ZOOM = [1.9, 1.9, 1.9, 1.05, 1.05]
+export const ZOOM = [1.9, 1.9, 1.9, 1.05, 1.05]
 
 function InstallLive({ k, turn, section }: { k: number; turn: number; section: RefObject<HTMLElement | null> }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
@@ -125,7 +126,8 @@ function InstallLive({ k, turn, section }: { k: number; turn: number; section: R
   }, [k, turn, progress])
   return (
     <div className="fsf__live" aria-hidden="true">
-      <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+      {/* (no 3D: the steps' film, each step its stretch of it, the façade going up at its end: films.tsx) */}
+      <Stage3D shadows keyLight={false} fallback={<StepFilm name="rainscreen-install" k={k} turn={turn} ms={STEP_MS} />}>
         <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
         <MovingKeyLight focus={INSTALL_FOCUS} reach={INSTALL_REACH} />
         <InstallScene progress={progress} live={live} settle={settle} />

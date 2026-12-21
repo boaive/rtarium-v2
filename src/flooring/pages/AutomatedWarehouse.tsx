@@ -26,7 +26,7 @@ const REASONS: Reason[] = [
   { id: 'stop', name: 'System stop', line: 'A wheel catches. The laser loses alignment.', labels: ['laser'] },
 ]
 /** the stretch of the scene each card plays: each ends on its own shot, before the camera leaves for the next */
-const BEATS: [number, number][] = [
+export const BEATS: [number, number][] = [
   [0, 0.55],
   [1.02, 1.5],
   [2.02, 2.72],
@@ -111,7 +111,7 @@ export default function AutomatedWarehouse() {
         <Problems />
       </div>
       <div className="fu" data-ground="black">
-        <FailCards id="failure" title="Where the screed fails" label="Why a traditional floor fails" reasons={REASONS} beats={BEATS} labels={FAIL_LABELS} scene={failScene} fallback={<img className="fu-still" src="/img/flooring/aw-agv-aisle.webp" alt="" />} />
+        <FailCards id="failure" title="Where the screed fails" label="Why a traditional floor fails" reasons={REASONS} beats={BEATS} labels={FAIL_LABELS} scene={failScene} fallback={<img className="fu-still" src="/img/flooring/aw-agv-aisle.webp" alt="" />} film={{ name: 'aw-fail', frames: 240 }} wideFilm="aw-fail-card" />
       </div>
       <div className="fu" data-ground="yellow">
         <Solution />
@@ -123,7 +123,7 @@ export default function AutomatedWarehouse() {
         <Voices />
       </div>
       <div className="fu" data-ground="light">
-        <More current="warehouse" />
+        <More current="warehouse" films />
       </div>
     </FacadePage>
   )

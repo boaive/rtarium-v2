@@ -93,7 +93,7 @@ export default function DataCentres() {
         <Voices />
       </div>
       <div className="fu" data-ground="light">
-        <More current="data" />
+        <More current="data" films />
       </div>
     </FacadePage>
   )

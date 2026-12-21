@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
 import { damp, prefersReducedMotion } from '../lib/motion'
 import { Stage3D, LabelProjector, Labels, type LabelSpec } from './three/Stage3D'
 import { createBus, type LabelBus } from './three/kit'
 import { smooth, type Progress } from './progress'
 import { useLive } from './unitized/live'
 import { Zoom } from './unitized/Zoom'
+import { PointFilm } from './films'
 
 /**
  * A phone: a few points, each with a 3D scene of its own (the Rainscreen barrier's, the Stud Frame components'), set as
@@ -41,12 +42,12 @@ export interface ListingPoint {
 /** in a point's screen of scroll, where its scene starts its move and where it has made it (then holds) */
 const MOVE: [number, number] = [0.05, 0.75]
 
-function Layer({ point, t, live, on, shadows }: { point: ListingPoint; t: Progress; live: { current: boolean }; on: boolean; shadows: boolean }) {
+function Layer({ point, t, live, on, shadows, fallback }: { point: ListingPoint; t: Progress; live: { current: boolean }; on: boolean; shadows: boolean; fallback?: ReactNode }) {
   const bus = useMemo(createBus, [])
   const { Scene } = point
   return (
     <div className={`fls__layer ${on ? 'is-on' : ''}`} aria-hidden="true">
-      <Stage3D shadows={shadows} keyLight={false}>
+      <Stage3D shadows={shadows} keyLight={false} fallback={fallback}>
         <Scene t={t} bus={bus} live={live} compact />
         {point.zoom && <Zoom by={point.zoom} />}
         {point.labels && <LabelProjector bus={bus} bottom={8} />}
@@ -63,7 +64,7 @@ function Layer({ point, t, live, on, shadows }: { point: ListingPoint; t: Progre
  * (a code hold could not stop a phone's fling, and the swipe after it was not the page's to take). The scenes follow the
  * scroll between the stops, eased; the section's foot is no stop, so the page scrolls on from the last freely.
  */
-export function ListingScreen({ id, title, points, shadows = false, snap = false }: { id: string; title: string; points: ListingPoint[]; shadows?: boolean; snap?: boolean }) {
+export function ListingScreen({ id, title, points, shadows = false, snap = false, film }: { id: string; title: string; points: ListingPoint[]; shadows?: boolean; snap?: boolean; /** with no 3D, the points' film (facade/films.tsx PointFilm): its name, and how many frames a point */ film?: { name: string; frames: number } }) {
   const n = points.length
   const section = useRef<HTMLElement>(null)
   const seen = useLive(section)
@@ -215,7 +216,7 @@ export function ListingScreen({ id, title, points, shadows = false, snap = false
       <div className="ffail__pin">
         <div className="fls__stage">
           {points.map((p, i) => (
-            <Layer key={p.id} point={p} t={ts[i]} live={lives[i]} on={i === k} shadows={shadows} />
+            <Layer key={p.id} point={p} t={ts[i]} live={lives[i]} on={i === k} shadows={shadows} fallback={film && <PointFilm name={film.name} t={ts[i]} k={i} frames={film.frames} />} />
           ))}
         </div>
         <div className="ffail__top">

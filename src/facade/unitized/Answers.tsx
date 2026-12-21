@@ -5,6 +5,7 @@ import { Stage3D, LabelProjector, Labels, type LabelSpec } from '../three/Stage3
 import { createBus } from '../three/kit'
 import { smooth, type Progress } from '../progress'
 import { AnswerScene, tallAt, type AnswerAxis } from '../three/unit/AnswerScene'
+import { TrackFilm } from '../films'
 import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from './StepBar'
@@ -309,7 +310,7 @@ function AnswersWide() {
     <section ref={section} id="answers" className="fu-ans on-yellow" data-no-top="" data-back="all" aria-labelledby="fu-answers-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/shoot/mesh-profile.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="unitized-answers-wide" t={t} from={0} to={5} frames={161} />}>
             <AnswerScene t={t} bus={bus} compact={compact} axis={axis} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

@@ -7,6 +7,7 @@ import { createBus } from '../../facade/three/kit'
 import { smooth, type Progress } from '../../facade/progress'
 import { StepBar } from '../../facade/unitized/StepBar'
 import { BuildScene, type BuildRoom } from './three/BuildScene'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * Built up from the slab, on yellow, in the Unitized answers' stage (and the Rainscreen bridge's): one
@@ -66,7 +67,7 @@ const LABELS: LabelSpec[] = [
 ]
 
 /** screens of scroll for each step: the pour and the trowel have their passes to make */
-const STRETCH = [1.3, 1.4, 1.4, 1.7, 1.5, 1.6]
+export const STRETCH = [1.3, 1.4, 1.4, 1.7, 1.5, 1.6]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = STEPS.length
@@ -288,7 +289,7 @@ function BuildWide() {
     <section data-done={done} ref={section} id="build" className="fu-ans on-yellow fdc-build" aria-labelledby="fdc-build-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="dc-build-wide" t={t} from={0} to={6} frames={193} />}>
             <BuildScene t={t} bus={bus} compact={compact} room={space} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
@@ -353,7 +354,7 @@ export function Build() {
       stretch={STRETCH}
       labels={LABELS}
       scene={(t, bus, room) => <BuildScene t={t} bus={bus} compact={false} room={room} />}
-      fallback={<img className="fu-still" src="/img/flooring/dc-site-strip.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="dc-build" k={k} turn={turn} ms={ms} />}
       thumbs="/img/flooring/data/build-step"
     />
   ) : (

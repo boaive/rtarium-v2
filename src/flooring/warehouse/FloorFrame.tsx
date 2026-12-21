@@ -7,6 +7,7 @@ import { useIsCompact } from '../../lib/motion'
 import { FrameStations } from '../FrameStations'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { FRAME, FrameScene } from './three/FrameScene'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * Frame to floor: one screen on the warm white page, the title over the scene and the bar along its
@@ -16,14 +17,14 @@ import { FRAME, FrameScene } from './three/FrameScene'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'The floor', from: 0, to: FRAME.racks[1] },
   { name: 'The aisles', from: FRAME.grow[0], to: FRAME.aisles[1] },
   { name: 'The high bay', from: FRAME.aisles[1] + 0.035, to: FRAME.frame[1] },
   { name: 'The fulfilment centre', from: FRAME.frame[1] + 0.03, to: FRAME.plant[1] },
 ]
 /** seconds for the whole build */
-const PLAY = 9
+export const PLAY = 9
 
 const LABELS: LabelSpec[] = [
   { id: 'piece', anchor: 'fw-piece', text: 'RTARIUM armoured floor', dx: -60, dy: 80 },
@@ -90,7 +91,7 @@ function FloorFrameWide() {
           Frame to floor.
         </h2>
         <div className="fu-hang__stage" aria-hidden="true">
-          <Stage3D fallback={<img className="fu-still" src="/img/flooring/aw-highbay.webp" alt="" />}>
+          <Stage3D fallback={<TrackFilm name="aw-frame-wide" t={progress} from={0} to={1} frames={217} />}>
             <FrameScene progress={progress} bus={bus} room={room} />
             <FollowScroll progress={progress} />
             <LabelProjector bus={bus} bottom={110} />
@@ -122,7 +123,7 @@ export function FloorFrame() {
       Scene={FrameScene}
       labels={LABELS}
       shownAt={(p) => [...(p > FRAME.racks[1] - 0.02 && p < FRAME.grow[0] ? ['piece'] : []), ...(p > FRAME.plant[1] - 0.02 ? ['floor'] : [])]}
-      fallback={<img className="fu-still" src="/img/flooring/aw-highbay.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="aw-frame" k={k} turn={turn} ms={ms} />}
     />
   ) : (
     <FloorFrameWide />

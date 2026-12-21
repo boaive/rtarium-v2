@@ -143,7 +143,9 @@ export function Stage3D({
 }) {
   const host = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
-  const [failed, setFailed] = useState(() => !hasWebGL2())
+  // (`?fallback`: the page as it is with no 3D, its films in place of the scenes, as Home's stage takes it on a phone,
+  // src/three/Stage.tsx; for checking it on a phone or a wide screen that has 3D. Without it nothing changes)
+  const [failed, setFailed] = useState(() => !hasWebGL2() || new URLSearchParams(window.location.search).has('fallback'))
   /** how many times the canvas has been made again, after a failure or a lost context */
   const [life, setLife] = useState(0)
   const tries = useRef(0)
@@ -303,7 +305,8 @@ export function Stage3D({
 
   // (a phone: one sharpness for the visit, never softer while it moves, as veedo.space; a budget phone, src/lib/tier.ts,
   // a pixel to the CSS pixel)
-  const dpr = compact && isLite() ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 1.75))
+  // (a film, the dev film pages: at the recording's own sharpness, every pixel of the frame it is captured at)
+  const dpr = film ? window.devicePixelRatio || 1 : compact && isLite() ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 1.75))
   return (
     <div ref={host} className={`fc-canvas ${className}`} aria-hidden="true" data-failed={failed ? '' : undefined}>
       {failed

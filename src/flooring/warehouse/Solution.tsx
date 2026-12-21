@@ -9,6 +9,7 @@ import { useLive } from '../../facade/unitized/live'
 import { StepBar } from '../../facade/unitized/StepBar'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { SolveScene } from './three/SolveScene'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * The solution, on yellow with black: the same stage and bar as the failure, the change of ground the
@@ -60,7 +61,7 @@ const LABELS: LabelSpec[] = [
   { id: 'slab', anchor: 'sv-slab', text: 'PT or SFRC slab', dx: 56, dy: 70 },
 ]
 
-const STRETCH = [2.4, 2.2, 1.9, 1.8, 1.7, 2.3, 1.8]
+export const STRETCH = [2.4, 2.2, 1.9, 1.8, 1.7, 2.3, 1.8]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = STEPS.length
@@ -270,7 +271,7 @@ function SolutionWide() {
     <section data-done={done} ref={section} id="solution" className="fu-ans on-yellow fdc-build" aria-labelledby="faw-solve-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/flooring/aw-site-pour.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="aw-solution-wide" t={t} from={0} to={7} frames={225} />}>
             <SolveScene t={t} bus={bus} compact={compact} room={space} live={live} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
@@ -307,6 +308,9 @@ function SolutionWide() {
   )
 }
 
+/** a phone: each step's zoom in the card */
+export const PHONE_ZOOM = [1.45, 1.45, 1.45, 1.1, 1.45, 1.45, 1.0]
+
 /** a phone: the steps as the Unitized page's answers (RunStations: Stations, the solution's card), each played live */
 export function Solution() {
   return useIsCompact() ? (
@@ -318,9 +322,9 @@ export function Solution() {
       stretch={STRETCH}
       labels={LABELS}
       scene={(t, bus, room, live) => <SolveScene t={t} bus={bus} compact={false} room={room} live={live} />}
-      fallback={<img className="fu-still" src="/img/flooring/aw-site-pour.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="aw-solution" k={k} turn={turn} ms={ms} />}
       thumbs="/img/flooring/warehouse/solve-step"
-      zoom={[1.45, 1.45, 1.45, 1.1, 1.45, 1.45, 1.0]}
+      zoom={PHONE_ZOOM}
     />
   ) : (
     <SolutionWide />

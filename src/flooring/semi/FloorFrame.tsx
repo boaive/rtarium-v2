@@ -7,6 +7,7 @@ import { useIsCompact } from '../../lib/motion'
 import { FrameStations } from '../FrameStations'
 import type { BuildRoom } from '../data/three/BuildScene'
 import { FRAME, FrameScene } from './three/FrameScene'
+import { StepFilm, TrackFilm } from '../../facade/films'
 
 /**
  * From floor to facility, after the build, as on the Data & AI Centres page: one scene on the warm white page,
@@ -17,14 +18,14 @@ import { FRAME, FrameScene } from './three/FrameScene'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'The floor', from: 0, to: FRAME.tool[1] },
   { name: 'The cleanroom', from: FRAME.grow[0], to: FRAME.bay[1] },
   { name: 'Waffle slab and subfab', from: FRAME.bay[1] + 0.035, to: FRAME.under[1] },
   { name: 'The fab', from: FRAME.under[1] + 0.035, to: FRAME.fab[1] },
 ]
 /** seconds for the whole sequence, played on one scroll once the section is on screen (as the warehouse's frame to floor) */
-const PLAY = 9
+export const PLAY = 9
 
 const LABELS: LabelSpec[] = [
   { id: 'piece', anchor: 'sf-piece', text: 'RTARIUM cleanroom floor', dx: -60, dy: 80 },
@@ -94,7 +95,7 @@ function FloorFrameWide() {
           From floor to facility.
         </h2>
         <div className="fu-hang__stage" aria-hidden="true">
-          <Stage3D fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
+          <Stage3D fallback={<TrackFilm name="sc-frame-wide" t={progress} from={0} to={1} frames={217} />}>
             <FrameScene progress={progress} bus={bus} room={room} />
             <FollowScroll progress={progress} />
             <LabelProjector bus={bus} bottom={110} />
@@ -126,7 +127,7 @@ export function FloorFrame() {
       Scene={FrameScene}
       labels={LABELS}
       shownAt={(p) => [...(p > FRAME.tool[1] - 0.02 && p < FRAME.grow[0] ? ['piece'] : []), ...(p > FRAME.fab[1] - 0.02 ? ['floor'] : [])]}
-      fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="sc-frame" k={k} turn={turn} ms={ms} />}
     />
   ) : (
     <FloorFrameWide />

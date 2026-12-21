@@ -13,6 +13,7 @@ import { HERO_TURN, ScrubRig, mixShot } from '../three/ScrubRig'
 import { HeroPanel } from '../three/HeroPanel'
 import { FollowScroll, useScrollProgress } from '../progress'
 import { More } from '../unitized/More'
+import { ScrubFilm } from '../films'
 
 /**
  * Façade & Cladding, the overview. One continuous scroll, yellow the ground that stays:
@@ -33,7 +34,7 @@ import { More } from '../unitized/More'
  * on the right, turned well to the side, so its thin edge and the pour front both show; on a large screen in the place
  * and at the size every page's opening keeps (HERO_TURN): its middle 0.66 across and 0.55 down, under half the height
  */
-function heroShots(compact: boolean): [Shot, Shot] {
+export function heroShots(compact: boolean): [Shot, Shot] {
   const k = compact ? 1.7 : 1
   const f = (a: [number, number], b: [number, number]): [number, number] => (compact ? b : a)
   return [
@@ -124,7 +125,8 @@ export default function Overview() {
       {/* ---- the opening, on yellow ---- */}
       <section ref={hero} className="fco-hero on-yellow" aria-labelledby="fco-title">
         <div className="fco-hero__stage">
-          <Stage3D shadows keyLight={false} fallback={<img className="fco-still" src="/img/shoot/mould-mesh-press.webp" alt="" />}>
+          {/* (no 3D: on a phone, the film of it played by the scroll, its pour first; a wide screen keeps its still) */}
+          <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="facade-hero" section={hero} open={2.5} frames={49} /> : <ScrubFilm name="facade-hero-wide" section={hero} open={2.5} frames={49} />}>
             <ScrubRig progress={heroP} shotAt={heroShot} sway={3} live={heroLive} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
             <MovingKeyLight focus={[0, 0, 0]} reach={0.9} />
             <HeroPanel bus={heroBus} play />

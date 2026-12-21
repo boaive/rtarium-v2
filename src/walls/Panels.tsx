@@ -13,6 +13,7 @@ import { Loupe } from './three/Loupe'
 import { Block, Figures, Sheet, Steps, useSheet } from './Sheet'
 import { PanelPlan, Section100, Section30, TiePlate } from './Diagrams'
 import { PAIRED, REVIEW, SOLID } from './content'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * The panels, on yellow, pinned for one scroll, in the format of the Unitized page's six layers: on the left the panel's
@@ -45,7 +46,7 @@ interface Part {
   /** which row its number stands in: over the panel (a layer, numbered at its top edge) or under it (what is in a layer) */
   row: 'top' | 'foot'
 }
-const PARTS30: Part[] = [
+export const PARTS30: Part[] = [
   { id: 'pp-cover', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7.5 mm.', about: 'Concrete over the mesh on the inside face.', value: '7.5 mm', row: 'top' },
   { id: 'pp-tie', name: 'Tie hole, to lift by', short: 'Tie hole', head: 'Lifted by its tie hole.', about: 'A 20 mm hole through the panel, to lift and place it by.', value: '20 mm', row: 'foot' },
   { id: 'pp-ferrule', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast in at set intervals: the panel is fixed by them.', value: 'M8', row: 'foot' },
@@ -53,7 +54,7 @@ const PARTS30: Part[] = [
   { id: 'pp-grp', name: 'GRP grid: 4 rods 120 mm apart, across every 600', short: 'GRP grid', head: 'A GRP grid, 3 mm.', about: 'Four rods 120 mm apart, and across every 600 mm.', value: '3 mm', row: 'foot' },
   { id: 'pp-back', name: 'Cover, outer face', short: 'Outer cover', head: 'Covered outside, 7.5 mm.', about: 'Concrete over the mesh on the outside face.', value: '7.5 mm', row: 'top' },
 ]
-const PARTS100: Part[] = [
+export const PARTS100: Part[] = [
   { id: 'pp-inner7', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7 mm.', about: "The inner leaf's face: concrete over its mesh.", value: '7 mm', row: 'top' },
   { id: 'pp-ferrule100', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast into the leaf, to fix the panel by.', value: 'M8', row: 'foot' },
   { id: 'pp-mesh6i', name: 'RTARIUM, 3D basalt mesh', short: 'RTARIUM', head: 'RTARIUM in each leaf.', about: 'A 6 mm 3D basalt mesh, reinforcing each concrete leaf.', value: '6 mm', row: 'top' },
@@ -83,8 +84,8 @@ const tAt = (which: Which, s: number) => {
   return c0 + (c1 - c0) * Math.min(1, s - 1)
 }
 /** how long, on its own clock (s): the panel opening (the SIP panel's change and its opening, longer); closing up, or opening again */
-const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 4.6 }
-const CLOSE_S = 1.5
+export const OPEN_S: Record<Which, number> = { 30: 2.4, 100: 4.6 }
+export const CLOSE_S = 1.5
 /** eased at both ends over `k` of the way, steady between, so a long change keeps one pace */
 const glide = (u: number, k = 0.24) => {
   const v = 1 / (1 - k)
@@ -199,7 +200,7 @@ function PanelsPhone({ which }: { which: Which }) {
         stretch={stretch}
         labels={NO_LABELS}
         scene={(t, bus, room, live) => <PanelRun which={which} n={n} parts={parts} t={t} bus={bus} room={room as { current: Room }} live={live} />}
-        fallback={null}
+        fallback={(k, turn, ms) => <StepFilm name={`wp-panel${which}`} k={k} turn={turn} ms={ms} />}
         zoom={steps.map(() => 1.35)}
         keyLight={false}
         thumbs={`/img/walls/panel${which}-step`}
@@ -227,7 +228,7 @@ const NO_LABELS: LabelSpec[] = []
 /** the parts too small to read whole in the card: picked, each is drawn close in a circle (Loupe) */
 const SMALL_PARTS = ['pp-tie', 'pp-ferrule', 'pp-ferrule100', 'pp-grp', 'pp-rod', 'pp-clip'] as const
 
-function PanelRun({ which, n, parts, t, bus, room, live }: { which: Which; n: number; parts: Part[]; t: Progress; bus: ReturnType<typeof createBus>; room: { current: Room }; live: { current: boolean } }) {
+export function PanelRun({ which, n, parts, t, bus, room, live }: { which: Which; n: number; parts: Part[]; t: Progress; bus: ReturnType<typeof createBus>; room: { current: Room }; live: { current: boolean } }) {
   const piece = useMemo<Progress>(() => ({ value: tAt(which, 0), listeners: new Set() }), [which])
   const focus = useRef<string | null>(null)
   useEffect(() => {
@@ -264,6 +265,8 @@ function PanelsWide({ which }: { which: Which }) {
   const STILL = which === 30 ? STILL30 : STILL100
   const t = useMemo<Progress>(() => ({ value: compact ? STILL : which === 30 ? 0 : RUN_AT.close30[1], listeners: new Set() }), [compact, STILL, which])
   const bus = useMemo(createBus, [])
+  /** the story's clock (0..2), for the panel's film where there is no 3D */
+  const story = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   /** which of its parts is picked */
   const [part, setPart] = useState<number | null>(null)
   /** where its story is going: 0 whole, coming in; 1 opened; 2 closed up whole */
@@ -314,6 +317,10 @@ function PanelsWide({ which }: { which: Which }) {
       if (t.value !== v) {
         t.value = v
         t.listeners.forEach((f) => f())
+      }
+      if (story.value !== s) {
+        story.value = s
+        story.listeners.forEach((f) => f())
       }
       // (a render only when it changes: every render of the section draws its stage again)
       if (atRest !== (s === 1)) {
@@ -387,7 +394,7 @@ function PanelsWide({ which }: { which: Which }) {
       window.removeEventListener('scroll', on)
       window.removeEventListener('resize', resized)
     }
-  }, [compact, t, which])
+  }, [compact, t, which, story])
 
   // closed up (or not yet opened), no part is picked
   useEffect(() => {
@@ -497,7 +504,7 @@ function PanelsWide({ which }: { which: Which }) {
           <figure className="fu-sheet" aria-label={`The ${which === 30 ? 'solid' : 'SIP insulated'} panel, opened, its parts numbered`}>
             <div ref={box} className="fu-box fu-sheet__box">
               <div className="fu-box__clip fu-sheet__view on-black" onClick={pickNumber}>
-                <Stage3D shadows keyLight={false} sharp>
+                <Stage3D shadows keyLight={false} sharp fallback={<TrackFilm name={`wp-panel${which}-wide`} t={story} from={0} to={2} frames={which === 30 ? 95 : 147} />}>
                   <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
                   <LabelProjector bus={bus} bottom={58} top={20} rows={34} />
                 </Stage3D>

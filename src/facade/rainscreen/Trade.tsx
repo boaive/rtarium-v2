@@ -10,6 +10,7 @@ import { CardNav, cardState, loopAt, OPEN_REACH, useCardClock, useCardFocus, use
 import { useLive } from '../unitized/live'
 import { RiseWords, useRise } from '../unitized/Rise'
 import { DeckCards, type DeckItem } from '../DeckCards'
+import { TrackFilm } from '../films'
 
 /**
  * The trade-offs, on black, on one screen, in the cards of the Unitized page's four problems (`Flaws`): the title
@@ -48,11 +49,17 @@ function Card({ k, progress, live, compact, open, onOpen }: { k: number; progres
   const [hover, setHover] = useState(false)
   const [done, setDone] = useState(false)
   const act = useRef(0)
+  /** the loop's play (0..1), for the card's film where there is no 3D */
+  const played = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const { opener, closer } = useCardFocus(isOpen, open)
 
   const show = (a: number) => {
     act.current = a
     setDone(a > 0.9)
+    if (played.value !== a) {
+      played.value = a
+      played.listeners.forEach((f) => f())
+    }
   }
 
   useEffect(() => {
@@ -77,7 +84,7 @@ function Card({ k, progress, live, compact, open, onOpen }: { k: number; progres
     >
       <div className="fu-prob__stage" role="img" aria-label={`${mat.name}: ${mat.costs}`}>
         <div className="fu-prob__frame">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name={`rainscreen-trade-${k + 1}-wide`} t={played} from={0} to={1} frames={82} />}>
             <MovingKeyLight focus={[0, 0, 0]} reach={1.6} />
             <TradePanel k={k} act={act} hover={pointing} bus={bus} live={live} compact={compact} card />
             <FollowScroll progress={progress} />

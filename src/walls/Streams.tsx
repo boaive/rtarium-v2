@@ -22,6 +22,7 @@ import { HomePlan, InfillSection, PortalSection, ShedElevation } from './Diagram
 import { CASES, REVIEW, STREAMS, type StreamId } from './content'
 import { WaysCards } from '../facade/WaysCards'
 import { FrameStations } from '../flooring/FrameStations'
+import { LoopFilm, TrackFilm } from '../facade/films'
 
 /**
  * Streams, on warm white. First the choice: three cards, as the overview's systems stand, each with a still of its
@@ -616,7 +617,7 @@ function BuildPinned({
           </div>
         </div>
         <div className="fu-hang__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm key={which} name={`wp-${which}-build-wide`} t={progress} from={0} to={1} frames={217} />}>
             <StreamScene progress={progress} bus={bus} room={room} building={building} />
             <FollowScroll progress={progress} />
             <LabelProjector bus={bus} bottom={110} />
@@ -631,7 +632,7 @@ function BuildPinned({
 }
 
 /** each stream's own build, in the columns' order: the home, the logistics hub, the RC frame infilled */
-const TRIO: BuildId[] = ['housing', 'hub', 'rc']
+export const TRIO: BuildId[] = ['housing', 'hub', 'rc']
 
 /**
  * The streams' close (the façade and flooring pages' `fu-more` grammar): a band under the header, its line, the heading's
@@ -670,7 +671,9 @@ function StreamsCards({ id, title, leave, onChoose }: BlockProps) {
         go: () => onChoose(STREAMS[n].id),
       }))}
       model={(i, front, play, live) => (
-        <Stage3D shadows keyLight={false}>
+        // (no 3D on the Wall Panels page itself: each building's film, its sway on a loop, played while its card is in front:
+        // facade/films.tsx; a stream's own page, which leaves itself out of the block, keeps its cards as they were)
+        <Stage3D shadows keyLight={false} fallback={leave ? undefined : <LoopFilm name={`wp-${STREAMS[pick[i]].id}`} front={front} />}>
           <WallsTrio ids={[TRIO[pick[i]]]} play={play} hover={front ? 0 : null} live={live} fill={0.9} />
         </Stage3D>
       )}
@@ -712,7 +715,7 @@ function StreamsColumns({ id, title, leave, chosen, onChoose }: BlockProps) {
       </header>
       <div ref={stage} className="wp-streams__stage">
         <div className="wp-streams__canvas" aria-hidden="true" style={room ? { height: room } : undefined}>
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<LoopFilm name={leave ? `wp-streams-more-${leave}-wide` : 'wp-streams-more-wide'} front />}>
             <WallsTrio ids={ids} play={inView} hover={hover} live={live} />
           </Stage3D>
         </div>

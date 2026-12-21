@@ -8,6 +8,7 @@ import { CardNav, cardState, loopAt, OPEN_REACH, useCardClock, useCardFocus, use
 import { useLive } from './live'
 import { DeckCards, type DeckItem } from '../DeckCards'
 import { RiseWords, useRise } from './Rise'
+import { TrackFilm } from '../films'
 
 /**
  * Four problems of thin precast panels, on black, on one screen: the title along the top, then four
@@ -42,11 +43,17 @@ function Card({ k, progress, live, compact, open, onOpen }: { k: number; progres
   const [hover, setHover] = useState(false)
   const [done, setDone] = useState(false)
   const mix = useRef<FlawMix>({ w: FLAWS.map((_, i) => Number(i === k)), act: [0, 0, 0, 0] })
+  /** the loop's play (0..1), for the card's film where there is no 3D */
+  const played = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const { opener, closer } = useCardFocus(isOpen, open)
 
   const show = (a: number) => {
     mix.current.act = FLAWS.map((_, i) => (i === k ? a : 0))
     setDone(a > 0.9)
+    if (played.value !== a) {
+      played.value = a
+      played.listeners.forEach((f) => f())
+    }
   }
 
   useEffect(() => {
@@ -72,7 +79,7 @@ function Card({ k, progress, live, compact, open, onOpen }: { k: number; progres
     >
       <div className="fu-prob__stage" role="img" aria-label={`A conventional thin panel showing ${flaw.name.toLowerCase()}`}>
         <div className="fu-prob__frame">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name={`unitized-flaw-${k + 1}-wide`} t={played} from={0} to={1} frames={82} />}>
             <MovingKeyLight focus={[0, 0, 0]} reach={1.6} />
             <FlawPanel mix={mix} hover={pointing ? k : null} bus={bus} live={live} compact={compact} card />
             <FollowScroll progress={progress} />

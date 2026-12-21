@@ -8,6 +8,7 @@ import { FollowScroll, useScrollProgress } from '../../facade/progress'
 import { ScrollCue } from '../../components/ScrollCue'
 import { useLive } from '../../facade/unitized/live'
 import { HERO_TARGET, HeroFloor } from './three/HeroFloor'
+import { ScrubFilm } from '../../facade/films'
 
 /**
  * The opening, on yellow, as the Data & AI Centres page opens: the page's name and what it is, large,
@@ -17,7 +18,7 @@ import { HERO_TARGET, HeroFloor } from './three/HeroFloor'
 
 const LABELS: LabelSpec[] = [{ id: 'h-mesh', anchor: 'sh-mesh', text: 'RTARIUM', dx: -70, dy: -96, delay: 2600 }]
 
-function shots(compact: boolean): [Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot] {
   return compact
     ? [
         { target: HERO_TARGET, dist: 19, azim: 32, elev: 26, frame: [0.5, 0.53] },
@@ -41,7 +42,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
   return (
     <section ref={sectionRef} className="fu-hero on-yellow" aria-labelledby="fsc-title">
       <div className="fu-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/flooring/dc-site-gloss.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="sc-hero" section={sectionRef} open={2.5} frames={49} /> : <ScrubFilm name="sc-hero-wide" section={sectionRef} open={2.5} frames={49} />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <MovingKeyLight focus={HERO_TARGET} reach={2.6} offset={[-4, 7, 5]} />
           <HeroFloor bus={bus} play />

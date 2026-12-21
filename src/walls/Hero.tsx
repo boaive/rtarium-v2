@@ -7,6 +7,7 @@ import { ScrubRig, mixShot } from '../facade/three/ScrubRig'
 import { FollowScroll, useScrollProgress } from '../facade/progress'
 import { useLive } from '../facade/unitized/live'
 import { HERO_END, HERO_SIP, HERO_TARGET, HeroPanel } from './three/HeroPanel'
+import { LoopFilm, ScrubFilm } from '../facade/films'
 
 /**
  * The opening, on yellow, laid out as the Façade & Cladding and Advanced Flooring overviews open (fco-hero): the page's
@@ -20,7 +21,7 @@ import { HERO_END, HERO_SIP, HERO_TARGET, HeroPanel } from './three/HeroPanel'
 const noPhase = () => {}
 
 /** the whole panel, as the scroll leaves it and as it ends; and the camera in on its far end */
-function shots(compact: boolean): [Shot, Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot, Shot] {
   return compact
     ? [
         // (a phone: the SIP panel whole, floating, the whole of it in the screen between the words, as the other openings)
@@ -51,7 +52,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
   return (
     <section ref={sectionRef} className="fco-hero wp-hero on-yellow" aria-labelledby="wp-title">
       <div className="fco-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={<img className="fco-still" src="/img/shoot/load-hang.webp" alt="" />}>
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="wp-hero" section={sectionRef} open={0} frames={49} /> : <LoopFilm name="wp-hero-wide" front />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} />
           <MovingKeyLight focus={HERO_TARGET} reach={3.2} offset={[-4, 9, 6]} />
           <HeroPanel bus={bus} live={live} onPhase={noPhase} zoom={zoom} hold={compact ? HERO_SIP : undefined} />

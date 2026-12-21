@@ -7,6 +7,7 @@ import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
 import { FeatureScene, N_FEATURES, type FeatureAxis } from './three/FeatureScene'
 import { RunStations } from './RunStations'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * The core features, on yellow, in the Rainscreen bridge's stage (and the Unitized answers'): one
@@ -47,7 +48,7 @@ const LABELS: LabelSpec[] = [
 ]
 
 /** screens of scroll for each feature */
-const STRETCH = [1.5, 1.6, 1.5, 1.5, 1.4, 1.4]
+export const STRETCH = [1.5, 1.6, 1.5, 1.5, 1.4, 1.4]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = FEATURES.length
@@ -102,7 +103,7 @@ function FeaturesPhone() {
       stretch={STRETCH}
       scene={(t, bus) => <FeatureScene t={t} bus={bus} compact axis={PHONE_AXIS} />}
       labels={LABELS}
-      fallback={<img className="fu-still" src="/img/site-strip.webp" alt="" />}
+      fallback={(k, turn, ms) => <StepFilm name="flooring-features" k={k} turn={turn} ms={ms} />}
       zoom={PHONE_ZOOM}
       thumbs="/img/flooring/overview/feature-step"
     />
@@ -110,7 +111,7 @@ function FeaturesPhone() {
 }
 
 /** a phone: each feature's floor drawn as large as the other step cards' scenes */
-const PHONE_ZOOM = [2.3, 2.3, 1.45, 2.3, 2.3, 2.3]
+export const PHONE_ZOOM = [2.3, 2.3, 1.45, 2.3, 2.3, 2.3]
 
 function FeaturesWide({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> }) {
   const compact = false
@@ -277,7 +278,7 @@ function FeaturesWide({ sectionRef }: { sectionRef: RefObject<HTMLElement | null
     <section data-done={done} ref={sectionRef} id="features" className="fu-ans on-yellow" aria-labelledby="ffo-features-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows fallback={<img className="fu-still" src="/img/site-strip.webp" alt="" />}>
+          <Stage3D shadows fallback={<TrackFilm name="flooring-features-wide" t={t} from={0} to={6} frames={193} />}>
             <FeatureScene t={t} bus={bus} compact={compact} axis={axis} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>

@@ -8,6 +8,7 @@ import { CardNav, cardState, loopAt, OPEN_REACH, useCardClock, useCardFocus, use
 import { RiseWords, useRise } from '../facade/unitized/Rise'
 import { Wake } from '../facade/three/rain/lines'
 import type { BuildRoom } from './data/three/BuildScene'
+import { PointFilm, TrackFilm } from '../facade/films'
 
 /**
  * Where the conventional floor fails, as the Unitized page's four problems: on black, on one screen, the title along
@@ -40,9 +41,11 @@ interface CardProps {
   live: { current: boolean }
   open: number | null
   onOpen: (k: number | null) => void
+  /** with no 3D, a wide screen: the card's film (its beat played out, 82 frames) in place of `fallback` */
+  film?: string
 }
 
-function Card({ k, total, beat, reason, labels, scene, fallback, play, live, open, onOpen }: CardProps) {
+function Card({ k, total, beat, reason, labels, scene, fallback, play, live, open, onOpen, film }: CardProps) {
   const isOpen = open === k
   const bus = useMemo(createBus, [])
   const t = useMemo<Progress>(() => ({ value: beat[0], listeners: new Set() }), [beat])
@@ -78,7 +81,7 @@ function Card({ k, total, beat, reason, labels, scene, fallback, play, live, ope
     <li className={`fu-prob ${hover ? 'is-hover' : ''} ${cardState(k, open)}`} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(false)}>
       <div className="fu-prob__stage" aria-hidden="true">
         <div className="fu-prob__frame">
-          <Stage3D shadows fallback={fallback}>
+          <Stage3D shadows fallback={film ? <TrackFilm name={film} t={t} from={beat[0]} to={beat[1]} frames={82} /> : fallback}>
             <Wake live={live} />
             {scene(t, bus, false, room, live)}
             <LabelProjector bus={bus} bottom={8} />
@@ -107,7 +110,21 @@ function Card({ k, total, beat, reason, labels, scene, fallback, play, live, ope
   )
 }
 
-type FailCardsProps = { id: string; title: string; label: string; reasons: Reason[]; beats: [number, number][]; labels: LabelSpec[]; scene: FailSceneOf; fallback: ReactNode }
+type FailCardsProps = {
+  id: string
+  title: string
+  label: string
+  reasons: Reason[]
+  beats: [number, number][]
+  labels: LabelSpec[]
+  scene: FailSceneOf
+  fallback: ReactNode
+  /** a phone with no 3D: the screen's film, its whole run of scroll (`frames` of it), played as one point by where the
+   * page is in the run (facade/films.tsx PointFilm), in place of `fallback`; a wide screen keeps `fallback` */
+  film?: { name: string; frames: number }
+  /** a wide screen with no 3D: the cards' films, `<wideFilm>-<n>-wide` (TrackFilm), in place of `fallback` */
+  wideFilm?: string
+}
 
 export function FailCards(props: FailCardsProps) {
   return useIsCompact() ? <FailScreen {...props} /> : <FailGrid {...props} />
@@ -122,12 +139,14 @@ const PHONE_ROOM: BuildRoom = { x: 0.04, y: 0.3, w: 0.92, h: 0.52 }
  * a dash a reason along the foot. The scroll plays the scene on, a reason a swipe (the page's stepper rests where each
  * has played out: `data-stops`); between two, the scene runs on into the next one's stretch.
  */
-function FailScreen({ id, title, reasons, beats, labels, scene, fallback }: FailCardsProps) {
+function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }: FailCardsProps) {
   const n = reasons.length
   const section = useRef<HTMLElement>(null)
   const live = useLive(section)
   const bus = useMemo(createBus, [])
   const t = useMemo<Progress>(() => ({ value: beats[0][0], listeners: new Set() }), [beats])
+  /** where the page is in the screen's whole run (0..1), for its film */
+  const whole = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const room = useRef<BuildRoom>(PHONE_ROOM)
   const [k, setK] = useState(0)
   const [lit, setLit] = useState(false)
@@ -146,6 +165,10 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback }: Fail
       const r = el.getBoundingClientRect()
       const run = Math.max(1, r.height - window.innerHeight)
       const s = Math.min(n - 1e-4, Math.max(0, (-r.top / run) * n))
+      if (whole.value !== s / n) {
+        whole.value = s / n
+        whole.listeners.forEach((f) => f())
+      }
       const i = Math.floor(s)
       const a = s - i
       const v = span[i][0] + (span[i][1] - span[i][0]) * a
@@ -167,14 +190,14 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback }: Fail
       window.removeEventListener('scroll', on)
       window.removeEventListener('resize', on)
     }
-  }, [n, span, rest, t])
+  }, [n, span, rest, t, whole])
 
   const reason = reasons[k]
   return (
     <section ref={section} id={id} className="ffail on-black" data-ground="black" data-stops={stops} data-no-top="" data-back="all" aria-labelledby={`${id}-title`} style={{ '--n': n } as CSSProperties}>
       <div className="ffail__pin">
         <div className="ffail__stage" aria-hidden="true">
-          <Stage3D shadows fallback={fallback}>
+          <Stage3D shadows fallback={film ? <PointFilm name={film.name} t={whole} k={0} frames={film.frames} /> : fallback}>
             <Wake live={live} />
             {/* (framed in its room under the words: a scene's own phone framing was the old cards') */}
             {scene(t, bus, false, room, live)}
@@ -206,7 +229,7 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback }: Fail
   )
 }
 
-function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback }: FailCardsProps) {
+function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback, wideFilm }: FailCardsProps) {
   const compact = false
   const section = useRef<HTMLElement>(null)
   const head = useRef<HTMLHeadingElement>(null)
@@ -239,6 +262,7 @@ function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback }:
               live={live}
               open={open}
               onOpen={setOpen}
+              film={wideFilm ? `${wideFilm}-${k + 1}-wide` : undefined}
             />
           ))}
         </ol>

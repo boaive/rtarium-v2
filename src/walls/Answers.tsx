@@ -9,6 +9,7 @@ import { EnvelopeScene, spanAt, zoomAt } from './three/EnvelopeScene'
 import type { Room } from './three/fit'
 import { ANSWERS } from './content'
 import { RunStations } from '../flooring/RunStations'
+import { StepFilm, TrackFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
@@ -68,7 +69,7 @@ const MEDIA: Record<string, { src: string; alt: string }> = {
 }
 
 /** screens of scroll for each slide: the ones with a close look in them run longer */
-const STRETCH = [1.7, 2.6, 2.2, 1.8, 1.7, 1.4].map((x) => x * 1.5)
+export const STRETCH = [1.7, 2.6, 2.2, 1.8, 1.7, 1.4].map((x) => x * 1.5)
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -289,7 +290,7 @@ function AnswersWide() {
     <section data-done={done} ref={section} id="wall-answers" className="fu-ans wp-ans on-yellow" aria-labelledby="wp-answers-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={6} frames={193} />}>
             <EnvelopeScene t={t} bus={bus} room={room} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
@@ -329,6 +330,9 @@ function AnswersWide() {
   )
 }
 
+/** a phone: each slide's zoom in the card */
+export const PHONE_ZOOM = [1.08, 1.08, 1.08, 0.95, 1.08, 1.08]
+
 /**
  * a phone: the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
  * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card
@@ -342,9 +346,9 @@ export function Answers() {
       stretch={STRETCH.map((x) => x / 1.5)}
       labels={LABELS}
       scene={(t, bus, room) => <EnvelopeScene t={t} bus={bus} room={room as { current: Room }} />}
-      fallback={null}
+      fallback={(k, turn, ms) => <StepFilm name="wp-answers" k={k} turn={turn} ms={ms} />}
       thumbs="/img/walls/answer-step"
-      zoom={[1.08, 1.08, 1.08, 0.95, 1.08, 1.08]}
+      zoom={PHONE_ZOOM}
       center
       controls
     />

@@ -10,6 +10,7 @@ import { REVIEW } from '../content'
 import { ReviewNote } from '../../components/Media'
 import { StepBar } from '../unitized/StepBar'
 import { Stations } from '../unitized/Stations'
+import { StepFilm, TrackFilm } from '../films'
 import { useLive } from '../unitized/live'
 
 /**
@@ -234,7 +235,7 @@ function CastWide() {
     <section ref={section} id="casting" className="fu-ans on-yellow" data-done={done} aria-labelledby="fs-cast-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div ref={stage} className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/mesh-on-face-coat.webp" alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="stud-cast-wide" t={progress} from={0} to={1} frames={161} />}>
             <ScrubRig progress={progress} shotAt={shotAt} sway={0.6} live={live} aspect={compact ? 0.75 : undefined} />
             <CastScene progress={progress} live={live} />
             <FollowScroll progress={progress} />
@@ -265,14 +266,14 @@ function CastWide() {
 }
 
 /** a phone: how long each step runs, its hold included (ms): the next comes in as it ends (as Unitized's answers) */
-const STEP_MS = STRETCH.map((st, k) => Math.round(st * 1800 + (k === N - 1 ? 1000 : 400)))
+export const STEP_MS = STRETCH.map((st, k) => Math.round(st * 1800 + (k === N - 1 ? 1000 : 400)))
 
 /**
  * a phone's scene, live in the card: the step in play played out from where the last left off, on the step's own clock,
  * the casting in the middle of the card
  */
 /** a phone: each step's casting drawn as large as the Unitized page's answers in their card */
-const CAST_ZOOM = [1.45, 1.45, 1.45, 1.45, 1.45]
+export const CAST_ZOOM = [1.45, 1.45, 1.45, 1.45, 1.45]
 
 function CastLive({ k, turn, section }: { k: number; turn: number; section: RefObject<HTMLElement | null> }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
@@ -297,7 +298,8 @@ function CastLive({ k, turn, section }: { k: number; turn: number; section: RefO
   }, [k, turn, progress])
   return (
     <div className="fst__live" aria-hidden="true">
-      <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/mesh-on-face-coat.webp" alt="" />}>
+      {/* (no 3D: the steps' film, each step its stretch of it, played as the card comes to it: films.tsx) */}
+      <Stage3D shadows keyLight={false} fallback={<StepFilm name="stud-cast" k={k} turn={turn} ms={STEP_MS} />}>
         <ScrubRig progress={progress} shotAt={shotAt} sway={0.6} live={live} aspect={1.27} />
         <CastScene progress={progress} live={live} />
         <FollowScroll progress={progress} />

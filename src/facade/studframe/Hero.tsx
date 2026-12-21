@@ -8,6 +8,7 @@ import { FollowScroll, useScrollProgress } from '../progress'
 import { ScrollCue } from '../../components/ScrollCue'
 import { HERO_FOCUS, HERO_TARGET, HeroCornice } from '../three/stud/HeroCornice'
 import { useLive } from '../unitized/live'
+import { ScrubFilm } from '../films'
 
 /**
  * The opening, on yellow, in the other system pages' arrangement: the page's name and what it is,
@@ -18,7 +19,7 @@ import { useLive } from '../unitized/live'
 
 const LABELS: LabelSpec[] = [{ id: 'hs-mesh', text: 'RTARIUM', dx: 74, dy: -104, delay: 2600 }]
 
-function shots(compact: boolean): [Shot, Shot] {
+export function shots(compact: boolean): [Shot, Shot] {
   return compact
     ? [
         { target: HERO_TARGET, dist: 12, azim: 50, elev: 9, frame: [0.5, 0.5] },
@@ -52,7 +53,9 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
   return (
     <section ref={sectionRef} className="fu-hero fs-hero on-yellow" aria-labelledby="fs-title">
       <div className="fu-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+        {/* (no 3D: on a phone, the film of it played by the scroll, the element settling, its window opening and the look
+            at RTARIUM first; a wide screen keeps its still) */}
+        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="stud-hero" section={sectionRef} open={6.5} frames={49} /> : <ScrubFilm name="stud-hero-wide" section={sectionRef} open={6.5} frames={49} />}>
           <ScrubRig progress={progress} shotAt={shotAt} sway={1.1} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
           <HeroCornice bus={bus} play focus={focus} />
           <FollowScroll progress={progress} />

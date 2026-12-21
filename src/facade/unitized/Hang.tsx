@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useIsCompact } from '../../lib/motion'
 import { Stage3D, LabelProjector, Labels, MovingKeyLight, type LabelSpec } from '../three/Stage3D'
 import { createBus } from '../three/kit'
@@ -11,6 +11,7 @@ import { ReviewNote } from '../../components/Media'
 import { useLive } from './live'
 import { REPLAY_HINT, StepBar } from './StepBar'
 import { StepFloor } from './StepFloor'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * Slab to slab, and onto the building. One scene on the warm white page, edge to edge and sharp (the
@@ -25,7 +26,7 @@ import { StepFloor } from './StepFloor'
  */
 
 /** the steps along the bar; each starts once the one before has played out (and past its hold), so the bar never runs ahead of the scene */
-const PHASES = [
+export const PHASES = [
   { name: 'Mounting bracket', line: 'The bracket is fixed at the edge of the slab, where the unit will hang.', from: 0, to: HANG.bracket[1] },
   { name: 'Fire & smoke barrier', line: 'The barrier goes in along the slab edge, between the slab and the unit.', from: HANG.bracket[1] + 0.04, to: HANG.barrier[1] },
   { name: 'Connection to the frame', line: 'The unit is lowered onto the brackets and hooks on.', from: HANG.unit[0], to: HANG.drop[1] },
@@ -57,13 +58,13 @@ export function Hang() {
 }
 
 /** the scene, in the canvas it is given: the connection, the joints, the block, the crane and the façade going up */
-function HangStage({ progress, live, compact }: { progress: Progress; live: { current: boolean }; compact: boolean }) {
+function HangStage({ progress, live, compact, fallback }: { progress: Progress; live: { current: boolean }; compact: boolean; /** with no 3D (by default its still) */ fallback?: ReactNode }) {
   const bus = useMemo(createBus, [])
   const settle = useRef(0)
   const shotAt = useMemo(() => (p: number) => hangShot(p, compact, settle.current), [compact])
   return (
     <>
-      <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+      <Stage3D shadows keyLight={false} fallback={fallback ?? <img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
         <ScrubRig progress={progress} shotAt={shotAt} sway={1} live={live} aspect={1.6} />
         <MovingKeyLight focus={[12, 12, -2]} reach={24} />
         <HangScene progress={progress} bus={bus} live={live} settle={settle} />
@@ -121,7 +122,7 @@ function HangWide() {
           <ReviewNote>{REVIEW.connection}</ReviewNote>
         </h2>
         <div ref={stage} className="fu-hang__stage" aria-hidden="true">
-          <HangStage progress={progress} live={live} compact={false} />
+          <HangStage progress={progress} live={live} compact={false} fallback={<TrackFilm name="unitized-hang-wide" t={progress} from={0} to={1} frames={193} />} />
         </div>
         <StepBar
           label="How a unit is hung, and the façade goes up"
@@ -140,7 +141,7 @@ function HangWide() {
  * a phone: each step's clip, rendered from the scene a frame at a time (the dev film page, src/dev/FilmUnitized.tsx),
  * and how long it runs, its last frame's hold included (ms): the next step comes in as it ends
  */
-const CLIP_MS = [2617, 2617, 3034, 3034, 5700]
+export const CLIP_MS = [2617, 2617, 3034, 3034, 5700]
 
 /**
  * a phone's scene, live: the step in play played out from where the last left off, on the step's own clock (as its clip
@@ -167,7 +168,8 @@ function HangLive({ k, turn, section }: { k: number; turn: number; section: RefO
   }, [k, turn, progress])
   return (
     <div className="fsf__live" aria-hidden="true">
-      <HangStage progress={progress} live={live} compact />
+      {/* (no 3D: the steps' film, each step its stretch of it, the façade going up and the crane going at its end: films.tsx) */}
+      <HangStage progress={progress} live={live} compact fallback={<StepFilm name="unitized-hang" k={k} turn={turn} ms={CLIP_MS} />} />
     </div>
   )
 }

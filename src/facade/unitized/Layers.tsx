@@ -15,6 +15,7 @@ import { useCornerBox, useLive } from './live'
 import { paintCards } from './stack'
 import { HintTag, Skip, type Hint } from './StepBar'
 import { RunStations } from '../../flooring/RunStations'
+import { StepFilm, TrackFilm } from '../films'
 
 /**
  * Six layers, one unit, on yellow. Pinned for its run: on the left the layers as sticky stacking
@@ -98,7 +99,8 @@ function LayersPhone() {
       stretch={PHONE_STEPS.map(() => 1)}
       labels={NO_LABELS}
       scene={(t, bus, _room, live) => <LayerRun t={t} bus={bus} live={live} />}
-      fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}
+      // (no 3D: the steps' film, each step its stretch of it, played as the card comes to it: films.tsx)
+      fallback={(k, turn, ms) => <StepFilm name="unitized-layers" k={k} turn={turn} ms={ms} />}
       zoom={PHONE_STEPS.map(() => 1.6)}
       keyLight={false}
       thumbs="/img/facade/unitized/layers-step"
@@ -107,7 +109,7 @@ function LayersPhone() {
 }
 
 /** the card's clock (a step and how far it has played) as the unit's own run, stop to stop */
-function LayerRun({ t, bus, live }: { t: Progress; bus: ReturnType<typeof createBus>; live: { current: boolean } }) {
+export function LayerRun({ t, bus, live }: { t: Progress; bus: ReturnType<typeof createBus>; live: { current: boolean } }) {
   const run = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const shotAt = useMemo(
     () => (p: number) => {
@@ -436,7 +438,7 @@ function LayersWide() {
         <figure className="fu-sheet" aria-label="The unit, put together layer by layer">
           <div ref={box} className="fu-box fu-sheet__box">
             <div className="fu-box__clip fu-sheet__view on-black">
-              <Stage3D shadows keyLight={false} fallback={<img className="fu-still" src="/img/facade/panel-back.webp" alt="" />}>
+              <Stage3D shadows keyLight={false} fallback={<TrackFilm name="unitized-layers-wide" t={progress} from={0} to={1} frames={193} />}>
                 <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} />
                 <MovingKeyLight focus={[1.2, 1.6, 1.6]} reach={6.5} offset={[-5, 10, 8]} />
                 <BurstUnit progress={progress} focus={focus} bus={bus} live={live} />

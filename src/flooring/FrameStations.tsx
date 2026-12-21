@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react'
 import { Stage3D, LabelProjector, Labels, type LabelSpec } from '../facade/three/Stage3D'
 import { createBus, type LabelBus } from '../facade/three/kit'
 import { FollowScroll, type Progress } from '../facade/progress'
 import { StepFloor } from '../facade/unitized/StepFloor'
 import { useStepClock } from '../facade/unitized/stepClock'
 import type { BuildRoom } from './data/three/BuildScene'
+import type { RunFallback } from './RunStations'
 
 /**
  * A phone's frame to floor (data centres, warehouse, semiconductor), set as the Unitized page's slab to slab (Hang:
@@ -26,7 +27,7 @@ const PHONE_ROOM: BuildRoom = { x: 0.02, y: 0.31, w: 0.96, h: 0.52 }
 /** how long a step holds once it has played out, before the next comes in (ms) */
 const HOLD = 700
 
-function FrameLive({ k, turn, phases, ms, Scene, labels, shownAt, fallback }: { k: number; turn: number; phases: FramePhase[]; ms: number[]; Scene: ComponentType<FrameSceneProps>; labels: LabelSpec[]; shownAt: (p: number) => string[]; fallback: ReactNode }) {
+function FrameLive({ k, turn, phases, ms, Scene, labels, shownAt, fallback }: { k: number; turn: number; phases: FramePhase[]; ms: number[]; Scene: ComponentType<FrameSceneProps>; labels: LabelSpec[]; shownAt: (p: number) => string[]; fallback: RunFallback }) {
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const bus = useMemo(createBus, [])
   const room = useRef<BuildRoom>(PHONE_ROOM)
@@ -36,7 +37,7 @@ function FrameLive({ k, turn, phases, ms, Scene, labels, shownAt, fallback }: { 
   useStepClock(progress, k, turn, phases[k].to, Math.max(400, ms[k] - HOLD), 0, () => setShown(shownAt(progress.value)))
   return (
     <div className="fsf__live" aria-hidden="true">
-      <Stage3D fallback={fallback}>
+      <Stage3D fallback={typeof fallback === 'function' ? fallback(k, turn, ms) : fallback}>
         <Scene progress={progress} bus={bus} room={room} />
         <FollowScroll progress={progress} />
         <LabelProjector bus={bus} bottom={110} />
@@ -46,7 +47,7 @@ function FrameLive({ k, turn, phases, ms, Scene, labels, shownAt, fallback }: { 
   )
 }
 
-export function FrameStations({ id, title, sub, phases, play, Scene, labels, shownAt, fallback }: { id: string; title: string; sub: string; phases: FramePhase[]; play: number; Scene: ComponentType<FrameSceneProps>; labels: LabelSpec[]; shownAt: (p: number) => string[]; fallback: ReactNode }) {
+export function FrameStations({ id, title, sub, phases, play, Scene, labels, shownAt, fallback }: { id: string; title: string; sub: string; phases: FramePhase[]; play: number; Scene: ComponentType<FrameSceneProps>; labels: LabelSpec[]; shownAt: (p: number) => string[]; /** a still, or (a phone's film of the steps: facade/films.tsx StepFilm) one given the step in play, as RunStations' */ fallback: RunFallback }) {
   const section = useRef<HTMLElement>(null)
   const ms = useMemo(() => phases.map((ph, i) => Math.round((ph.to - (i ? phases[i - 1].to : 0)) * play * 1000 + HOLD)), [phases, play])
   return (
