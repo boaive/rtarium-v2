@@ -338,7 +338,7 @@ export function TiePlate() {
 /* ---- the case studies' drawings --------------------------------------------------------------- */
 
 /**
- * The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels, one high, 6 m; three loading bays and an
+ * The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels 1.2 m wide, one high, 5.8 m; three loading bays and an
  * access door, each under its steel lintel with the horizontal panels over it; dashed, the frame's two beams behind
  */
 export function ShedElevation() {
@@ -347,7 +347,9 @@ export function ShedElevation() {
   const x0 = 34
   const base = 170
   const bay = 5.8 * k
-  const top = 6 * k
+  const top = 5.8 * k
+  /** a panel's width: the brochure's 1.2 m */
+  const pw = 1.2
   const n = 6
   const W = bay * n
   /** each opening: where it starts (m), its width and its height */
@@ -358,32 +360,32 @@ export function ShedElevation() {
     [4.5 * 5.8 - 0.6, 1.2, 2.4],
   ]
   return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 220" aria-label="The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels, one panel high, 6 m; the frame's two beams behind them, at 3.4 m and at the eaves; three loading bays 2.4 m high and an access door, each under a steel lintel with horizontal panels over it">
+    <Drawing k={id.k} narrow viewBox="0 0 560 220" aria-label="The hub's front in elevation: six 5.8 m bays; vertical 100 mm insulated panels 1.2 m wide, one panel high, 5.8 m; the frame's two beams behind them, at 3.4 m and at the eaves; three loading bays 2.4 m high and an access door, each under a steel lintel with horizontal panels over it">
       <rect x={x0} y={base - top} width={W} height={top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1" />
-      {/* the panels' joints: vertical, 600 mm */}
-      {Array.from({ length: Math.floor(W / (0.6 * k)) }, (_, c) => (
-        <line key={c} x1={x0 + c * 0.6 * k} x2={x0 + c * 0.6 * k} y1={base - top} y2={base} stroke={INK} strokeWidth="0.35" opacity="0.45" />
+      {/* the panels' joints: vertical, 1.2 m */}
+      {Array.from({ length: Math.floor(W / (pw * k)) }, (_, c) => (
+        <line key={c} x1={x0 + c * pw * k} x2={x0 + c * pw * k} y1={base - top} y2={base} stroke={INK} strokeWidth="0.35" opacity="0.45" />
       ))}
       {openings.map(([u, w, h], i) => (
         <g key={i}>
           {/* the horizontal panels over it and its jambs, the opening, its steel lintel */}
-          <rect x={x0 + (u - 0.6) * k} y={base - top} width={(w + 1.2) * k} height={(6 - h) * k} fill="var(--white)" stroke={INK} strokeWidth="0.8" />
-          {[1, 2, 3, 4, 5].map((c) => (
-            <line key={c} x1={x0 + (u - 0.6) * k} x2={x0 + (u + w + 0.6) * k} y1={base - (h + 0.6 * c) * k} y2={base - (h + 0.6 * c) * k} stroke={INK} strokeWidth="0.6" />
+          <rect x={x0 + (u - pw) * k} y={base - top} width={(w + 2 * pw) * k} height={(5.8 - h) * k} fill="var(--white)" stroke={INK} strokeWidth="0.8" />
+          {[1, 2].map((c) => (
+            <line key={c} x1={x0 + (u - pw) * k} x2={x0 + (u + w + pw) * k} y1={base - (h + pw * c) * k} y2={base - (h + pw * c) * k} stroke={INK} strokeWidth="0.6" />
           ))}
           <rect x={x0 + u * k} y={base - h * k} width={w * k} height={h * k} fill="var(--white)" stroke={INK} strokeWidth="1" />
           <rect x={x0 + (u - 0.15) * k} y={base - h * k - 1.6} width={(w + 0.3) * k} height={3.2} fill={INK} />
         </g>
       ))}
       {/* the frame's beams, behind */}
-      {[3.4, 5.2].map((y) => (
+      {[3.4, 5.0].map((y) => (
         <line key={y} x1={x0} x2={x0 + W} y1={base - y * k} y2={base - y * k} stroke={INK} strokeWidth="1" strokeDasharray="5 4" />
       ))}
       {Array.from({ length: n + 1 }, (_, i) => (
         <line key={i} x1={x0 + i * bay} x2={x0 + i * bay} y1={base + 4} y2={base + 10} stroke={INK} strokeWidth="1.2" />
       ))}
       <Dim x1={x0} y1={base + 22} x2={x0 + bay} y2={base + 22} text="5.8 m" dy={16} />
-      <Dim x1={x0 + W + 18} y1={base} x2={x0 + W + 18} y2={base - top} text="6 m" dx={8} dy={4} anchor="start" />
+      <Dim x1={x0 + W + 18} y1={base} x2={x0 + W + 18} y2={base - top} text="5.8 m" dx={8} dy={4} anchor="start" />
       <text x={x0} y={base - top - 12} className="wp-dg__note">
         100 mm insulated curtain walls, one panel high. Dashed: the frame&rsquo;s beams they are fixed back to
       </text>

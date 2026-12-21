@@ -63,7 +63,7 @@ function ComfortMark({ id, name }: { id: Comfort; name: string }) {
 }
 
 const LABELS: LabelSpec[] = [
-  { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 6 m', dx: 46, dy: -30 },
+  { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 5.8 m', dx: 46, dy: -30 },
   { id: 'bolt', anchor: 'c-bolt', text: 'Bracket and bolt, from behind', dx: 60, dy: -84 },
   { id: 'clean', anchor: 'c-clean', text: 'Nothing shows on the façade', dx: 60, dy: -70 },
   { id: 'section', anchor: 'c-section', text: 'Concrete, core, concrete', dx: 46, dy: -56 },

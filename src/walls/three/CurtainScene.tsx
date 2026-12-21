@@ -7,7 +7,7 @@ import { smooth, type Progress } from '../../facade/progress'
 import { useIsCompact } from '../../lib/motion'
 import { Lines } from '../../flooring/data/three/dc'
 import { ink, useDrawing, useInkResolution } from '../../flooring/data/three/draw'
-import { hub, HUB, RAIL, T, type Mat } from './buildings'
+import { hub, HUB, PANEL_W, RAIL, T, type Mat } from './buildings'
 import { curtainFinish } from './finish'
 import { between, fit, type Box, type Room } from './fit'
 import { fade, useWallTextures } from './kit'
@@ -39,17 +39,17 @@ const { w: W, d: D, top: TOP, eaves: EAVES, ridge: RIDGE, clear: P, bay: B } = H
 const ZF = D + P + T
 const ZI = D + P
 const XI = -P
-/** a panel's width, and where the front's first one starts */
-const C = 0.6
+/** a panel's width (1.2 m), and where the front's first one starts */
+const C = PANEL_W
 const X0 = -P - T
 
 /** the panels lifted in, by their place along the front; the hole goes through the same ones */
-const LIFTED = [3, 4, 5, 6, 7]
-const liftAt = (i: number): [number, number] => [0.2 + i * 0.1, 0.33 + i * 0.1]
+const LIFTED = [1, 2, 3]
+const liftAt = (i: number): [number, number] => [0.2 + i * 0.16, 0.38 + i * 0.16]
 /** how high over its place a panel is lowered from */
 const DROP = 7
 /** where the camera goes through, and how far the wall opens there (across, up) */
-const GATE = { x: X0 + 5.5 * C, y: 1.55, w: 1.9, h: 2.5 }
+const GATE = { x: X0 + 2.5 * C, y: 1.55, w: 1.9, h: 2.5 }
 /** the wall's section, outside in: how deep each layer is (mm), and what it is */
 const SECTION: [number, 'concrete' | 'basalt' | 'core'][] = [
   [7, 'concrete'],
@@ -91,7 +91,7 @@ interface View {
 }
 const WHOLE: View = { box: [[-0.6, 0, -0.6], [W + 0.6, TOP, D + 1.2]], azim: 24, elev: 13, fill: 0.95 }
 const BAY: View = { box: [[-0.9, 0, ZF - 1.4], [6.9, TOP + 1.1, ZF + 0.2]], azim: 30, elev: 7, fill: 0.95 }
-const CLOSE: View = { box: [[2.3, 3.2, ZF - 0.2], [3.6, 3.95, ZF]], azim: 32, elev: 17, fill: 1 }
+const CLOSE: View = { box: [[2.0, 3.0, ZF - 0.2], [3.3, 3.75, ZF]], azim: 32, elev: 17, fill: 1 }
 const FACE: Look = { target: [GATE.x, GATE.y + 0.12, ZF], dist: 8.6, azim: 2, elev: 1, fov: 30 }
 /** at the opening's edge, close enough to read the wall's layers */
 const EDGE: Look = { target: [GATE.x - GATE.w / 2 + 0.06, 1.72, ZF - 0.04], dist: 1.25, azim: 40, elev: 4, fov: 40 }
@@ -557,9 +557,9 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
             </group>
           )),
         )}
-        <Anchor bus={bus} id="c-bolt" position={[X0 + 5.5 * C, RAIL.mid + RAIL.h / 2 + 0.075, ZI - 0.02]} />
+        <Anchor bus={bus} id="c-bolt" position={[X0 + 2.5 * C, RAIL.mid + RAIL.h / 2 + 0.075, ZI - 0.02]} />
       </group>
-      <Anchor bus={bus} id="c-clean" position={[X0 + 5.5 * C, RAIL.mid + 0.2, ZF]} />
+      <Anchor bus={bus} id="c-clean" position={[X0 + 2.5 * C, RAIL.mid + 0.2, ZF]} />
 
       {/* ---- the opening's section ---- */}
       <group ref={ring} position={[GATE.x, GATE.y, ZF]} visible={false}>

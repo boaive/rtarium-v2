@@ -1,5 +1,4 @@
 import { useMemo, useRef, type CSSProperties } from 'react'
-import { ReviewNote } from '../components/Media'
 import { useIsCompact } from '../lib/motion'
 import { useInView } from '../facade/Story'
 import { useLive } from '../facade/unitized/live'
@@ -7,7 +6,7 @@ import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
 import { CellRig, type CellShot } from '../facade/three/CellRig'
 import { StepFilm } from '../facade/films'
 import { CALIPER_SIZE, CALIPER_STILL, CaliperScene } from './three/CaliperScene'
-import { PRECISION, REVIEW } from './content'
+import { PRECISION } from './content'
 
 /** seen from a front diagonal, a little from above, swaying only a touch */
 export const CALIPER_SHOT: CellShot = { target: [0, 0.03, 0.06], azim: 28, elev: 18, zoom: 1, sway: 2 }
@@ -34,7 +33,6 @@ export function Precision() {
         <p className="wp-lede">{PRECISION.line}</p>
         <p className="wp-made__size">
           <strong>{PRECISION.size},</strong> {PRECISION.sizeLine}
-          <ReviewNote>{REVIEW.size}</ReviewNote>
         </p>
         <ul className={`wp-made__points ${inView ? 'is-in' : ''}`}>
           {PRECISION.points.map((p, i) => (

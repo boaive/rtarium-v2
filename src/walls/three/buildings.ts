@@ -7,15 +7,16 @@ import type { Box } from './fit'
  * are solid, in standard modern colours (RAL). Each build goes up as it would on site: the frame first (nothing is hung
  * before what it is fixed to); then one wall; then the walls the building needs next; then the rest, and the finish.
  *
- * The client's rule (3 Nov 2026), everywhere: the panels stand VERTICAL, 600 mm wide. Over an opening a steel lintel
+ * The client's rule (3 Nov 2026), everywhere: the panels stand VERTICAL, 1.2 m wide (the brochure's width, the owner's
+ * choice of 21 Dec 2026; 600 mm until then). Over an opening a steel lintel
  * spans it and bears on the panel either side (its jamb, which stops at the opening's head), and panels laid HORIZONTAL
  * stand on the lintel up to the wall's top, over the opening and its two jambs: they act as its lintel. Nothing else is
  * horizontal: under a window, short vertical panels. A wall with no opening is all full-height vertical panels. The
  * 100 mm insulated panels slide into a 100 mm U-track at their foot. Heights the client set: a loading bay 2.4 m, a door
- * 2.1 m, a shutter 3.1 m; and (20 Dec 2026) a wall of insulated curtain walls is one panel high, up to 6 m, fixed from
- * behind to the frame's own beams.
+ * 2.1 m, a shutter 3.1 m; and (20 Dec 2026) a wall of insulated curtain walls is one panel high, up to 5.8 m (the brochure's
+ * length, 21 Dec 2026), fixed from behind to the frame's own beams.
  *
- *   hub      a logistics hub on a steel frame, six 5.8 m bays, 6.0 m walls with a flat top (the roof inside them is a
+ *   hub      a logistics hub on a steel frame, six 5.8 m bays, 5.8 m walls with a flat top (the roof inside them is a
  *            drawing): three loading bays and an access door in the front, a shutter in the side wall in view
  *   rc       a G+3 reinforced-concrete frame: vertical insulated infill slab to beam, column face to column face; a window in
  *            every bay, its steel lintel and the horizontal panels over it; the windows set once the frame is closed in
@@ -92,7 +93,9 @@ const RAL = {
 
 /** the panel's thickness (m) */
 export const T = 0.1
-const C = 0.6
+/** an insulated panel's width (m): the brochure's 1.2 m */
+export const PANEL_W = 1.2
+const C = PANEL_W
 /** half a joint between two panels (m) */
 const J = 0.004
 /** the steel lintel: its depth, centred on the opening's head, and how far it bears on either side */
@@ -149,14 +152,14 @@ const at = (o: Plane, u: number, y: number, n = 0): V => (o.axis === 'x' ? [u, y
 /** the wall's outward direction, as a vector */
 const outward = (o: Plane, k: number): V => (o.axis === 'x' ? [0, 0, o.dir * k] : [o.dir * k, 0, 0])
 
-/** openings set on a run's 600 mm grid from its start, so the panels either side of them are whole */
+/** openings set on a run's panel grid (1.2 m) from its start, so the panels either side of them are whole */
 const snap = (u0: number, holes: Hole[]) =>
   holes.map((h) => {
     const a = u0 + Math.round((h.u0 - u0) / C) * C
     return { ...h, u0: a, u1: a + (h.u1 - h.u0) }
   })
 
-/** a run from a to b in 600 mm panels from its start, the last one cut to fit (never a sliver: the last two share it) */
+/** a run from a to b in 1.2 m panels from its start, the last one cut to fit (never a sliver: the last two share it) */
 function fill(a: number, b: number) {
   const out: [number, number][] = []
   let s = a
@@ -210,7 +213,7 @@ function wall(out: Part[], o: Run) {
     // the steel lintel: a galvanised channel over the opening, bearing on its jambs, a little proud of both faces
     const [a, b] = on(o, h.u0 - BEAR, h.u1 + BEAR, h.y1 - LINTEL / 2, h.y1 + LINTEL / 2, -0.008, t + 0.008)
     out.push({ a, b, mat: 'steel', step, phase: o.phase })
-    // on it, horizontal panels up to the wall's top, 600 mm each, the top one cut to fit
+    // on it, horizontal panels up to the wall's top, 1.2 m each, the top one cut to fit
     for (const [y0, y1] of fill(h.y1, o.y1)) put(s0, s1, y0, y1, step)
     // under a window, short vertical panels
     if (h.y0 > o.y0 + 0.05) for (const [u0, u1] of fill(h.u0, h.u1)) put(u0, u1, o.y0, h.y0, step)
@@ -344,7 +347,7 @@ function industrialWall(parts: Part[], frame: Lines, f: Face, top: number, eaves
 }
 
 /**
- * A logistics hub: six 5.8 m bays (34.8 m) by 24 m on a steel frame; its walls 6.0 m with a flat top, one panel high, the
+ * A logistics hub: six 5.8 m bays (34.8 m) by 24 m on a steel frame; its walls 5.8 m with a flat top, one panel high, the
  * low-pitched roof inside them a drawing. Three loading bays (2.4 m) and an access door (2.1 m, a louvre over it) in the
  * front; a shutter (3.1 m) in the side wall in view.
  */
@@ -352,9 +355,9 @@ export const HUB = {
   bay: 5.8,
   w: 6 * 5.8,
   d: 24,
-  top: 6.0,
-  eaves: 5.3,
-  ridge: 5.8,
+  top: 5.8,
+  eaves: 5.1,
+  ridge: 5.6,
   /** the panels' inner faces just clear of the columns' outer flanges */
   clear: 0.25,
 }
@@ -414,7 +417,7 @@ export function hub(): Building {
     steps: ['Steel frame', 'Single bay', 'Loading face', 'Full enclosure'],
     marks: [
       { id: 'frame', text: 'Steel columns at 5.8 m centres', at: [2 * B, 4.4, D + 0.22], dx: 50, dy: -60, show: [0.62, 1.0] },
-      { id: 'panel', text: 'One panel, ground to roof: 6 m', at: [B * 0.3, 4.6, zf], dx: -40, dy: -56, show: [1.55, 2.02] },
+      { id: 'panel', text: 'One panel, ground to roof: 5.8 m', at: [B * 0.3, 4.6, zf], dx: -40, dy: -56, show: [1.55, 2.02] },
       { id: 'rail', text: 'Fixed from behind, to the frame’s beam', at: [B * 0.62, RAIL.mid, zf], dx: 60, dy: 46, show: [1.65, 2.02] },
       { id: 'lintel', text: 'Loading bay 2.4 m: a steel lintel, panels laid horizontal', at: [front[1].u1, 2.4, zf], dx: 56, dy: -70, show: [2.58, 3.0] },
       { id: 'shutter', text: 'Shutter 3.1 m, in the side wall', at: [W + P + t, 2.0, shutter.u1], dx: 50, dy: 40, show: [2.66, 3.0] },

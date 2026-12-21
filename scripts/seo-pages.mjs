@@ -33,8 +33,8 @@ const WALL_STREAMS = [
   {
     path: '/wall-panels/industrial-building',
     label: 'Industrial building',
-    line: 'A logistics hub: insulated curtain walls in one piece to 6 m, three loading bays.',
-    description: 'RTARIUM insulated curtain walls for industrial buildings: a logistics hub clad in 100 mm panels, in one piece to 6 m, fixed from behind, with three loading bays.',
+    line: 'A logistics hub: insulated curtain walls in one piece to 5.8 m, three loading bays.',
+    description: 'RTARIUM insulated curtain walls for industrial buildings: a logistics hub clad in 100 mm panels, in one piece to 5.8 m, fixed from behind, with three loading bays.',
   },
   {
     path: '/wall-panels/frame-structure',
@@ -45,9 +45,9 @@ const WALL_STREAMS = [
 ]
 // (as in src/walls/content.ts, WALLS)
 const WALLS_DESCRIPTION =
-  'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 6 m high.'
+  'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 5.8 m high.'
 const WALLS_BODY = [
-  'One panel. Exterior finish, insulation and interior wall in a single factory-made element, up to 6 m high.',
+  'One panel. Exterior finish, insulation and interior wall in a single factory-made element, up to 5.8 m high.',
   'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean. Inside, the building gets a durable concrete surface with thermal, acoustic and fire protection built in.',
   'Solid wall panels for interiors: the same RTARIUM strength in a slim, single-layer 30 mm panel, for internal partitions, service shafts and separating walls.',
 ]
@@ -72,7 +72,7 @@ export const PAGES = [
     links: [
       { path: '/advanced-flooring', label: 'Advanced Flooring', line: 'An intermediate reinforcement layer for thin, high-performance concrete overlays on structural slabs.' },
       { path: '/facade-cladding', label: 'Façade & Cladding', line: 'Textile reinforced concrete for façade and cladding panels: thinner, lighter, stronger, with in-built anchors.' },
-      { path: '/wall-panels', label: 'Wall Panels', line: 'Insulated curtain walls: exterior finish, insulation and interior wall in one 100 mm panel, up to 6 m high. And 30 mm solid panels for partitions.' },
+      { path: '/wall-panels', label: 'Wall Panels', line: 'Insulated curtain walls: exterior finish, insulation and interior wall in one panel, 50, 75 or 100 mm, up to 5.8 m high. And 30 mm solid panels for partitions.' },
     ],
   },
   {

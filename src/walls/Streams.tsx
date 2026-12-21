@@ -152,7 +152,7 @@ function Built({
 const LINES: Record<BuildId, [string, string, string, string]> = {
   hub: [
     'One panel in its place; the steel columns go up round it at 5.8 m.',
-    'One bay: each panel in one piece to 6 m, fixed from behind.',
+    'One bay: each panel 1.2 m wide, in one piece to 5.8 m, fixed from behind.',
     'The loading face: a lintel over the bay, a shutter in the side.',
     'The walls close round the whole hub.',
   ],
@@ -320,12 +320,12 @@ function SystemPage({
 type WhyIcon = 'bolt' | 'warm' | 'shield' | 'thin' | 'dry' | 'floor'
 const WHYS: Record<BuildId, { icon: WhyIcon; name: string; text: string }[]> = {
   hub: [
-    { icon: 'thin', name: 'One panel high', text: 'Outside finish, insulation and inside wall in one lift, up to 6 m.' },
+    { icon: 'thin', name: 'One panel high', text: 'Outside finish, insulation and inside wall in one lift, up to 5.8 m.' },
     { icon: 'bolt', name: 'Fixed from behind', text: 'Bolted back to the frame’s own beams: nothing shows on the façade.' },
     { icon: 'floor', name: 'Ready to mount on', text: 'A concrete inner face for shelves, equipment and services, with no sub-frame.' },
   ],
   rc: [
-    { icon: 'floor', name: 'Thin, light infill', text: `At ${PAIRED.weight} kg/m², a thin wall that leaves more floor inside the same frame.` },
+    { icon: 'floor', name: 'Thin, light infill', text: `At ${PAIRED.weightText} kg/m², a thin wall that leaves more floor inside the same frame.` },
     { icon: 'bolt', name: 'Dry and bolted', text: 'Set storey by storey, made to the millimetre, bolted to plates in the columns.' },
     { icon: 'shield', name: 'Nothing to rust', text: 'Rust-proof, fire-rated and non-magnetic.' },
   ],
@@ -407,7 +407,7 @@ function Build({ id, page }: { id: StreamId; /** a phone: the system's own page 
   const figures: [string, string, string][] = [
     ['Insulated panels, 100 mm', `${q.n}`, ''],
     ['Wall area', q.area.toFixed(0), 'm²'],
-    [`Weight at ${PAIRED.weight} kg/m²`, totals.tonnes.toFixed(1), 't'],
+    [`Weight at ${PAIRED.weight} kg/m² (the brochure's ${PAIRED.weightText}, at its top)`, totals.tonnes.toFixed(1), 't'],
     ['Ferrule inserts, for fixing', `${q.ferrules}`, ''],
     ['Tie holes, 20 mm, to lift by', `${q.ties}`, ''],
   ]
