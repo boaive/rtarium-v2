@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
+import { useTexture } from '@react-three/drei'
 import { Anchor, KEY } from '../../facade/three/Stage3D'
 import type { LabelBus } from '../../facade/three/kit'
 import { smooth, type Progress } from '../../facade/progress'
 import { useIsCompact } from '../../lib/motion'
+import { prefersReducedMotion } from '../../lib/motion'
 import { Lines } from '../../flooring/data/three/dc'
 import { ink, useDrawing, useInkResolution } from '../../flooring/data/three/draw'
 import { hub, HUB, PANEL_W, RAIL, T, type Mat } from './buildings'
-import { curtainFinish } from './finish'
+import { wallSkin } from './finish'
+import { flutedFace } from './brochure'
 import { between, fit, type Box, type Room } from './fit'
-import { fade, useWallTextures } from './kit'
+import { fade, slab, useWallTextures } from './kit'
+import { foldAt, Grown, type Growers, type Move, type Solid } from './Grown'
+import { DOCKS, numbersTexture, seamsTexture, site, WHEELS, YARD, yardTexture, type SiteMat } from './hubSite'
 import { material } from './StreamScene'
 
 /**
@@ -18,8 +23,12 @@ import { material } from './StreamScene'
  * runs 0..3 with the scroll, slide k over k..k+1 (a phone's card plays each to 0.76 of it, the last to 0.9), the camera one
  * unbroken move from the first view to the last:
  *
- *   0  outside      the industrial building stands complete but for a bay; its last insulated curtain walls are lifted
- *                   into place, each in one piece, the decorative finish running on from panel to panel
+ *   the opening     one panel stands alone, upright, on the page's yellow: its fluted outer skin, its core and its inner
+ *                   skin standing off one another and closing again (`open` 0, the page's opening on a wide screen)
+ *   0  outside      it closes, grows to its full height where it stands, and the building grows out of it: it is the
+ *                   building's third panel. The panels either side swing out from its edges and close flat against it, a
+ *                   yellow line stitching each joint, and so on round the building, the steel going up ahead of them;
+ *                   then its roof, its docks, what stands on its yard; and its last panel, at the corner, craned in
  *   1  behind       in close on the bay: the panels turn to glass for a moment, so the fixing is seen, the brochure's
  *                   flushed mounting: at each of the frame's rails, a galvanised Z purlin, a stainless L-bracket seated
  *                   on its top flange and an M8 cap screw run in from behind into the ferrule cast in the panel; they
@@ -47,13 +56,29 @@ const XI = -P
 const C = PANEL_W
 const X0 = -P - T
 
-/** the panels lifted in, by their place along the front; the hole goes through the same ones */
-const LIFTED = [1, 2, 3]
-const liftAt = (i: number): [number, number] => [0.2 + i * 0.16, 0.38 + i * 0.16]
-/** how high over its place a panel is lowered from */
+/** the front's first panels, by their place along it: seen through, and gone through, in the next slides */
+const BAYS = [0, 1, 2, 3]
+/** the one the page opens on: the building grows out of it */
+const FIRST = 2
+/** the last one, at the corner: craned in, and when */
+const LAST = 0
+const LIFT: [number, number] = [0.66, 0.88]
+/** those the fixing is shown on */
+const FIXED = [1, 2, 3]
+/** how high over its place the last panel is lowered from */
 const DROP = 7
+/** the middle of the first panel along the front */
+const XH = X0 + (FIRST + 0.5) * C
+/** how tall the first panel stands in the opening, of its height; how far its skins stand off its core there (m) */
+const SHORT = 0.52
+const APART = 0.25
+/** the opening's own clock (s): the skins standing off and closing again */
+const PARTS = { out: [1.4, 3.0], back: [7.4, 8.8], loop: 12.5 } as const
+/** where on the first slide the building is done, and how much of its growth plays on the way to it from the opening */
+const GROWN = 0.56
+const EARLY = 0.2
 /** where the camera goes through, and how far the wall opens there (across, up) */
-const GATE = { x: X0 + 2.5 * C, y: 1.55, w: 1.9, h: 2.5 }
+const GATE = { x: XH, y: 1.55, w: 1.9, h: 2.5 }
 /** the wall's section, outside in: how deep each layer is (mm), and what it is */
 const SECTION: [number, 'concrete' | 'basalt' | 'core'][] = [
   [7, 'concrete'],
@@ -101,8 +126,13 @@ interface View {
   elev: number
   fill: number
 }
-const WHOLE: View = { box: [[-0.6, 0, -0.6], [W + 0.6, TOP, D + 1.2]], azim: 24, elev: 13, fill: 0.95 }
-const BAY: View = { box: [[-0.9, 0, ZF - 1.4], [6.9, TOP + 1.1, ZF + 0.2]], azim: 30, elev: 7, fill: 0.95 }
+const WHOLE: View = { box: [[-0.6, 0, -0.6], [W + 0.6, TOP, D + 1.2]], azim: 26, elev: 12, fill: 1.12 }
+const BAY: View = { box: [[-1.6, 0, ZF - 1.4], [6.6, TOP + 1.3, ZF + 0.2]], azim: 27, elev: 7, fill: 0.95 }
+/** the opening: the first panel, large; and what grows out of it first, on the way to the first slide */
+const ALONE: View = { box: [[XH - 0.72, -0.05, ZF - 0.32], [XH + 0.72, TOP * SHORT + 0.1, ZF + 0.25]], azim: 50, elev: 15, fill: 0.98 }
+const NEAR: View = { box: [[-0.8, 0, ZF - 1.0], [7.4, TOP + 0.5, ZF + 0.4]], azim: 33, elev: 10, fill: 0.94 }
+/** the opening's own room, clear of its words: the page's right (a phone's scene keeps to its card) */
+const HERO_ROOM: Room = { x: 0.5, y: 0.13, w: 0.46, h: 0.76 }
 const CLOSE: View = { box: [[2.0, 3.0, ZF - 0.2], [3.3, 3.75, ZF]], azim: 32, elev: 17, fill: 1 }
 const FACE: Look = { target: [GATE.x, GATE.y + 0.12, ZF], dist: 8.6, azim: 2, elev: 1, fov: 30 }
 /** at the opening's edge, close enough to read the wall's layers */
@@ -134,10 +164,6 @@ function along(k: Look[], u: number): Look {
 
 /* ---- what stands on the building ----------------------------------------------------------------------------- */
 
-interface Solid {
-  a: V3
-  b: V3
-}
 /** plain boxes in one draw, each between two corners */
 function Boxes({ list, material: m, cast = true }: { list: Solid[]; material: THREE.Material; cast?: boolean }) {
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
@@ -150,6 +176,49 @@ function Boxes({ list, material: m, cast = true }: { list: Solid[]; material: TH
     el.instanceMatrix.needsUpdate = true
   }
   return <instancedMesh ref={ref} args={[geo, m, list.length]} castShadow={cast} receiveShadow frustumCulled={false} />
+}
+
+/* ---- the growth: when each part goes in, by how far round the walls it is from the first panel ---- */
+
+const ROUND = { left: XH - X0, right: W + P + T - XH, side: ZF + P + T }
+const FAR = (ROUND.left + ROUND.right + 2 * ROUND.side + W + 2 * P) / 2
+/** the growth's clock (0..1) as the wall reaches `d` m round from the first panel */
+const reach = (d: number) => 0.03 + 0.72 * Math.pow(clamp01(d / FAR), 0.82)
+/** which wall a part stands in, how far round it is, and the way the growth passes along it (its axis, and which way) */
+function placeOf({ a, b }: Solid) {
+  const x = (a[0] + b[0]) / 2
+  const z = (a[2] + b[2]) / 2
+  if (a[2] > ZI - 0.2) return { d: Math.abs(x - XH), along: 'x' as const, dir: x >= XH ? 1 : -1, out: 1 }
+  if (b[0] < XI + 0.2) return { d: ROUND.left + ZF - z, along: 'z' as const, dir: -1, out: -1 }
+  if (a[0] > W + P - 0.2) return { d: ROUND.right + ZF - z, along: 'z' as const, dir: -1, out: 1 }
+  const l = ROUND.left + ROUND.side + x - X0
+  const r = ROUND.right + ROUND.side + W + P - x
+  return { d: Math.min(l, r), along: 'x' as const, dir: l < r ? 1 : -1, out: -1 }
+}
+/** a panel folded out from the one before it */
+function foldOf(s: Solid): Move {
+  const { d, along, dir, out } = placeOf(s)
+  const t0 = reach(Math.max(0, d - 0.6))
+  const k = along === 'x' ? 0 : 2
+  const edge = dir > 0 ? s.a[k] : s.b[k]
+  const face = along === 'x' ? (out > 0 ? s.b[2] : s.a[2]) : out > 0 ? s.b[0] : s.a[0]
+  // (turned from along the wall out of it: about y, the way of `along` crossed with the way out)
+  const turn = along === 'x' ? -dir * out : dir * out
+  return { way: 'fold', t0, t1: t0 + 0.13, pivot: along === 'x' ? [edge, face] : [face, edge], turn }
+}
+/** the line its joint is stitched along, as it closes */
+function seamOf(s: Solid, m: Move): { solid: Solid; move: Move } {
+  const [x, z] = m.pivot!
+  const { along, out, d } = placeOf(s)
+  // (wider the further round it is, and so the further off it is seen from)
+  const w = 0.011 + 0.05 * clamp01(d / 30)
+  const [dx, dz] = along === 'x' ? [w, 0.03] : [0.03, w]
+  const [ox, oz] = along === 'x' ? [0, out * 0.02] : [out * 0.02, 0]
+  return { solid: { a: [x + ox - dx, s.a[1], z + oz - dz], b: [x + ox + dx, s.b[1], z + oz + dz] }, move: { way: 'seam', t0: m.t1 - 0.05, t1: m.t1 + 0.07 } }
+}
+const riseBy = (s: Solid, late: number, dur = 0.1): Move => {
+  const t0 = Math.max(0.03, reach(placeOf(s).d) + late)
+  return { way: 'rise', t0, t1: Math.min(1, t0 + dur) }
 }
 
 /** the frame, solid: its columns, the two beams round the walls, and its rafters */
@@ -200,11 +269,29 @@ function purlins() {
       box(y0, y0 + lip, back + flange - t, back + flange)
     }
   }
+  const moves: Move[] = []
+  const grown = (axis: 'x' | 'z', from: number, t0: number, t1: number) => {
+    while (moves.length < out.length) moves.push({ way: 'run', axis, from, t0, t1 })
+  }
   run('x', XI + 0.12, W + P - 0.12, ZI, -1)
-  run('x', XI + 0.12, W + P - 0.12, -P, 1)
+  grown('x', XH, 0.03, 0.42)
   run('z', -P + 0.12, ZI - 0.12, XI, 1)
+  grown('z', ZI, 0.12, 0.5)
   run('z', -P + 0.12, ZI - 0.12, W + P, -1)
-  return out
+  grown('z', ZI, 0.4, 0.66)
+  run('x', XI + 0.12, W + P - 0.12, -P, 1)
+  grown('x', W * 0.4, 0.62, 0.84)
+  return { list: out, moves }
+}
+
+/** the docks' number plates: one texture, a third of it to each */
+function numberPlates() {
+  return [0, 1, 2].map((i) => {
+    const g = new THREE.PlaneGeometry(0.95, 0.95)
+    const uv = g.getAttribute('uv')
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 3)
+    return g
+  })
 }
 
 /** what is mounted on the inner face, in the corner bay: straight onto the concrete, nothing under it */
@@ -243,34 +330,60 @@ const FIT = {
   ] as Solid[],
 }
 
-export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; room: { current: Room } }) {
+/**
+ * `t`: the slides' run. `open`: the page's opening on a wide screen, 0 on it, 1 as the first slide arrives, the panel
+ * alone playing its own clock while `live`; without it (a phone's card) the first slide starts from the panel alone.
+ */
+export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: LabelBus; room: { current: Room }; open?: Progress; live?: { current: boolean } }) {
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const scene = useThree((s) => s.scene)
   const size = useThree((s) => s.size)
   const invalidate = useThree((s) => s.invalidate)
   const compact = useIsCompact()
+  const reduced = useMemo(() => prefersReducedMotion(), [])
   const tex = useWallTextures()
+  const emblem = useTexture('/brand/rtarium-emblem.png')
+  const growers = useMemo<Growers>(() => ({ at: 0, moves: new Set() }), [])
   useEffect(() => {
     gl.localClippingEnabled = true
     return () => gl.setScissorTest(false)
   }, [gl])
 
   const building = useMemo(hub, [])
-  /** the hub's parts: its walls but the panels lifted in (and the side walls' joints sealed), and the rest by what it is made of */
+  /** the hub's parts: its walls but the front's first panels, the seals in their joints, the lines they are stitched
+   *  along, and the rest by what it is made of; each with when and how it goes in */
   const parts = useMemo(() => {
     const wall: Solid[] = []
-    const by = new Map<Mat, Solid[]>()
+    const folds: Move[] = []
+    const seams: Solid[] = []
+    const stitches: Move[] = []
+    const by = new Map<Mat, { list: Solid[]; moves: Move[] }>()
+    const stitch = (s: Solid, m: Move) => {
+      const { solid, move } = seamOf(s, m)
+      seams.push(solid)
+      stitches.push(move)
+    }
+    /** the front's first panels, in their places */
+    const bays = BAYS.map((k): Solid => ({ a: [X0 + k * C + 0.004, 0.004, ZI], b: [X0 + (k + 1) * C - 0.004, TOP - 0.004, ZF] }))
+    const bayMoves = bays.map(foldOf)
+    bays.forEach((s, k) => k !== FIRST && k !== LAST && stitch(s, bayMoves[k]))
     for (const p of building.parts) {
       if (p.mat !== 'insulated') {
-        if (!by.has(p.mat)) by.set(p.mat, [])
-        by.get(p.mat)!.push(p)
+        if (!by.has(p.mat)) by.set(p.mat, { list: [], moves: [] })
+        const x = (p.a[0] + p.b[0]) / 2
+        const m = by.get(p.mat)!
+        m.list.push(p)
+        m.moves.push(p.mat === 'steel' ? riseBy(p, 0.02) : { way: 'rise', t0: 0.8 + 0.1 * clamp01(x / W), t1: 0.88 + 0.1 * clamp01(x / W) })
         continue
       }
       const front = p.b[2] > ZF - 0.01 && p.a[2] > ZI - 0.01
       const k = Math.round((p.a[0] - X0) / C)
-      if (front && p.b[1] - p.a[1] > 5 && LIFTED.includes(k)) continue
+      if (front && p.b[1] - p.a[1] > 5 && BAYS.includes(k)) continue
+      const m = foldOf(p)
       wall.push(p)
+      folds.push(m)
+      if (p.b[1] - p.a[1] > 2) stitch(p, m)
     }
     // a seal in every joint, a little in from both faces, so no daylight shows between two panels
     const seal: Solid[] = []
@@ -279,31 +392,51 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     const z1 = ZF - 0.035
     for (let x = X0 + C; x < W + P; x += C) {
       const k = Math.round((x - X0) / C)
-      ;(k >= LIFTED[0] && k <= LIFTED[LIFTED.length - 1] + 1 ? gate : seal).push({ a: [x - 0.006, x > 2 * B - 3 ? 2.5 : 0.02, z0], b: [x + 0.006, TOP - 0.02, z1] })
+      ;(k <= BAYS.length ? gate : seal).push({ a: [x - 0.006, x > 2 * B - 3 ? 2.5 : 0.02, z0], b: [x + 0.006, TOP - 0.02, z1] })
     }
     // (and over each horizontal panel, on the openings)
     for (const { a, b } of wall) {
-      if (b[0] - a[0] > 0.9) seal.push({ a: [a[0], b[1] - 0.002, a[2] + 0.035], b: [b[0], b[1] + 0.01, b[2] - 0.035] })
-      if (b[2] - a[2] > 0.9) seal.push({ a: [a[0] + 0.035, b[1] - 0.002, a[2]], b: [b[0] - 0.035, b[1] + 0.01, b[2]] })
+      if (b[0] - a[0] > 1.5) seal.push({ a: [a[0], b[1] - 0.002, a[2] + 0.035], b: [b[0], b[1] + 0.01, b[2] - 0.035] })
+      if (b[2] - a[2] > 1.5) seal.push({ a: [a[0] + 0.035, b[1] - 0.002, a[2]], b: [b[0] - 0.035, b[1] + 0.01, b[2]] })
     }
     for (let z = -P + C; z < D + P; z += C) seal.push({ a: [X0 + 0.035, 0.02, z - 0.006], b: [XI - 0.035, TOP - 0.02, z + 0.006] })
     for (let x = X0 + C; x < W + P; x += C) seal.push({ a: [x - 0.006, 0.02, -P - T + 0.035], b: [x + 0.006, TOP - 0.02, -P - 0.035] })
-    return { wall, rest: [...by.entries()], seal, gate }
+    return { wall, folds, seams, stitches, bayMoves, rest: [...by.entries()], seal, sealed: seal.map((s) => riseBy(s, 0.12, 0.05)), gate }
   }, [building])
   const frame = useMemo(steel, [])
+  const frameMoves = useMemo(() => frame.map((s) => riseBy(s, -0.05)), [frame])
   const rails = useMemo(purlins, [])
+  const extras = useMemo(() => Object.entries(site()) as [SiteMat, { list: Solid[]; moves: Move[] }][], [])
 
   /** the wall's opening: what is inside it is cut away from the panels there */
   const cut = useMemo(() => [new THREE.Plane(new THREE.Vector3(-1, 0, 0)), new THREE.Plane(new THREE.Vector3(1, 0, 0)), new THREE.Plane(new THREE.Vector3(0, -1, 0)), new THREE.Plane(new THREE.Vector3(0, 1, 0))], [])
   const m = useMemo(() => {
-    const concrete = (p: THREE.MeshStandardMaterialParameters = {}) => curtainFinish(new THREE.MeshStandardMaterial({ color: '#e9e6df', roughness: 0.9, ...p }), [W / 2, D / 2], { face: tex.face })
+    const CONCRETE = '#efece4'
+    const middle: [number, number] = [W / 2, D / 2]
+    const w = C - 0.008
+    const h = TOP - 0.008
+    /** a panel modelled in metres, its foot's middle on the wall's face at `x`: its body, and its ribs */
+    const one = (x: number, ribs: boolean, tone: number, p: THREE.MeshStandardMaterialParameters = {}, plain = false) =>
+      wallSkin(new THREE.MeshStandardMaterial({ color: CONCRETE, roughness: 0.92, ...p }), { face: tex.face, centre: middle, at: [x, 0, ZF], half: [w / 2, h / 2, T / 2], mid: [0, h / 2, -T / 2], tone, ribs, plain })
     const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p)
     const opening = { clippingPlanes: cut, clipIntersection: true }
     const floorTex = tex.face.clone()
     floorTex.repeat.set(W / 3, D / 3)
+    const seams = seamsTexture()
+    seams.repeat.set((W + 2 * P) / 0.6, 1)
+    const yard = yardTexture()
+    const numbers = numbersTexture()
     return {
-      wall: concrete(),
-      bay: concrete({ transparent: true, ...opening }),
+      wall: wallSkin(new THREE.MeshStandardMaterial({ color: CONCRETE, roughness: 0.92 }), { face: tex.face, centre: middle }),
+      bays: BAYS.map((k) => {
+        const x = X0 + (k + 0.5) * C
+        const tone = [0.3, 0.75, 0.5, 0.15][k]
+        return { body: one(x, false, tone, { transparent: true, ...opening }), ribs: one(x, true, tone, { transparent: true, ...opening }) }
+      }),
+      // the first panel alone: its two skins, and its core, a lighter concrete, open-pored, darker than the skins
+      first: { body: one(XH, false, 0.5), ribs: one(XH, true, 0.5), inner: one(XH, false, 0.62, {}, true) },
+      core: one(XH, false, 0.35, { color: '#d6cfc1', map: tex.edge, normalMap: tex.edgeN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1 }, true),
+      stitch: new THREE.MeshBasicMaterial({ color: '#fdd001', toneMapped: false }),
       seal: std({ color: '#75726b', roughness: 1 }),
       gate: std({ color: '#75726b', roughness: 1, transparent: true, ...opening }),
       section: {
@@ -312,9 +445,26 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
         core: std({ color: '#f5f3ec', roughness: 1, emissive: '#45443f' }),
       },
       steel: std({ color: '#50565d', metalness: 0.45, roughness: 0.5 }),
-      roof: std({ color: '#dfe1df', metalness: 0.1, roughness: 0.7, side: THREE.DoubleSide }),
+      roof: std({ color: '#cfd0cc', map: seams, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }),
+      seams,
+      yardTex: yard,
+      yard: std({ color: '#ffffff', map: yard, roughness: 0.96 }),
+      kerb: std({ color: '#8f8c84', roughness: 0.95 }),
+      numbersTex: numbers,
+      numbers: std({ color: '#ffd23c', map: numbers, roughness: 0.6 }),
+      mark: std({ color: '#ffb800', map: emblem, emissive: '#e8a800', emissiveMap: emblem, emissiveIntensity: 0.22, roughness: 0.5, transparent: true, alphaTest: 0.35 }),
+      site: {
+        coping: std({ color: '#3b4046', metalness: 0.55, roughness: 0.42 }),
+        dark: std({ color: '#24282c', metalness: 0.4, roughness: 0.5 }),
+        white: std({ color: '#f1efe9', metalness: 0.05, roughness: 0.55 }),
+        lamp: new THREE.MeshBasicMaterial({ color: '#fff2c4', toneMapped: false }),
+        glassy: std({ color: '#b9cad3', metalness: 0.4, roughness: 0.18 }),
+        plant: std({ color: '#c3c7c8', metalness: 0.45, roughness: 0.45 }),
+        rubber: std({ color: '#17181a', roughness: 0.9 }),
+        cab: std({ color: '#f0ac00', metalness: 0.1, roughness: 0.4 }),
+      } as Record<SiteMat, THREE.Material>,
       floorTex,
-      floor: std({ color: '#c9c7c1', map: floorTex, roughness: 0.85 }),
+      floor: std({ color: '#c9c7c1', map: floorTex, roughness: 0.85, transparent: true }),
       // (the brochure's: a stainless bracket, a galvanised purlin, a dark cap screw and its socket)
       bracket: std({ color: '#c9cdd1', metalness: 0.85, roughness: 0.28 }),
       galv: std({ color: '#b3b9be', metalness: 0.7, roughness: 0.38 }),
@@ -329,7 +479,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       ground: new THREE.ShadowMaterial({ color: '#4a3000', transparent: true, opacity: 0.22, depthWrite: false }),
       rest: new Map(parts.rest.map(([mat]) => [mat, material(mat, building.colors[mat] ?? '#cccccc')])),
     }
-  }, [tex, cut, parts, building])
+  }, [tex, cut, parts, building, emblem])
   const g = useMemo(() => {
     // a square ring looking inward, a metre either way and a metre deep, for each layer the opening shows
     const ring = () => {
@@ -365,7 +515,14 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     }
     const hex = new THREE.CylinderGeometry(0.0032, 0.0032, 0.0012, 6).rotateX(Math.PI / 2).translate(0, 0, -0.0006)
     return {
-      panel: new THREE.BoxGeometry(C - 0.008, TOP - 0.008, T).translate(0, TOP / 2, -T / 2),
+      panel: new THREE.BoxGeometry(C - 0.008, TOP - 0.008, T).translate(0, (TOP - 0.008) / 2, -T / 2),
+      // (a hair proud of the panel's flat face, so the two never fight)
+      ribs: flutedFace(C - 0.008, TOP - 0.008).translate(-(C - 0.008) / 2, 0, 0.0008),
+      skin: slab(-(C - 0.008) / 2, (C - 0.008) / 2, 0, TOP - 0.008, -0.015, 0),
+      core: slab(-(C - 0.008) / 2 + 0.004, (C - 0.008) / 2 - 0.004, 0.004, TOP - 0.012, -0.085, -0.015, 2),
+      wheel: new THREE.CylinderGeometry(0.5, 0.5, 0.3, 28).rotateZ(Math.PI / 2),
+      hub: new THREE.CylinderGeometry(0.24, 0.24, 0.31, 20).rotateZ(Math.PI / 2),
+      plate: numberPlates(),
       ring: ring(),
       // the L-bracket, from the purlin's top (y = 0) and the panels' inner face (z = 0): its leg up the panel's back, its
       // leg out along the flange, and a fillet in its corner
@@ -385,8 +542,9 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
   }, [])
   useEffect(
     () => () => {
-      Object.values(g).forEach((x) => x.dispose())
+      Object.values(g).flat().forEach((x) => x.dispose())
       const all = (x: unknown): void => {
+        // (the maps shared with other scenes, the concrete's and the mark, are kept)
         if (x instanceof THREE.Material || x instanceof THREE.Texture) x.dispose()
         else if (x instanceof Map) x.forEach(all)
         else if (x && typeof x === 'object') Object.values(x).forEach(all)
@@ -396,8 +554,8 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     [g, m],
   )
 
-  const mats = useMemo(() => ({ sling: LIFTED.map(() => ink(1.3)), joints: ink(1, '#080808', 0.5) }), [])
-  useInkResolution(useMemo(() => [...mats.sling, mats.joints], [mats]))
+  const mats = useMemo(() => ({ sling: ink(1.3), joints: ink(1, '#080808', 0.5) }), [])
+  useInkResolution(useMemo(() => [mats.sling, mats.joints], [mats]))
   const slingL = useMemo(() => {
     const l = new Lines()
     for (const x of [-0.18, 0.18]) l.seg([x, TOP, -T / 2], [0, TOP + 0.9, -T / 2])
@@ -405,10 +563,20 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     l.seg([0, TOP + 1.04, -T / 2], [0, TOP + 16, -T / 2])
     return l
   }, [])
-  const slings = [useDrawing(slingL, mats.sling[0]), useDrawing(slingL, mats.sling[1]), useDrawing(slingL, mats.sling[2]), useDrawing(slingL, mats.sling[3]), useDrawing(slingL, mats.sling[4])]
+  const sling = useDrawing(slingL, mats.sling)
   const joints = useDrawing(building.finish, mats.joints)
 
   const panels = useRef<(THREE.Group | null)[]>([])
+  const first = useRef<THREE.Group>(null)
+  const skins = useRef<(THREE.Group | null)[]>([])
+  const roofs = useRef<(THREE.Mesh | null)[]>([])
+  const rafters = useRef<(THREE.Group | null)[]>([])
+  const late = useRef<THREE.Group>(null)
+  const slabUnder = useRef<THREE.Group>(null)
+  const under = useRef<THREE.Mesh>(null)
+  /** the opening's own clock (s), and the growth last drawn */
+  const clock = useRef(0)
+  const grownAt = useRef(-1)
   const gate = useRef<THREE.Group>(null)
   const ring = useRef<THREE.Group>(null)
   const fixings = useRef<THREE.Group>(null)
@@ -425,11 +593,39 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
   useEffect(() => {
     const on = () => invalidate()
     t.listeners.add(on)
-    return () => void t.listeners.delete(on)
-  }, [t, invalidate])
+    open?.listeners.add(on)
+    return () => {
+      t.listeners.delete(on)
+      open?.listeners.delete(on)
+    }
+  }, [t, open, invalidate])
 
-  useFrame(() => {
-    const p = Math.min(SLIDES - 1e-4, Math.max(0, t.value))
+  useFrame((_, delta) => {
+    let p = Math.min(SLIDES - 1e-4, Math.max(0, t.value))
+    /** from the panel alone (0) to the building begun (1) */
+    let h = open ? open.value : clamp01(p / 0.17)
+    // (gone back up to the opening from a slide further on: that slide is held as it was left until it is out of sight,
+    // the opening shown from then on; the stage goes clear as they change places, Opening.tsx)
+    if (open && p > 0.02 && h < 0.999) {
+      if (h < 0.5) p = 0
+      else h = 1
+    }
+    // (in development: held at a moment of its own, to look at it there: window.__approach = { h, p, c })
+    const held = import.meta.env.DEV ? (window as { __approach?: { h: number; p: number; c?: number } }).__approach : undefined
+    if (held) {
+      h = held.h
+      p = held.p
+      invalidate()
+    }
+    const away = ease(h)
+    /** the growth's clock */
+    const g = p >= GROWN ? 1 : Math.min(1, EARLY * ease(clamp01((h - 0.3) / 0.7)) + (1 - EARLY) * clamp01(open ? p / GROWN : (p - 0.12) / (GROWN - 0.12)))
+    const alone = open ? h < 0.999 : p < 0.17
+    if (alone && !reduced && (!open || live?.current)) {
+      if (open) clock.current = (clock.current + Math.min(delta, 1 / 20)) % PARTS.loop
+      if (open) invalidate()
+    }
+    const c = held?.c ?? clock.current
 
     // the camera: the whole building, in on the bay, in close, then through the wall and round to the inner face
     const aspect = size.width / Math.max(1, size.height)
@@ -437,9 +633,19 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     const bay = shotOf(BAY)
     const close = shotOf(CLOSE)
     let look: Look
+    let frame: [number, number] = [room.current.x + room.current.w / 2, room.current.y + room.current.h / 2]
     if (p < TO_EDGE[0]) {
-      const s = p < 1 ? between(shotOf(WHOLE), bay, ease(smooth(0.06, 0.56, p))) : between(bay, close, ease(smooth(1.0, 1.18, p)))
+      const hero = open ? HERO_ROOM : room.current
+      const s =
+        h < 1
+          ? between(fit(ALONE.box, ALONE.azim + (open && !reduced ? 9 * Math.sin((c / PARTS.loop) * Math.PI * 2) * (1 - away) : 0), ALONE.elev, hero, aspect, ALONE.fill), shotOf(NEAR), away)
+          : p < 0.6
+            ? between(shotOf(NEAR), shotOf(WHOLE), ease(clamp01((p - (open ? 0 : 0.17)) / (open ? 0.42 : 0.3))))
+            : p < 1
+              ? between(shotOf(WHOLE), bay, ease(clamp01((p - 0.6) / 0.28)))
+              : between(bay, close, ease(smooth(1.0, 1.18, p)))
       look = { target: s.target, dist: s.dist, azim: s.azim, elev: s.elev, fov: 26 }
+      frame = s.frame!
     } else {
       look = along([{ target: close.target, dist: close.dist, azim: close.azim, elev: close.elev, fov: 26 }, FACE, EDGE, THROUGH, INSIDE], 0.5 * smooth(...TO_EDGE, p) + 0.5 * smooth(...TO_INSIDE, p))
     }
@@ -453,10 +659,12 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     camera.far = look.dist * 3 + 90
     camera.position.set(tx + look.dist * Math.cos(E) * Math.sin(A), ty + look.dist * Math.sin(E), tz + look.dist * Math.cos(E) * Math.cos(A))
     camera.lookAt(tx, ty, tz)
-    camera.setViewOffset(size.width, size.height, -(r.x + r.w / 2 - 0.5) * size.width, -(r.y + r.h / 2 - 0.5) * size.height, size.width, size.height)
+    camera.setViewOffset(size.width, size.height, -(frame[0] - 0.5) * size.width, -(frame[1] - 0.5) * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
-    gl.setScissorTest(true)
-    gl.setScissor(r.x * size.width, (1 - r.y - r.h) * size.height, r.w * size.width, r.h * size.height)
+    // cropped to its room only while the camera is in close; until then the building stands free on the page
+    const z = zoomAt(p)
+    gl.setScissorTest(z > 0)
+    if (z > 0) gl.setScissor(r.x * size.width * z, (1 - (r.y + r.h)) * size.height * z, size.width * (1 - z) + r.w * size.width * z, size.height * (1 - z) + r.h * size.height * z)
 
     // the daylight: from the front outside; once through the wall, from within the building onto its inner face. Its
     // shadows as fine as what is looked at
@@ -465,7 +673,9 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       const k = smooth(2.12, 2.3, p)
       const inn = smooth(2.4, 2.58, p)
       const reach = Math.min(27, Math.max(4.5, look.dist * 0.34))
-      const o: V3 = [-15 + 36 * k, 27 - 5 * k, 22 - 13 * k - 6 * inn]
+      // (alone, the panel is lit from the right, across its ribs and onto its layers' edges; the building from the left)
+      const lone = 1 - away
+      const o: V3 = [-15 + 36 * k + 31 * lone, 27 - 5 * k - 6 * lone, 22 - 13 * k - 6 * inn - 5 * lone]
       l.position.set(tx + o[0], ty + o[1], tz + o[2])
       l.target.position.set(tx, ty, tz)
       l.target.updateMatrixWorld()
@@ -477,21 +687,85 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       }
     }
 
-    // 0: the last panels, lowered into the bay one after another
-    LIFTED.forEach((_, i) => {
-      const [a, b] = liftAt(i)
-      const el = panels.current[i]
-      if (el) {
-        el.visible = p > a - 0.02
-        el.position.y = DROP * (1 - ease(smooth(a, b, p)))
+    // the first panel: alone, its skins off its core and back; closed and grown to its height as the building begins; then
+    // one of the wall's, as those beside it
+    const f = first.current
+    const built = g > 0.9
+    if (f) {
+      f.visible = !built
+      const tall = SHORT + (1 - SHORT) * ease(clamp01(h / 0.72))
+      f.scale.y = tall
+      for (const x of Object.values(m.first)) (x.userData.grow as { value: number }).value = tall
+      const off = open ? smooth(PARTS.out[0], PARTS.out[1], c) * (1 - smooth(PARTS.back[0], PARTS.back[1], c)) : 1
+      const d = APART * (reduced ? 1 : off) * (1 - ease(clamp01(h / 0.4)))
+      skins.current[0]?.position.set(0, 0, d)
+      skins.current[1]?.position.set(0, 0, -d)
+    }
+    // the building, out of it
+    if (Math.abs(g - grownAt.current) > 1e-6) {
+      grownAt.current = g
+      growers.at = g
+      growers.moves.forEach((move) => move(g))
+      // the slab it all stands on, spread out from under the panel; the page's ground a slab's depth below it
+      const s = Math.max(1e-3, ease(clamp01((g - 0.004) / 0.3)))
+      if (slabUnder.current) {
+        slabUnder.current.visible = g > 0.004
+        slabUnder.current.scale.set(s, Math.min(1, s * 5), s)
       }
-      fade(mats.sling[i], 0.9 * span(p, a - 0.02, a, b + 0.01, b + 0.04))
-    })
-    if (gate.current) gate.current.visible = p > liftAt(LIFTED.length - 1)[1]
+      if (under.current) under.current.position.y = -0.002 - YARD.deep * clamp01(g / 0.04)
+      fade(m.floor, smooth(0.16, 0.34, g))
+      const e = ease(clamp01((g - 0.68) / 0.2))
+      roofs.current.forEach((el) => {
+        if (!el) return
+        el.visible = e > 0.001
+        el.scale.x = Math.max(1e-3, e)
+        el.position.x = -P + (W / 2 + P) * e
+      })
+      rafters.current.forEach((el, i) => {
+        if (!el) return
+        const k = easeOut(clamp01((g - 0.5 - i * 0.025) / 0.12))
+        el.visible = k > 0.001
+        el.position.y = (1 - k) * 2.6
+        el.scale.y = Math.max(1e-3, k)
+      })
+      fade(mats.joints, 0.5 * smooth(0.93, 1, g))
+      if (late.current) {
+        const k = easeOut(clamp01((g - 0.94) / 0.06))
+        late.current.visible = k > 0.001
+        late.current.children.forEach((el) => el.scale.setScalar(Math.max(1e-3, k)))
+      }
+      BAYS.forEach((k) => {
+        const el = panels.current[k]
+        if (!el || k === LAST) return
+        if (k === FIRST) return void (el.visible = built)
+        const v = parts.bayMoves[k]
+        const u = clamp01((g - v.t0) / (v.t1 - v.t0))
+        const { up, swing } = foldAt(u)
+        // (swung about the edge it shares with the panel before it)
+        const edge = k > FIRST ? -C / 2 : C / 2
+        const a = swing * (v.turn ?? 1)
+        el.visible = u > 0
+        el.scale.y = Math.max(1e-3, up)
+        el.rotation.y = a
+        el.position.set(X0 + (k + 0.5) * C + edge - edge * Math.cos(a), 0, ZF + edge * Math.sin(a))
+      })
+    }
+    // the last panel, craned into its corner
+    const [la, lb] = LIFT
+    const lifted = panels.current[LAST]
+    if (lifted) {
+      lifted.visible = p > la - 0.02
+      lifted.position.y = DROP * (1 - ease(smooth(la, lb, p)))
+    }
+    fade(mats.sling, 0.9 * span(p, la - 0.02, la, lb + 0.01, lb + 0.05))
+    if (gate.current) gate.current.visible = p > lb
 
     // 1: the bay's panels seen through; the bolts run in from behind; closed again
     const glass = span(p, 1.2, 1.32, 1.62, 1.74)
-    fade(m.bay, 1 - 0.74 * glass)
+    for (const x of m.bays) {
+      fade(x.body, 1 - 0.74 * glass)
+      fade(x.ribs, 1 - 0.86 * glass)
+    }
     fade(m.gate, 1 - 0.74 * glass)
     if (fixings.current) fixings.current.visible = p > 1.02
     // (what is mounted inside waits for the inside: through the glass it would only be in the way)
@@ -505,16 +779,16 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     })
 
     // 2: the wall opens, its section round the opening, as the camera comes to it; closed again behind it
-    const open = ease(clamp01((p - 1.99) / 0.17)) * (1 - smooth(2.68, 2.76, p))
-    const [w, h] = [GATE.w * open, GATE.h * open]
-    cut[0].constant = GATE.x - w / 2
-    cut[1].constant = -(GATE.x + w / 2)
-    cut[2].constant = GATE.y - h / 2
-    cut[3].constant = -(GATE.y + h / 2)
+    const gap = ease(clamp01((p - 1.99) / 0.17)) * (1 - smooth(2.68, 2.76, p))
+    const [gw, gh] = [GATE.w * gap, GATE.h * gap]
+    cut[0].constant = GATE.x - gw / 2
+    cut[1].constant = -(GATE.x + gw / 2)
+    cut[2].constant = GATE.y - gh / 2
+    cut[3].constant = -(GATE.y + gh / 2)
     const rg = ring.current
     if (rg) {
-      rg.visible = open > 0.002
-      rg.scale.set(Math.max(1e-3, w), Math.max(1e-3, h), 1)
+      rg.visible = gap > 0.002
+      rg.scale.set(Math.max(1e-3, gw), Math.max(1e-3, gh), 1)
     }
   }, -1)
 
@@ -533,7 +807,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
     <group>
       <directionalLight
         ref={sun}
-        intensity={KEY.intensity}
+        intensity={KEY.intensity * 1.2}
         color={KEY.color}
         castShadow
         shadow-mapSize={compact ? [1024, 1024] : [2048, 2048]}
@@ -544,39 +818,81 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
       />
 
       {/* ---- the building ---- */}
-      <Boxes list={parts.wall} material={m.wall} />
-      <Boxes list={parts.seal} material={m.seal} cast={false} />
-      {parts.rest.map(([mat, list]) => (
-        <Boxes key={mat} list={list} material={m.rest.get(mat)!} cast={mat !== 'glass'} />
+      <Grown list={parts.wall} moves={parts.folds} material={m.wall} growers={growers} homed />
+      <Grown list={parts.seams} moves={parts.stitches} material={m.stitch} growers={growers} cast={false} receive={false} />
+      <Grown list={parts.seal} moves={parts.sealed} material={m.seal} growers={growers} cast={false} />
+      {parts.rest.map(([mat, { list, moves }]) => (
+        <Grown key={mat} list={list} moves={moves} material={m.rest.get(mat)!} growers={growers} cast={mat !== 'glass'} />
       ))}
+      {extras.map(([mat, { list, moves }]) => list.length > 0 && <Grown key={mat} list={list} moves={moves} material={m.site[mat]} growers={growers} cast={mat !== 'lamp'} />)}
       <primitive object={joints.obj} />
-      <Boxes list={frame} material={m.steel} />
-      <Boxes list={rails} material={m.galv} />
-      {Array.from({ length: 7 }, (_, i) =>
-        [1, -1].map((s) => (
-          <mesh key={`${i}${s}`} geometry={g.rafter} material={m.steel} position={[i * B, (EAVES + RIDGE) / 2 - 0.2, D / 2 + (s * D) / 4]} rotation={[s * Math.atan2(RIDGE - EAVES, D / 2), 0, 0]} />
-        )),
-      )}
-      {/* (the roof lets the daylight in: it casts nothing, so the inside is never a dark box) */}
-      {[1, -1].map((s) => (
-        <mesh key={s} geometry={g.roof} material={m.roof} position={[W / 2, (EAVES + RIDGE) / 2 + 0.02, D / 2 + (s * (D / 2 + P)) / 2]} rotation={[s * roofTilt, 0, 0]} />
+      <Grown list={frame} moves={frameMoves} material={m.steel} growers={growers} />
+      <Grown list={rails.list} moves={rails.moves} material={m.galv} growers={growers} />
+      {Array.from({ length: 7 }, (_, i) => (
+        <group key={i} ref={(el) => void (rafters.current[i] = el)}>
+          {[1, -1].map((s) => (
+            <mesh key={s} geometry={g.rafter} material={m.steel} position={[i * B, (EAVES + RIDGE) / 2 - 0.2, D / 2 + (s * D) / 4]} rotation={[s * Math.atan2(RIDGE - EAVES, D / 2), 0, 0]} />
+          ))}
+        </group>
       ))}
-      <mesh position={[W / 2, 0, D / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.floor} receiveShadow>
+      {/* (the roof lets the daylight in: it casts nothing, so the inside is never a dark box) */}
+      {[1, -1].map((s, i) => (
+        <mesh key={s} ref={(el) => void (roofs.current[i] = el)} geometry={g.roof} material={m.roof} position={[W / 2, (EAVES + RIDGE) / 2 + 0.02, D / 2 + (s * (D / 2 + P)) / 2]} rotation={[s * roofTilt, 0, 0]} receiveShadow />
+      ))}
+      {/* the docks' numbers, the mark on the wall, the lorry's wheels */}
+      <group ref={late} visible={false}>
+        {DOCKS.map((x, i) => (
+          <mesh key={x} geometry={g.plate[i]} material={m.numbers} position={[x, 4.72, ZF + 0.035]} receiveShadow />
+        ))}
+        <mesh material={m.mark} position={[31.2, 3.75, ZF + 0.03]} receiveShadow>
+          <planeGeometry args={[2.7, 2.7]} />
+        </mesh>
+        {WHEELS.map((at, i) => (
+          <group key={i} position={at}>
+            <mesh geometry={g.wheel} material={m.site.rubber} castShadow />
+            <mesh geometry={g.hub} material={m.site.plant} />
+          </group>
+        ))}
+      </group>
+      <mesh position={[W / 2, 0.004, D / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.floor} receiveShadow>
         <planeGeometry args={[W + 2 * P + T, D + 2 * P + T]} />
       </mesh>
-      <mesh position={[W / 2, -0.01, D / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.ground} receiveShadow>
-        <planeGeometry args={[W + 40, D + 40]} />
+      <group ref={slabUnder} position={[XH, 0, ZF]} visible={false}>
+        <mesh position={[YARD.x - XH, -YARD.deep / 2, YARD.z - ZF]} material={[m.kerb, m.kerb, m.yard, m.kerb, m.kerb, m.kerb]} receiveShadow castShadow>
+          <boxGeometry args={[YARD.w, YARD.deep, YARD.d]} />
+        </mesh>
+      </group>
+      <mesh ref={under} position={[W / 2, -0.002, D / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.ground} receiveShadow>
+        <planeGeometry args={[W + 60, D + 60]} />
       </mesh>
 
-      {/* ---- the bay's last panels, each on its slings ---- */}
-      {LIFTED.map((k, i) => (
-        <group key={k} ref={(el) => void (panels.current[i] = el)} visible={false}>
-          {/* (an instance of one, placed by its matrix: the finish reads where it stands on the building) */}
-          <instancedMesh args={[g.panel, m.bay, 1]} ref={(el) => void el?.setMatrixAt(0, new THREE.Matrix4().makeTranslation(X0 + (k + 0.5) * C, 0, ZF))} castShadow receiveShadow frustumCulled={false} />
-          <group position={[X0 + (k + 0.5) * C, 0, ZF]}>
-            <primitive object={slings[i].obj} />
-            {i === 2 && <Anchor bus={bus} id="c-lift" position={[0.3, TOP * 0.86, 0]} />}
-          </group>
+      {/* ---- the panel the page opens on: its outer skin and its ribs, its core, its inner skin ---- */}
+      <group ref={first} position={[XH, 0, ZF]}>
+        <group ref={(el) => void (skins.current[0] = el)}>
+          <mesh geometry={g.skin} material={m.first.body} castShadow receiveShadow />
+          <mesh geometry={g.ribs} material={m.first.ribs} castShadow receiveShadow />
+        </group>
+        <mesh geometry={g.core} material={m.core} castShadow receiveShadow />
+        <group ref={(el) => void (skins.current[1] = el)}>
+          <mesh geometry={g.skin} material={m.first.inner} position={[0, 0, -T + 0.015]} castShadow receiveShadow />
+        </group>
+      </group>
+
+      {/* ---- the front's first panels, each its own: folded out as the rest, the last one on its slings ---- */}
+      {BAYS.map((k) => (
+        <group key={k} ref={(el) => void (panels.current[k] = el)} position={[X0 + (k + 0.5) * C, 0, ZF]} visible={false}>
+          <mesh geometry={g.panel} material={m.bays[k].body} castShadow receiveShadow frustumCulled={false} />
+          <mesh geometry={g.ribs} material={m.bays[k].ribs} receiveShadow frustumCulled={false} />
+          {k === LAST && (
+            <>
+              <primitive object={sling.obj} />
+              {/* (its length of the parapet's coping comes down with it) */}
+              <mesh material={m.site.coping} position={[-0.0225, TOP + 0.02, -T / 2 + 0.0125]} castShadow>
+                <boxGeometry args={[C + 0.045, 0.1, T + 0.065]} />
+              </mesh>
+              <Anchor bus={bus} id="c-lift" position={[0.3, TOP * 0.86, 0]} />
+            </>
+          )}
         </group>
       ))}
       <group ref={gate} visible={false}>
@@ -587,7 +903,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
            inside into the ferrule cast in the panel (two to a panel, a quarter in from each edge) ---- */}
       <group ref={fixings} visible={false}>
         {RAILS.flatMap((y, n) =>
-          LIFTED.flatMap((k, i) =>
+          FIXED.flatMap((k, i) =>
             [-0.25, 0.25].map((f, j) => (
               <group key={`${n}${k}${j}`} position={[X0 + (k + 0.5 + f) * C, y + RAIL.h / 2, ZI]}>
                 <mesh geometry={g.up} material={m.bracket} castShadow />
@@ -603,7 +919,7 @@ export function CurtainScene({ t, bus, room }: { t: Progress; bus: LabelBus; roo
                 {/* the screw into the ferrule, run in from behind */}
                 <group position={[0, LB.up * 0.6, -LB.t]}>
                   <group scale={[BIG, BIG, 1.4]}>
-                    <group ref={(el) => void (bolts.current[(n * LIFTED.length + i) * 2 + j] = el)}>
+                    <group ref={(el) => void (bolts.current[(n * FIXED.length + i) * 2 + j] = el)}>
                       <mesh geometry={g.washer} material={m.bracket} />
                       <group position={[0, 0, -0.0016]}>
                         <mesh geometry={g.head} material={m.screw} castShadow />

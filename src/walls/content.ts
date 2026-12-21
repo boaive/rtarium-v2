@@ -126,21 +126,104 @@ export const COMFORTS: { id: Comfort; name: string }[] = [
   { id: 'fire', name: 'Fire safety' },
 ]
 
+/**
+ * The four told one at a time, as the Façade page tells what RTARIUM replaces (Lineage): what the wall does, in the
+ * client's words (their section 3 and the brief's), what does it, and the data sheet's figure for the 100 mm panel.
+ */
+export interface ComfortStory {
+  id: Comfort
+  name: string
+  full: string
+  /** what does it, at the foot of the first box */
+  by: string
+  /** the one large line */
+  line: string
+  figure: { value: string; unit: string; name: string }
+  marks: [string, string, string]
+}
+export const COMFORT_WORDS = { title: 'What the wall does for the building', rows: 'What the wall does', by: 'What does it', line: 'What you get', figure: 'Data sheet, 100 mm panel' }
+export const COMFORT_STORIES: ComfortStory[] = [
+  {
+    id: 'thermal',
+    name: 'Thermal comfort',
+    full: 'Heat stops in the wall',
+    by: 'An insulated core between two concrete skins.',
+    line: 'Keeps heat out and cool in.',
+    figure: { value: '0.44', unit: 'W/m²·K', name: 'U-value, whole assembly' },
+    marks: ['Hot air outside', 'Insulated core', 'Cool inside'],
+  },
+  {
+    id: 'sound',
+    name: 'Sound comfort',
+    full: 'Noise turned back',
+    by: 'Two concrete skins with a core between them.',
+    line: 'Acoustic protection, built into the wall.',
+    figure: { value: '44', unit: 'dB', name: 'Sound transmission, STC / Rw' },
+    marks: ['Noise outside', 'Skin, core, skin', 'Quiet inside'],
+  },
+  {
+    id: 'fire',
+    name: 'Fire safety',
+    full: 'Fire held on one side',
+    by: 'Concrete on both faces, reinforced with basalt.',
+    line: 'Fire protection, built into the wall.',
+    figure: { value: '60', unit: 'minutes', name: 'Fire rating, EN 13501' },
+    marks: ['Fire side', 'Concrete skin', 'Room side'],
+  },
+  {
+    id: 'load',
+    name: 'Load on the wall',
+    full: 'A concrete face, ready to mount on',
+    by: 'Ferrules cast into the panel. No sub-frame.',
+    line: 'Shelves, fixtures and services mount to the inner face.',
+    figure: { value: '1.98', unit: 'kN', name: 'Anchor pull-out, safe working load' },
+    marks: ['Straight onto the wall', 'Cast-in ferrule', 'Concrete inside'],
+  },
+]
+
 /** The concrete muscle: the three impact tests, and what each proves */
 export interface Test {
   id: 'bag' | 'ball' | 'weight'
   name: string
   proves: string
+  /** what strikes the panel, small under the name; how the test is made; and what its scene points at */
+  full: string
+  how: string
+  marks: [string, string]
   /** what the laboratory found: shown once there is a report to take it from (REVIEW.tests) */
   result?: string
 }
 export const MUSCLE = {
   title: 'The concrete muscle.',
+  rows: 'The three impact tests',
+  proves: 'What it proves',
+  how: 'How it is made',
   line: 'Thin does not mean fragile. Every panel is built to take real-world abuse.',
   tests: [
-    { id: 'bag', name: 'Soft-body bag impact', proves: 'Safe against the impact of a person or a heavy, soft object' },
-    { id: 'ball', name: 'Hard-body impact', proves: 'Resists thrown or dropped hard objects' },
-    { id: 'weight', name: 'Drop weight test', proves: 'Absorbs high energy without breaking up' },
+    {
+      id: 'bag',
+      name: 'Soft-body bag impact',
+      proves: 'Safe against the impact of a person or a heavy, soft object',
+      full: 'A heavy, soft bag',
+      how: 'Drawn back on its cable and let go, it swings into the middle of the panel.',
+      marks: ['Soft bag on its cable', 'Insulated panel'],
+    },
+    {
+      id: 'ball',
+      name: 'Hard-body impact',
+      proves: 'Resists thrown or dropped hard objects',
+      full: 'A steel ball',
+      how: 'Small and hard, it swings in and strikes at a single point.',
+      marks: ['Steel ball', 'Point of impact'],
+    },
+    {
+      id: 'weight',
+      name: 'Drop weight test',
+      proves: 'Absorbs high energy without breaking up',
+      full: 'A guided weight',
+      how: 'Released down its guide rails, it falls square onto the panel lying flat.',
+      marks: ['Guided weight', 'Panel on two bearers'],
+    },
   ] as Test[],
 }
 
@@ -153,10 +236,13 @@ export const THREE_IN_ONE = {
 /** Plain or decorative: the brochure's two finishes ("Wall panels" and "Calm in front, clever behind"), as its panels show them */
 export const FINISHES = {
   title: 'Plain or decorative.',
+  answer: 'One panel.',
+  choose: 'Outer finish',
+  parts: { mesh: 'RTARIUM mesh', core: 'Insulated core', inner: 'Concrete inside' },
   line: 'Slim insulated walls, made to custom sizes. Two concrete skins around an insulation core. Choose a plain or a decorative finish.',
   finishes: [
-    { id: 'plain', name: 'Plain finish', line: 'Smooth concrete, as it leaves the mould.' },
-    { id: 'decorative', name: 'Decorative finish', line: 'Relief and grain cast into the concrete, not printed on top.' },
+    { id: 'plain', short: 'Plain', name: 'Plain finish', line: 'Smooth concrete, as it leaves the mould.' },
+    { id: 'decorative', short: 'Decorative', name: 'Decorative finish', line: 'Relief and grain cast into the concrete, not printed on top.' },
   ],
 }
 

@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useIsCompact } from '../lib/motion'
+import { Stage3D, LabelProjector, Labels } from '../facade/three/Stage3D'
+import { createBus } from '../facade/three/kit'
+import { useScrollProgress, type Progress } from '../facade/progress'
+import { useLive } from '../facade/unitized/live'
+import { TrackFilm } from '../facade/films'
+import { CurtainScene } from './three/CurtainScene'
+import type { Room } from './three/fit'
+import { Hero, HeroOver } from './Hero'
+import { Answers, AnswersWide, LABELS, type ApproachStage } from './Answers'
+import { ANSWERS } from './content'
+
+/**
+ * The opening and the approach as one move (owner, 21 Dec 2026: the building is to grow out of the opening's panel, stitched
+ * to it). On a wide screen one stage is pinned under both: the panel the page opens on is the building's own first panel,
+ * seen close. As the opening's words go up it stays, closes, grows to its height, and the building unrolls from its edges;
+ * the approach's slides carry on from there (CurtainScene). The two sections keep their own places in the page, so its
+ * stepper knows them as it did.
+ *
+ * Gone back up to from a slide further on, that slide is held as it was left while it goes out of sight: the stage goes
+ * clear for a moment as the one gives way to the other, rather than playing the whole approach backwards.
+ */
+function OpeningWide() {
+  const hero = useRef<HTMLElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const edge = useRef<HTMLDivElement>(null)
+  const [open] = useScrollProgress(hero, 1, 'height')
+  const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
+  const bus = useMemo(createBus, [])
+  const room = useRef<Room>({ x: 0.36, y: 0.2, w: 0.6, h: 0.62 })
+  const [shown, setShown] = useState<string[]>([])
+  const live = useLive(box)
+
+  useEffect(() => {
+    const clear = () => {
+      const el = stage.current
+      if (!el) return
+      const h = open.value
+      const k = t.value > 0.02 && h < 0.999 ? Math.min(1, Math.abs(h - 0.5) * 3.2) : 1
+      el.style.opacity = k > 0.995 ? '' : k.toFixed(3)
+      el.toggleAttribute('data-opening', h < 0.999)
+    }
+    clear()
+    open.listeners.add(clear)
+    t.listeners.add(clear)
+    return () => {
+      open.listeners.delete(clear)
+      t.listeners.delete(clear)
+    }
+  }, [open, t])
+
+  const shared = useMemo<ApproachStage>(() => ({ t, bus, room, edge, shown, setShown }), [t, bus, shown])
+  return (
+    <div ref={box} className="wp-open">
+      <div className="wp-open__pin" aria-hidden="true">
+        <div ref={stage} className="wp-open__stage fu-ans wp-ans">
+          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={ANSWERS.length} frames={193} />}>
+            <CurtainScene t={t} bus={bus} room={room} open={open} live={live} />
+            <LabelProjector bus={bus} bottom={110} />
+          </Stage3D>
+          <Labels bus={bus} labels={LABELS} shown={shown} />
+          <div ref={edge} className="wp-edge" />
+        </div>
+      </div>
+      <div className="fu" data-ground="yellow">
+        <HeroOver sectionRef={hero} />
+      </div>
+      <div className="fu" data-ground="yellow">
+        <AnswersWide stage={shared} />
+      </div>
+    </div>
+  )
+}
+
+export function Opening() {
+  return useIsCompact() ? (
+    <>
+      <div className="fu" data-ground="yellow">
+        <Hero />
+      </div>
+      <div className="fu" data-ground="yellow">
+        <Answers />
+      </div>
+    </>
+  ) : (
+    <OpeningWide />
+  )
+}

@@ -125,6 +125,7 @@ export function Stage3D({
   keyLight = true,
   sharp = false,
   film = false,
+  release = false,
 }: {
   children: ReactNode
   fallback?: ReactNode
@@ -140,6 +141,12 @@ export function Stage3D({
    * film, every frame the same step of time apart however long each takes to draw and capture (the dev film page)
    */
   film?: boolean
+  /**
+   * one of many on its page (a story's boxes, each its own scene): built in a quiet moment once it is within three screens,
+   * and let go, its context given back, once it is well past, so a page of them never asks the browser for more contexts
+   * than it keeps (sixteen), which would take back the ones in use
+   */
+  release?: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
   const [near, setNear] = useState(false)
@@ -217,13 +224,13 @@ export function Stage3D({
     if (ahead2) watchMoves()
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) (e.target === el && !ahead2 ? make : queue)()
+        for (const e of entries) if (e.isIntersecting) (e.target === el && !ahead2 && !release ? make : queue)()
       },
-      { rootMargin: ahead2 ? '175% 0px' : '250% 0px' },
+      { rootMargin: ahead2 ? '175% 0px' : release ? '300% 0px' : '250% 0px' },
     )
     io.observe(el)
     if (ahead) io.observe(ahead)
-    const seen = ahead2 ? new IntersectionObserver(([e]) => e.isIntersecting && make()) : null
+    const seen = ahead2 || release ? new IntersectionObserver(([e]) => e.isIntersecting && make(), release ? { rootMargin: '60% 0px' } : undefined) : null
     seen?.observe(el)
     // (a section that asks to be made early, `data-stage-early`: Home's row of cards on a phone, made one at a time while
     // the browser is idle once the opening has gone, as the visitor reads the first screen; never mid-scroll as it came
@@ -256,7 +263,7 @@ export function Stage3D({
     }
     // made ahead while the browser is idle, every scene on the page, nearest first (a phone's product page too: once built
     // a scene is kept, so the way back up never meets one still to be built; Home's phone keeps to its sections' approach)
-    if ((!compact || ahead2) && !lean()) {
+    if ((!compact || ahead2) && !lean() && !release) {
       whenSettled(() => {
         if (!host.current) return
         queue()
@@ -272,17 +279,18 @@ export function Stage3D({
         count()
       }
     }
-  }, [near, compact])
+  }, [near, compact, release])
 
-  // a budget tablet (`lean`): a scene far off (more than two and a half screens either way) is let go, its context and
-  // its graphics memory given back; it is made again as the visitor comes back within reach
+  // a budget tablet (`lean`), or one of a story's many (`release`): a scene far off (more than two and a half screens
+  // either way; a story's, four) is let go, its context and its graphics memory given back; it is made again as the
+  // visitor comes back within reach
   useEffect(() => {
     const el = host.current
-    if (!el || !near || !lean()) return
-    const io = new IntersectionObserver(([e]) => void (!e.isIntersecting && setNear(false)), { rootMargin: '250% 0px' })
+    if (!el || !near || !(release || lean())) return
+    const io = new IntersectionObserver(([e]) => void (!e.isIntersecting && setNear(false)), { rootMargin: release && !lean() ? '400% 0px' : '250% 0px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [near])
+  }, [near, release])
 
   // a canvas in a section made behind the opening (`data-stage-early`) holds the opening (`builds.tail`) until it is
   // gone: Home's cards take their picture and let their scene go first, so neither is a hitch as the opening lifts

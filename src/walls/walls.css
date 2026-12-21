@@ -11,6 +11,52 @@
   text-wrap: balance;
 }
 
+/* the opening and the approach over one pinned stage (Opening.tsx): the sections are clear, the yellow is under them all */
+.wp-open {
+  position: relative;
+  background: var(--yellow);
+}
+.wp-open__pin {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100lvh;
+  margin-bottom: -100lvh;
+}
+.wp-open__stage {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  background: none;
+}
+.wp-open__stage[data-opening] .fc-pin,
+.wp-open__stage[data-opening] .wp-edge {
+  visibility: hidden;
+}
+.wp-open > .fu {
+  position: relative;
+  z-index: 1;
+  background: none;
+}
+.wp-hero--over,
+.wp-open .fu .wp-ans {
+  background: none;
+}
+.wp-open .fu-ans__pin {
+  /* (the slides' words over the stage; what is under them is not pressed) */
+  pointer-events: none;
+}
+.wp-open .fu-ans__pin :is(button, a) {
+  pointer-events: auto;
+}
+.wp-hero__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* ---- the panels: a spec strip under the words, and the way to the technical sheet ------------ */
 
 .wp-go {
@@ -1113,17 +1159,14 @@ html.sheet-open {
   flex: none;
 }
 .wp-comfort path,
-.wp-comfort circle,
-.wp-test__icon path,
-.wp-test__icon circle {
+.wp-comfort circle {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.wp-comfort .wp-comfort__fill,
-.wp-test__icon .wp-test__fill {
+.wp-comfort .wp-comfort__fill {
   fill: var(--yellow);
 }
 /* (over the room: on black, so the four stand out from the concrete) */
@@ -1161,102 +1204,199 @@ html.sheet-open {
   fill: var(--white);
 }
 
-/* ---- the concrete muscle: three tests, a column each, the test itself over it ---- */
+/* ---- a story's box with a figure in it (what the wall does), and one with a drawing (how a test is made) ---- */
 
-.wp-tests {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100lvh;
-  min-height: 640px;
-  padding-top: var(--nav-h);
-  background: var(--white);
-  color: var(--black);
+.wp-fact,
+.wp-how {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
 }
-.wp-tests__head {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  align-items: end;
-  gap: var(--s-5);
-  padding: clamp(18px, 3.4vh, 40px) var(--gutter) clamp(18px, 3vh, 34px);
-  border-top: 1px solid var(--line);
+.wp-fact__value {
+  margin-top: auto;
+  font-size: clamp(3.4rem, min(38cqh, 22cqw), 9.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.84;
+  white-space: nowrap;
 }
-.wp-tests__stage {
-  position: relative;
-  display: grid;
-  min-height: 0;
-  border-top: 1px solid var(--line);
-}
-.wp-tests__canvas {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  height: calc(100% - var(--words));
-  pointer-events: none;
-}
-.wp-tests__stage,
-.wp-tests__cols {
-  --words: clamp(172px, 21vh, 220px);
-}
-.wp-tests__cols {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wp-test {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--words);
-  border-right: 1px solid var(--line);
-}
-.wp-test:last-child {
-  border-right: 0;
-}
-.wp-test__words {
-  grid-row: 2;
-  display: grid;
-  align-content: start;
-  gap: clamp(10px, 1.8vh, 18px);
-  padding: 4px clamp(18px, 2.6vw, 40px) clamp(18px, 3vh, 34px);
-}
-.wp-test:first-child .wp-test__words {
-  padding-left: var(--gutter);
-}
-.wp-test__name {
-  font-size: clamp(1.35rem, min(2vw, 3.6vh), 2.2rem);
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
-}
-.wp-test__facts {
-  display: grid;
-  gap: 4px;
-  max-width: 24rem;
-  font-size: var(--t-small);
-  line-height: 1.45;
-}
-.wp-test__facts dt {
-  font-size: var(--t-micro);
+.wp-fact__value small {
+  font-size: clamp(1rem, 0.2em, 1.7rem);
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.wp-fact__name {
+  margin-top: clamp(12px, 3cqh, 22px);
+  font-size: var(--t-body);
+  font-weight: 600;
   color: var(--fg-2);
 }
-.wp-test__facts dd {
-  font-weight: 500;
+.wp-how__fig {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: clamp(10px, 3cqh, 24px) 0;
+  overflow: visible;
 }
-.wp-test__facts dd + dt {
-  margin-top: 8px;
+.wp-how__line,
+.wp-how__dash,
+.wp-how__dim,
+.wp-how__ring,
+.wp-how__body {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.wp-how__skin {
+  fill: currentColor;
+  opacity: 0.16;
+}
+.wp-how__dash {
+  stroke-dasharray: 5 5;
+  opacity: 0.7;
+}
+.wp-how__dim {
+  opacity: 0.7;
+}
+.wp-how__h {
+  fill: currentColor;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 600;
+}
+.wp-how__ring {
+  stroke: #f0a800;
+  stroke-width: 2.4;
+}
+.wp-how__body {
+  fill: var(--yellow);
+}
+.on-black .wp-how__body {
+  fill: var(--yellow);
+  stroke: var(--black);
+}
+.wp-how__text {
+  max-width: 34ch;
+  font-size: var(--t-body);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* a phone's card drawings: each moves as its scene does, only while its deck is by */
+.wp-move__a,
+.wp-move__b {
+  transform-box: view-box;
+}
+@keyframes wp-air {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@keyframes wp-wave {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes wp-flame {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  30% {
+    transform: scale(0.96, 1.07) skewX(-3deg);
+  }
+  65% {
+    transform: scale(1.04, 0.95) skewX(3deg);
+  }
+}
+@keyframes wp-swing {
+  0%,
+  12% {
+    transform: rotate(-44deg);
+  }
+  34% {
+    transform: rotate(14deg);
+    animation-timing-function: ease-out;
+  }
+  46% {
+    transform: rotate(-8deg);
+    animation-timing-function: ease-in;
+  }
+  57%,
+  70% {
+    transform: rotate(14deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(-44deg);
+  }
+}
+@keyframes wp-drop {
+  0%,
+  14% {
+    transform: translateY(-15px);
+    animation-timing-function: ease-in;
+  }
+  34% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  42% {
+    transform: translateY(-2.5px);
+    animation-timing-function: ease-in;
+  }
+  50%,
+  72% {
+    transform: translateY(0);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(-15px);
+  }
+}
+.wp-move--air path:first-child {
+  stroke-dasharray: 8 4;
+  animation: wp-air 0.9s linear infinite;
+}
+.wp-move--waves .wp-move__a {
+  animation: wp-wave 1.3s ease-in-out infinite;
+}
+.wp-move--waves .wp-move__b {
+  animation: wp-wave 1.3s ease-in-out 0.28s infinite;
+}
+.wp-move--fire .wp-move__a {
+  transform-origin: 12.5px 32px;
+  animation: wp-flame 0.9s ease-in-out infinite;
+}
+.wp-move--swing .wp-move__a {
+  transform-origin: 17px 5px;
+  animation: wp-swing 3.4s ease-in infinite;
+}
+.wp-move--drop .wp-move__a {
+  animation: wp-drop 3.2s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wp-move * {
+    animation: none !important;
+  }
 }
 
 /* ---- rows and cells that rise in turn as their screen arrives ---- */
 
-.wp-test__words,
 .wp-perf__cell,
 .wp-made__points li {
   opacity: 0;
   transform: translateY(12px);
 }
-.is-in .wp-test__words,
 .is-in .wp-perf__cell,
 .wp-made__points.is-in li {
   opacity: 1;
@@ -1267,7 +1407,6 @@ html.sheet-open {
   transition-delay: calc(0.15s + var(--i) * 0.1s);
 }
 @media (prefers-reduced-motion: reduce) {
-  .wp-test__words,
   .wp-perf__cell,
   .wp-made__points li {
     opacity: 1;
@@ -1407,44 +1546,97 @@ html.sheet-open {
   inset: 0;
 }
 
-/* ---- plain or decorative: the brochure's two panels, in a black box on warm white, each named under it ---- */
+/* ---- plain or decorative: Home's three elements (story.css, .system), the finish to choose ---- */
 
-.wp-fin {
-  background: var(--white);
+.wp-two {
+  --pad-t: calc(var(--nav-h) + clamp(20px, 4vh, 44px));
+  position: relative;
+  height: 100lvh;
+  min-height: 620px;
+  overflow: hidden;
+  background: var(--black);
+  color: var(--white);
 }
-.wp-fin__list {
-  max-width: 34rem;
-  margin: clamp(6px, 1.6vh, 16px) 0 0;
-  border-bottom: 1px solid var(--line);
+.wp-two__in {
+  position: absolute;
+  inset: var(--pad-t) var(--gutter) clamp(28px, 6vh, 64px);
 }
-.wp-fin__list > div {
+.wp-two__stage {
+  position: absolute;
+  inset: -2% -2% 4% 27%;
+}
+.wp-two__stage .fc-canvas {
+  position: absolute;
+  inset: 0;
+}
+.wp-two__a,
+.wp-two__b {
+  position: absolute;
+  z-index: 2;
+  font-size: clamp(1.9rem, min(3.6vw, 6.4vh), 4rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: var(--black);
+}
+.wp-two__a {
+  left: 0;
+  top: 0;
+}
+.wp-two__b {
+  right: 0;
+  bottom: 0;
+}
+/* (each on its slab, drawn out from its own side as the section arrives) */
+.wp-two__a span,
+.wp-two__b span {
+  display: block;
+  padding: 0.09em 0.16em 0.16em;
+  background: var(--yellow);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.75s var(--ease-out) 0.1s;
+}
+.wp-two__b span {
+  clip-path: inset(0 0 0 100%);
+  transition-delay: 0.35s;
+}
+.wp-two__in.is-in :is(.wp-two__a, .wp-two__b) span {
+  clip-path: inset(0);
+}
+.wp-two__more {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: 0;
   display: grid;
-  gap: 4px;
-  padding: clamp(12px, 2vh, 18px) 0;
-  border-top: 1px solid var(--line);
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.6s ease calc(var(--i) * 0.12s),
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.12s);
+  gap: var(--s-5);
+  width: min(25rem, 31vw);
 }
-.wp-fin__list.is-in > div {
-  opacity: 1;
-  transform: none;
-}
-.wp-fin__list dt {
-  font-size: var(--t-lead);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.wp-fin__list dd {
-  margin: 0;
-  font-size: var(--t-body);
+.wp-two__lead,
+.wp-two__said {
+  font-size: var(--t-small);
   font-weight: 500;
-  color: var(--on-light-2);
+  line-height: 1.45;
+  color: var(--on-dark-2);
+  text-wrap: pretty;
 }
-.wp-fin__box {
-  margin: 0;
+.wp-two__said {
+  min-height: 1.45em;
+  color: var(--white);
+}
+.wp-two__seg {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wp-two .explore--line {
+  background: transparent;
+  color: var(--yellow);
+}
+.wp-two__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .wp-fin__still {
   position: absolute;
@@ -1453,27 +1645,48 @@ html.sheet-open {
   height: 100%;
   object-fit: cover;
 }
-/* (the two names under their panels: the scene stands them a quarter and three quarters across) */
-.wp-fin__names {
-  position: absolute;
-  inset: auto 0 clamp(14px, 3vh, 28px);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding-inline: 9%;
-  pointer-events: none;
-}
-.wp-fin__names span {
-  justify-self: center;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--white);
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .wp-two {
+    height: auto;
+    min-height: 0;
+    padding: calc(var(--nav-h) + 20px) var(--gutter) 40px;
+  }
+  .wp-two__in {
+    position: static;
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+  }
+  .wp-two__a,
+  .wp-two__b,
+  .wp-two__more,
+  .wp-two__stage {
+    position: relative;
+    inset: auto;
+  }
+  .wp-two__a,
+  .wp-two__b {
+    font-size: 2.1rem;
+  }
+  .wp-two__stage {
+    width: 100%;
+    aspect-ratio: 1 / 0.92;
+    order: 3;
+    margin-block: 4px 8px;
+  }
+  .wp-two__more {
+    order: 4;
+    width: 100%;
+  }
+  .wp-two .system__seg-btn {
+    height: 52px;
+    line-height: 52px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wp-fin__list > div {
-    opacity: 1;
-    transform: none;
+  .wp-two__a span,
+  .wp-two__b span {
+    clip-path: none;
     transition: none;
   }
 }
@@ -1672,12 +1885,6 @@ html.sheet-open {
     grid-template-columns: minmax(0, 1fr);
   }
   /* (a phone: the boxes their own shapes, over the shared 5:4, so the pieces fill them and the names stay under them) */
-  .wp-made__box.wp-fin__box {
-    aspect-ratio: 4 / 5;
-  }
-  .wp-fin__names span {
-    letter-spacing: 0.08em;
-  }
   .wp-made__box.wp-size__box {
     aspect-ratio: 2.9 / 1.7;
   }
@@ -1791,42 +1998,6 @@ html.sheet-open {
 }
 
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
-  .wp-tests {
-    display: block;
-    height: auto;
-    min-height: 0;
-    padding: calc(var(--nav-h) + 16px) 0 8px;
-  }
-  .wp-tests__head {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 24px var(--gutter) 28px;
-    border-top: 0;
-  }
-  .wp-tests__cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .wp-test {
-    grid-template-rows: auto;
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 18px;
-    padding: 24px var(--gutter);
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .wp-test:last-child {
-    border-bottom: 0;
-  }
-  .wp-test__icon {
-    width: 64px;
-    height: 64px;
-  }
-  .wp-test__words,
-  .wp-test:first-child .wp-test__words {
-    grid-row: 1;
-    grid-column: 2;
-    padding: 0;
-  }
   .wp-perf {
     min-height: 0;
     padding-block: calc(var(--nav-h) + 24px) 48px;

@@ -2,78 +2,73 @@ import { useMemo, useRef, type RefObject } from 'react'
 import { useIsCompact } from '../lib/motion'
 import { Words } from '../facade/Story'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
-import { createBus, type Shot } from '../facade/three/kit'
+import type { Shot } from '../facade/three/kit'
 import { ScrubRig, mixShot } from '../facade/three/ScrubRig'
 import { FollowScroll, useScrollProgress } from '../facade/progress'
 import { useLive } from '../facade/unitized/live'
-import { HERO_END, HERO_TARGET, HERO_WHOLE, HeroPanel } from './three/HeroPanel'
-import { LoopFilm, ScrubFilm } from '../facade/films'
+import { STAND_TARGET, StandingPanel } from './three/StandingPanel'
 import { WALLS } from './content'
 
 /**
  * The opening, on yellow, laid out as the Façade & Cladding and Advanced Flooring overviews open (fco-hero): the page's
- * name and what the panel is, top left; the line, a step down, bottom left; "Scroll" bottom right; one insulated curtain
- * wall lying on its long edge on the right, its decorative face turned towards the words, on its own clock: the camera goes
- * in to its far end, where its two concrete leaves stand off the insulated core, and comes back out along it. The panel
- * speaks for itself: no labels on it.
+ * name and what the panel is, top left; the line, a step down, bottom left; "Scroll" bottom right; on the right one
+ * insulated curtain wall, upright (owner, 21 Dec 2026), its fluted skin turned towards the words, its skins standing off
+ * its concrete core and closing again. On a wide screen the panel is the first of the building that grows out of it as the
+ * page goes on: one stage carries both (Opening.tsx), and this is the words over it. A phone has it in a canvas of its own.
  */
 
-/** the panel reports its phases for labels; the opening has none */
-const noPhase = () => {}
+/** a phone's: the whole panel, as the scroll leaves it and as it ends */
+const SHOTS: [Shot, Shot] = [
+  { target: STAND_TARGET, dist: 10.6, azim: 40, elev: 12, frame: [0.5, 0.5] },
+  { target: STAND_TARGET, dist: 10.0, azim: 52, elev: 20, frame: [0.5, 0.42] },
+]
 
-/** the whole panel, as the scroll leaves it and as it ends; and the camera in on its far end */
-export function shots(compact: boolean): [Shot, Shot, Shot] {
-  return compact
-    ? [
-        // (a phone: the panel whole, floating, the whole of it in the screen between the words, as the other openings)
-        // (framed as the Façade overview's opening on a phone: low, turned, in the screen's middle, clear of the words)
-        { target: HERO_TARGET, dist: 11.8, azim: 56, elev: 10, frame: [0.5, 0.48] },
-        { target: HERO_TARGET, dist: 11.0, azim: 62, elev: 20, frame: [0.5, 0.4] },
-        { target: HERO_END, dist: 2.6, azim: 80, elev: 18, frame: [0.6, 0.5] },
-      ]
-    : [
-        // (every opening's place and size: see the Façade overview's heroShots)
-        { target: HERO_TARGET, dist: 8.06, azim: 44, elev: 27, frame: [0.637, 0.53] },
-        { target: HERO_TARGET, dist: 7.37, azim: 52, elev: 33, frame: [0.637, 0.48] },
-        // (in on the far end, the panel still kept to the same place and height)
-        { target: HERO_END, dist: 4.39, azim: 76, elev: 16, frame: [0.718, 0.647] },
-      ]
-}
-
-export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> }) {
-  const compact = useIsCompact()
-  const [progress] = useScrollProgress(sectionRef, 1, 'height')
-  const bus = useMemo(createBus, [])
-  const [s0, s1, s2] = useMemo(() => shots(compact), [compact])
-  /** how far the camera is in on the far end: set by the panel's own clock, read by the camera each frame */
-  const zoom = useRef(0)
-  const shotAt = useMemo(() => (p: number) => mixShot(mixShot(s0, s1, p), s2, zoom.current), [s0, s1, s2])
-  const live = useLive(sectionRef)
-
+function HeroWords() {
   return (
-    <section ref={sectionRef} className="fco-hero wp-hero on-yellow" aria-labelledby="wp-title">
-      <div className="fco-hero__stage">
-        <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="wp-hero" section={sectionRef} open={0} frames={49} /> : <LoopFilm name="wp-hero-wide" front />}>
-          <ScrubRig progress={progress} shotAt={shotAt} sway={1.5} live={live} aspect={compact ? 0.56 : 1.6} />
-          <MovingKeyLight focus={HERO_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-          <HeroPanel bus={bus} live={live} onPhase={noPhase} zoom={zoom} hold={compact ? HERO_WHOLE : undefined} insulated />
-          <FollowScroll progress={progress} />
-        </Stage3D>
-      </div>
-
+    <>
       <header className="fco-head">
         <h1 id="wp-title" className="fco-head__name">
           {WALLS.title}
         </h1>
         <p className="fco-head__kind">{WALLS.kind}</p>
       </header>
-
       <div className="fco-hero__copy">
         <Words as="p" className="fco-mega" lines={[WALLS.mega]} />
       </div>
       <span className="fco-cue" aria-hidden="true">
         Scroll
       </span>
+    </>
+  )
+}
+
+/** the words alone, over the stage the page's opening shares with its first section (a wide screen) */
+export function HeroOver({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> }) {
+  return (
+    <section ref={sectionRef} className="fco-hero wp-hero wp-hero--over on-yellow" aria-labelledby="wp-title">
+      <HeroWords />
+    </section>
+  )
+}
+
+/** a phone's opening */
+export function Hero() {
+  const compact = useIsCompact()
+  const section = useRef<HTMLElement>(null)
+  const [progress] = useScrollProgress(section, 1, 'height')
+  const shotAt = useMemo(() => (p: number) => mixShot(SHOTS[0], SHOTS[1], p), [])
+  const live = useLive(section)
+  return (
+    <section ref={section} className="fco-hero wp-hero on-yellow" aria-labelledby="wp-title">
+      <div className="fco-hero__stage">
+        <Stage3D shadows keyLight={false} fallback={<img className="wp-hero__still" src="/img/walls/panel-upright.webp" alt="" />}>
+          <ScrubRig progress={progress} shotAt={shotAt} sway={5} live={live} aspect={compact ? 0.56 : 1.6} />
+          <MovingKeyLight focus={STAND_TARGET} reach={3.4} offset={[-5, 9, 7]} />
+          <StandingPanel live={live} />
+          <FollowScroll progress={progress} />
+        </Stage3D>
+      </div>
+      <HeroWords />
     </section>
   )
 }

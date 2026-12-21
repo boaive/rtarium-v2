@@ -130,6 +130,9 @@ export interface Version {
   label?: string
   /** what its row says at its end, if anything */
   tag?: string
+  /** a phone's card: its drawing, and what its foot says, when they are not the façade's own */
+  icon?: ReactNode
+  foot?: ReactNode
   /** what the marker on the panel calls it */
   material: string
   thick: number
@@ -437,9 +440,9 @@ function LineageCards({ sectionRef, versions = VERSIONS, words = FACADE_WORDS, i
       icon: ours ? (
         <img className="fdeck__logo" src="/brand/rtarium-emblem.png" alt="RTARIUM" width={256} height={256} loading="lazy" decoding="async" />
       ) : (
-        ICONS[v.id] && (
+        (v.icon ?? ICONS[v.id]) && (
           <span className="vs__glyph" aria-hidden="true">
-            {ICONS[v.id]}
+            {v.icon ?? ICONS[v.id]}
           </span>
         )
       ),
@@ -453,6 +456,8 @@ function LineageCards({ sectionRef, versions = VERSIONS, words = FACADE_WORDS, i
             <s key={m}>{m}</s>
           ))}
         </>
+      ) : v.foot !== undefined ? (
+        v.foot
       ) : (
         <>
           <span className="fdeck__tag">In a panel</span>
@@ -797,7 +802,7 @@ function LineageGrid({
   }
 
   return (
-    <section ref={sectionRef} id={id} className="fs on-yellow" aria-labelledby="fs-title">
+    <section ref={sectionRef} id={id} className="fs on-yellow" aria-labelledby={`${id}-title`}>
       {/* the rows of what has been passed, over the blocks: an index, the way back */}
       <nav ref={layer} className="fs-rows" aria-label={words.rows}>
         <ol>
@@ -815,7 +820,7 @@ function LineageGrid({
       {/* the yellow under the header: what scrolls up behind the rows never shows through the header */}
       <div className="fs-cap" aria-hidden="true" />
 
-      <h2 id="fs-title" className="visually-hidden">
+      <h2 id={`${id}-title`} className="visually-hidden">
         {words.title}
       </h2>
 

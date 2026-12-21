@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import '../facade/facade.css'
 import '../facade/unitized.css'
 import '../facade/overview.css'
@@ -8,8 +8,8 @@ import { setShared, type Ground } from '../three/stageStore'
 import { FacadePage, usePageMeta } from '../facade/Shell'
 import { usePageSteps } from '../facade/pageSteps'
 import { useIsCompact } from '../lib/motion'
-import { Hero } from './Hero'
-import { Answers } from './Answers'
+import { Opening } from './Opening'
+import { Comforts } from './Comforts'
 import { Muscle } from './Muscle'
 import { Say } from '../components/Say'
 import { Panels } from './Panels'
@@ -20,19 +20,20 @@ import { Performance } from './Performance'
 import { Precision } from './Precision'
 import { Partitions } from './Partitions'
 import { Streams, SystemRoute } from './Streams'
-import { STREAMS, THREE_IN_ONE, WALLS } from './content'
+import { MUSCLE, STREAMS, THREE_IN_ONE, WALLS } from './content'
 import { useRoute } from '../lib/router'
 
 /**
  * Insulated Curtain Walls (the Wall Panels page): one page, one continuous scroll, in the client's six sections (20 Dec
  * 2026), the grounds taking turns as on the other pages:
  *
- *   the opening        yellow: one panel, its three layers standing off each other and closing again
- *   1 the approach     yellow, pinned: the last panels lifted onto an industrial building, the fixing made from behind,
- *                      then through the wall to the concrete inside
- *   2 concrete muscle  warm white: the three impact tests
- *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; warm white: the
- *                      brochure's two panels, plain and decorative; yellow: 50, 75 or 100 mm, and the panel's
+ *   the opening        yellow: one panel, upright, its three layers standing off each other and closing again
+ *   1 the approach     yellow, pinned: the building grows out of that panel, its last one lifted in, the fixing made from
+ *                      behind, then through the wall to the concrete inside
+ *                      then what the wall does for the building, a screen each: heat, sound, fire, load
+ *   2 concrete muscle  black: its line; then the three impact tests, a screen each
+ *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; black: the brochure's two
+ *                      finishes, plain and decorative, to choose, on the panel pulled apart; yellow: 50, 75 or 100 mm, and the panel's
  *                      size against a person; black: its figures
  *   4 factory precision  yellow: how it is made, and a caliper on its edge; warm white: fixed from behind, the
  *                      brochure's three steps (cast in, lift, bolt from behind)
@@ -52,7 +53,6 @@ export default function WallPanels() {
     stream ? `${stream.name} · ${WALLS.title}` : WALLS.title,
     stream?.description ?? WALLS.description,
   )
-  const hero = useRef<HTMLElement>(null)
 
   // the header takes the ground of whatever is under it, the footer included
   useEffect(() => {
@@ -98,13 +98,14 @@ export default function WallPanels() {
     )
   return (
     <FacadePage>
+      <Opening />
       <div className="fu" data-ground="yellow">
-        <Hero sectionRef={hero} />
+        <Comforts />
+      </div>
+      <div className="fu" data-ground="black">
+        <Say kicker={MUSCLE.title.replace('.', '')} label={MUSCLE.title} text={MUSCLE.line} />
       </div>
       <div className="fu" data-ground="yellow">
-        <Answers />
-      </div>
-      <div className="fu" data-ground="light">
         <Muscle />
       </div>
       <div className="fu" data-ground="black">
@@ -113,7 +114,7 @@ export default function WallPanels() {
       <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
         <Panels which={100} />
       </div>
-      <div className="fu" data-ground="light">
+      <div className="fu" data-ground="black">
         <Finishes />
       </div>
       <div className="fu" data-ground="yellow">

@@ -105,7 +105,7 @@ const WORDS: Record<Which, Record<'intro' | 'whole', { head: string; about: stri
 }
 
 /** the panel's technical sheet, its diagrams large, and the way to open it (the wide screen's and a phone's) */
-function usePanelSheet(which: Which) {
+export function usePanelSheet(which: Which) {
   const [sheet, openSheet] = useSheet()
   // (the technical sheet, its diagrams large: made again only when its panel or its dialog changes, never on each step)
   const sheetEl = useMemo(

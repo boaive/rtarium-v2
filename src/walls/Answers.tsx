@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { damp, prefersReducedMotion, useIsCompact } from '../lib/motion'
 import { scrollToY } from '../lib/scroll'
-import { Stage3D, LabelProjector, Labels, type LabelSpec } from '../facade/three/Stage3D'
-import { createBus } from '../facade/three/kit'
+import type { LabelSpec } from '../facade/three/Stage3D'
+import type { LabelBus } from '../facade/three/kit'
 import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
 import { CurtainScene, zoomAt } from './three/CurtainScene'
 import type { Room } from './three/fit'
 import { ANSWERS, COMFORTS, type Answer, type Comfort } from './content'
 import { RunStations } from '../flooring/RunStations'
-import { StepFilm, TrackFilm } from '../facade/films'
+import { StepFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
@@ -62,7 +62,7 @@ function ComfortMark({ id, name }: { id: Comfort; name: string }) {
   )
 }
 
-const LABELS: LabelSpec[] = [
+export const LABELS: LabelSpec[] = [
   { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 5.8 m', dx: 46, dy: -30 },
   { id: 'bolt', anchor: 'c-bolt', text: 'Stainless L-bracket on a Z purlin, bolted into a cast-in ferrule', dx: 60, dy: -84 },
   { id: 'clean', anchor: 'c-clean', text: 'Nothing shows on the façade', dx: 60, dy: -70 },
@@ -79,7 +79,7 @@ const LABELS: LabelSpec[] = [
 ]
 /** each slide's labels, and when each is up (in the slide's own run, 0..1; to the words' going if no end) */
 const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
-  outside: [['lift', 0.54, 0.86]],
+  outside: [['lift', 0.78, 0.88]],
   behind: [
     ['bolt', 0.4, 0.62],
     ['clean', 0.76],
@@ -88,7 +88,7 @@ const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
 }
 
 /** screens of scroll for each slide: the way through the wall the longest */
-export const STRETCH = [2.6, 2.6, 4.2]
+export const STRETCH = [4.0, 2.6, 4.2]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -114,20 +114,29 @@ function goTo(k: number) {
   scrollToY(el.getBoundingClientRect().top + window.scrollY + s * window.innerHeight)
 }
 
-function AnswersWide() {
+/** what the opening's shared stage and this section's slides keep between them (Opening.tsx) */
+export interface ApproachStage {
+  t: Progress
+  bus: LabelBus
+  room: { current: Room }
+  edge: RefObject<HTMLDivElement | null>
+  shown: string[]
+  setShown: (f: (s: string[]) => string[]) => void
+}
+
+/**
+ * a wide screen's: the words and the bar, pinned, over the stage the page's opening shares with it (Opening.tsx), which
+ * it drives: `t`, where its run stands, the room the 3D keeps to, and which labels are up
+ */
+export function AnswersWide({ stage }: { stage: ApproachStage }) {
   const compact = useIsCompact()
+  const { t, room, edge, shown, setShown } = stage
   const section = useRef<HTMLElement>(null)
   const words = useRef<(HTMLDivElement | null)[]>([])
   const cells = useRef<(HTMLLIElement | null)[]>([])
   const pin = useRef<HTMLDivElement>(null)
   const roomEl = useRef<HTMLDivElement>(null)
-  const edge = useRef<HTMLDivElement>(null)
-  const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
-  const bus = useMemo(createBus, [])
   const [step, setStep] = useState(0)
-  const [shown, setShown] = useState<string[]>([])
-  /** the room the wall keeps to: right of the words to the bar's right, under the title, over the bar */
-  const room = useRef<Room>({ x: 0.36, y: 0.2, w: 0.6, h: 0.62 })
 
   useEffect(() => {
     const measure = () => {
@@ -160,7 +169,7 @@ function AnswersWide() {
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [compact])
+  }, [compact, room, edge])
 
   // left as the slab to slab's build is, by the page's stepper (usePageSteps): plays with the scroll going down, never
   // back, its bar playing it to a step; done where its last step has played out
@@ -285,7 +294,7 @@ function AnswersWide() {
       window.removeEventListener('resize', kick)
       cancelAnimationFrame(raf)
     }
-  }, [t])
+  }, [t, edge, setShown])
 
   // the labels change with the step, after the frame that moved the scene there: the scene, which draws only when asked,
   // is asked for one more, so the labels it places are the new step's, never the last one's left where they stood
@@ -296,15 +305,6 @@ function AnswersWide() {
   return (
     <section data-done={done} ref={section} id="wall-answers" className="fu-ans wp-ans on-yellow" aria-labelledby="wp-answers-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
-        <div className="fu-ans__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={ANSWERS.length} frames={193} />}>
-            <CurtainScene t={t} bus={bus} room={room} />
-            <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
-          </Stage3D>
-          <Labels bus={bus} labels={LABELS} shown={shown} />
-          <div ref={edge} className="wp-edge" />
-        </div>
-
         <h2 id="wp-answers-title" className="fu-ans__title">
           A smarter approach to wall systems.
         </h2>
@@ -334,7 +334,7 @@ export const PHONE_ZOOM = [0.92, 1.15, 1.35]
 export const PHONE_ROOM: { current: Room } = { current: { x: 0, y: 0, w: 1, h: 1 } }
 
 /**
- * a phone: the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
+ * a phone's (a wide screen's is AnswersWide, over the opening's stage): the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
  * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card; what
  * the inner face gives stands under the strip, an icon each
  */
@@ -362,7 +362,5 @@ export function Answers() {
         </ul>
       }
     />
-  ) : (
-    <AnswersWide />
-  )
+  ) : null
 }
