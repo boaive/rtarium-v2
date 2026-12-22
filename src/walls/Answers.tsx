@@ -1,80 +1,27 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { damp, prefersReducedMotion, useIsCompact } from '../lib/motion'
 import { scrollToY } from '../lib/scroll'
 import type { LabelSpec } from '../facade/three/Stage3D'
 import type { LabelBus } from '../facade/three/kit'
 import { smooth, type Progress } from '../facade/progress'
 import { StepBar } from '../facade/unitized/StepBar'
-import { CurtainScene, zoomAt } from './three/CurtainScene'
+import { CurtainScene } from './three/CurtainScene'
 import type { Room } from './three/fit'
-import { ANSWERS, COMFORTS, type Answer, type Comfort } from './content'
+import { ANSWERS, type Answer } from './content'
 import { RunStations } from '../flooring/RunStations'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
  * always in one place on the left (every name two lines, starting on one line), the 3D in the room right of them, a
  * bar along the foot. The client's scene (20 Dec 2026): an industrial building's last insulated curtain walls lifted
- * into place; their fixing, made from behind; then the camera goes through the wall to the concrete inner face, with
- * what is mounted on it and, over it, what it gives: load, thermal comfort, sound comfort and fire safety. The 3D never
- * leaves its room: a close look is cropped to it, and while the camera is in, the room shows its edge.
+ * into place, then their fixing, made from behind. The building stands in a box of its own (owner, 22 Dec 2026), which
+ * closes round it as it grows out of the opening's panel; the 3D is cropped to it.
  */
-
-/** what the inner face gives, each as a plain hairline drawing with a touch of yellow */
-const ICONS: Record<Comfort, ReactNode> = {
-  // a shelf on the wall, its load on it
-  load: (
-    <>
-      <path d="M5 3v18M5 15h15M5 20l6-5" />
-      <path className="wp-comfort__fill" d="M9 8h8v7H9z" />
-    </>
-  ),
-  // a thermometer against the wall
-  thermal: (
-    <>
-      <path d="M14 14.5V5.5a2.5 2.5 0 0 0-5 0v9a4.5 4.5 0 1 0 5 0ZM18 6h3M18 10h3" />
-      <circle className="wp-comfort__fill" cx="11.5" cy="18" r="2" />
-    </>
-  ),
-  // sound stopped at the wall
-  sound: (
-    <>
-      <path className="wp-comfort__fill" d="M11 3h4v18h-4z" />
-      <path d="M7.5 8.5a5 5 0 0 1 0 7M4.5 6a9 9 0 0 1 0 12M19 11v2" />
-    </>
-  ),
-  // a flame
-  fire: (
-    <>
-      <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C10 8 11 9 11.5 10.5 12.5 8.5 12.5 5.5 12 3Z" />
-      <path className="wp-comfort__fill" d="M12 20a2.5 2.5 0 0 1-2.5-2.5c0-1.8 1.5-2.3 2.5-4 1 1.7 2.5 2.2 2.5 4A2.5 2.5 0 0 1 12 20Z" />
-    </>
-  ),
-}
-function ComfortMark({ id, name }: { id: Comfort; name: string }) {
-  return (
-    <span className="wp-comfort">
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-        {ICONS[id]}
-      </svg>
-      {name}
-    </span>
-  )
-}
 
 export const LABELS: LabelSpec[] = [
   { id: 'lift', anchor: 'c-lift', text: 'One panel, up to 5.8 m', dx: 46, dy: -30 },
-  { id: 'bolt', anchor: 'c-bolt', text: 'Stainless L-bracket on a Z purlin, bolted into a cast-in ferrule', dx: 60, dy: -84 },
+  { id: 'bolt', anchor: 'c-bolt', text: 'L-bracket, bolted into a cast-in ferrule', dx: 40, dy: -64 },
   { id: 'clean', anchor: 'c-clean', text: 'Nothing shows on the façade', dx: 60, dy: -70 },
-  { id: 'section', anchor: 'c-section', text: 'Concrete, core, concrete', dx: 46, dy: -56 },
-  ...COMFORTS.map(
-    ({ id, name }, i): LabelSpec => ({
-      id,
-      anchor: `c-${id}`,
-      text: <ComfortMark id={id} name={name} />,
-      dx: [-40, -50, -46, -40][i],
-      dy: [84, -58, -44, 52][i],
-    }),
-  ),
 ]
 /** each slide's labels, and when each is up (in the slide's own run, 0..1; to the words' going if no end) */
 const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
@@ -83,11 +30,10 @@ const SHOWN: Record<Answer['id'], [string, number, number?][]> = {
     ['bolt', 0.4, 0.62],
     ['clean', 0.76],
   ],
-  inside: [['section', 0.26, 0.4], ...COMFORTS.map(({ id }, i): [string, number] => [id, 0.74 + 0.035 * i])],
 }
 
-/** screens of scroll for each slide: the way through the wall the longest */
-export const STRETCH = [4.0, 2.6, 4.2]
+/** screens of scroll for each slide */
+export const STRETCH = [4.0, 2.6]
 const RUN = STRETCH.reduce((a, b) => a + b, 0)
 const START = STRETCH.map((_, k) => STRETCH.slice(0, k).reduce((a, b) => a + b, 0))
 const N = ANSWERS.length
@@ -118,7 +64,8 @@ export interface ApproachStage {
   t: Progress
   bus: LabelBus
   room: { current: Room }
-  edge: RefObject<HTMLDivElement | null>
+  /** the box the building stands in, set to the room's place (`--x`, `--y`, `--w`, `--h` on the stage) */
+  frame: { current: HTMLElement | null }
   shown: string[]
   setShown: (f: (s: string[]) => string[]) => void
 }
@@ -129,7 +76,7 @@ export interface ApproachStage {
  */
 export function AnswersWide({ stage }: { stage: ApproachStage }) {
   const compact = useIsCompact()
-  const { t, room, edge, shown, setShown } = stage
+  const { t, room, frame, shown, setShown } = stage
   const section = useRef<HTMLElement>(null)
   const words = useRef<(HTMLDivElement | null)[]>([])
   const cells = useRef<(HTMLLIElement | null)[]>([])
@@ -155,20 +102,15 @@ export function AnswersWide({ stage }: { stage: ApproachStage }) {
         const y1 = bar.top - 32
         room.current = { x: (x0 - p.left) / p.width, y: (y0 - p.top) / p.height, w: (bar.right - x0) / p.width, h: (y1 - y0) / p.height }
       }
-      // the room's edge, shown while the camera is in close
-      const e = edge.current
-      if (e) {
-        const r = room.current
-        e.style.left = `${(r.x * 100).toFixed(3)}%`
-        e.style.top = `${(r.y * 100).toFixed(3)}%`
-        e.style.width = `${(r.w * 100).toFixed(3)}%`
-        e.style.height = `${(r.h * 100).toFixed(3)}%`
-      }
+      // the box round it
+      const r = room.current
+      const e = frame.current
+      ;(['x', 'y', 'w', 'h'] as const).forEach((k) => e?.style.setProperty(`--${k}`, `${(r[k] * 100).toFixed(3)}%`))
     }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [compact, room, edge])
+  }, [compact, room, frame])
 
   // left as the slab to slab's build is, by the page's stepper (usePageSteps): plays with the scroll going down, never
   // back, its bar playing it to a step; done where its last step has played out
@@ -202,7 +144,6 @@ export function AnswersWide({ stage }: { stage: ApproachStage }) {
           c.style.setProperty('--c', (k < N - 1 ? smooth(0.88, 1, f) : 0).toFixed(4))
         }
       })
-      edge.current?.style.setProperty('--z', zoomAt(p).toFixed(3))
     }
     const tick = (now: number) => {
       raf = 0
@@ -293,7 +234,7 @@ export function AnswersWide({ stage }: { stage: ApproachStage }) {
       window.removeEventListener('resize', kick)
       cancelAnimationFrame(raf)
     }
-  }, [t, edge, setShown])
+  }, [t, setShown])
 
   // the labels change with the step, after the frame that moved the scene there: the scene, which draws only when asked,
   // is asked for one more, so the labels it places are the new step's, never the last one's left where they stood
@@ -329,13 +270,12 @@ export function AnswersWide({ stage }: { stage: ApproachStage }) {
 /** a phone: each slide's share of time (RunStations), the wide screen's a little shorter; its zoom in the card; and the
  * room the scene takes there, the whole card */
 export const PHONE_STRETCH = STRETCH.map((x) => x / 1.3)
-export const PHONE_ZOOM = [0.92, 1.15, 1.35]
+export const PHONE_ZOOM = [0.92, 1.15]
 export const PHONE_ROOM: { current: Room } = { current: { x: 0, y: 0, w: 1, h: 1 } }
 
 /**
  * a phone's (a wide screen's is AnswersWide, over the opening's stage): the slides as the Unitized page's answers (RunStations: Stations, the solution's card), each played live in
- * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card; what
- * the inner face gives stands under the strip, an icon each
+ * the card, no labels over it (the step's name and line under the card say it), the whole scene inside the card
  */
 export function Answers() {
   return useIsCompact() ? (
@@ -351,15 +291,6 @@ export function Answers() {
       zoom={PHONE_ZOOM}
       center
       controls
-      foot={
-        <ul className="wp-comforts" aria-label="What the inner face gives">
-          {COMFORTS.map((c) => (
-            <li key={c.id}>
-              <ComfortMark {...c} />
-            </li>
-          ))}
-        </ul>
-      }
     />
   ) : null
 }

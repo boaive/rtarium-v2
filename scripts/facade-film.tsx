@@ -58,7 +58,6 @@
 //   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
 //   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
 //   wp-answers      the Wall Panels approach's card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
-//   wp-precision    the caliper in its box on a phone (walls/Precision), played once (--size 340x272)
 //   wp-panel30, wp-panel100 the panels' cards on a phone (walls/Panels: PanelsPhone), on the grey card (--size 300x226)
 //   wp-<stream>     a stream's building in its card (walls/Streams: StreamsCards), as systems-<id> (--size 300x406)
 //
@@ -132,8 +131,6 @@ import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/Floor
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
 import { PHONE_ROOM as WP_ANSWER_ROOM, PHONE_STRETCH as WP_ANSWER_STRETCH, PHONE_ZOOM as WP_ANSWER_ZOOM } from '../src/walls/Answers'
 import { CurtainScene, SLIDES as WP_SLIDES } from '../src/walls/three/CurtainScene'
-import { CALIPER_SHOT } from '../src/walls/Precision'
-import { CALIPER_SIZE, CALIPER_STILL, CaliperScene } from '../src/walls/three/CaliperScene'
 import { CellRig } from '../src/facade/three/CellRig'
 import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun, tAt as wpTAt } from '../src/walls/Panels'
 import { TRIO as WP_TRIO } from '../src/walls/Streams'
@@ -1355,39 +1352,6 @@ function PanelStory({ s, which, bus, room, focus, live }: { s: Progress; which: 
   return <PieceStage t={t} bus={bus} room={room} focus={focus} live={live} />
 }
 
-/** the caliper's black box (walls.css `.wp-made__box`: radial-gradient(70% 60% at 50% 45%, #26241f, #080808 78%)) */
-function caliperGround(g: CanvasRenderingContext2D, w: number, h: number) {
-  g.save()
-  g.fillStyle = '#080808'
-  g.fillRect(0, 0, w, h)
-  g.translate(w * 0.5, h * 0.45)
-  g.scale(w * 0.7, h * 0.6)
-  const r = g.createRadialGradient(0, 0, 0, 0, 0, 1)
-  r.addColorStop(0, '#26241f')
-  r.addColorStop(0.78, '#080808')
-  r.addColorStop(1, '#080808')
-  g.fillStyle = r
-  g.fillRect(-1, -1, 2, 2)
-  g.restore()
-}
-/** factory precision (walls/Precision): the caliper closing on the panel's edge, twice, then held on its reading; a phone's box or a wide screen's */
-function WpPrecision() {
-  const live = useMemo(() => ({ current: true }), [])
-  const shot = useMemo(() => () => CALIPER_SHOT, [])
-  const step = useMemo(() => (seconds: number) => advance(seconds), [])
-  const clockAt = useMemo(() => (s: number) => s, [])
-  useFilm(Math.ceil(CALIPER_STILL) + 1, 0, caliperGround, step, clockAt)
-  return (
-    <Frame background="#080808">
-      <Stage3D shadows keyLight={false} film>
-        <CellRig shotAt={shot} size={CALIPER_SIZE} live={live} />
-        <MovingKeyLight focus={CALIPER_SHOT.target} reach={0.8} offset={[-4, 10, 7.5]} />
-        <CaliperScene live={live} />
-      </Stage3D>
-    </Frame>
-  )
-}
-
 /** a stream's building going up on a wide screen (walls/Streams: BuildPinned), its whole play (9 s) */
 function WideStreamBuild({ id }: { id: BuildId }) {
   const bus = useMemo(createBus, [])
@@ -1435,7 +1399,6 @@ function Film() {
   const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
   if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
   if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
-  if (scene === 'wp-precision') return <WpPrecision />
   if (scene === 'wp-answers') return <WpAnswers />
   if (scene === 'wp-panel30') return <WpPanel which={30} />
   if (scene === 'wp-panel100') return <WpPanel which={100} />

@@ -29,8 +29,7 @@
   height: auto;
   background: none;
 }
-.wp-open__stage[data-opening] .fc-pin,
-.wp-open__stage[data-opening] .wp-edge {
+.wp-open__stage[data-opening] .fc-pin {
   visibility: hidden;
 }
 .wp-open > .fu {
@@ -752,7 +751,7 @@ html.sheet-open {
   }
 }
 
-/* ---- the room's edge while a camera is in close (the approach, a build) ---- */
+/* ---- the room's edge while a camera is in close (a build) ---- */
 
 /* the 3D is cropped to its room; while a slide looks closer, the room shows its edge, corners first */
 .wp-edge {
@@ -783,6 +782,24 @@ html.sheet-open {
   bottom: -1px;
   border-right-width: 2px;
   border-bottom-width: 2px;
+}
+
+/* ---- the box the building stands in (the approach): it comes in round it as it grows out of the opening ---- */
+
+.wp-box {
+  position: absolute;
+  left: var(--x, 36%);
+  top: var(--y, 20%);
+  width: var(--w, 60%);
+  height: var(--h, 62%);
+  background: #f3f0e8;
+  opacity: var(--box, 0);
+}
+/* (its labels over what it shows, each on the box's own ground) */
+.wp-open__stage .fc-pin__tag {
+  padding: 5px 9px;
+  background: #f3f0e8;
+  color: var(--black);
 }
 /* ---- a stream, built: what was built, its figures, and the way into its case study ------------- */
 
@@ -1160,63 +1177,6 @@ html.sheet-open {
   text-wrap: pretty;
 }
 
-/* ---- what the inner face gives: an icon and its name, over the interior; in a row under a phone's card ---- */
-
-.wp-comfort {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-}
-.wp-comfort svg {
-  flex: none;
-}
-.wp-comfort path,
-.wp-comfort circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.wp-comfort .wp-comfort__fill {
-  fill: var(--yellow);
-}
-/* (over the room: on black, so the four stand out from the concrete) */
-.wp-ans .fc-pin:has(.wp-comfort) {
-  --fg: var(--white);
-  --bg: var(--black);
-}
-.wp-ans .fc-pin:has(.wp-comfort) .fc-pin__tag {
-  padding: 8px 14px 8px 10px;
-}
-.wp-ans .fc-pin:has(.wp-comfort)::before {
-  background: var(--yellow);
-}
-.wp-comforts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.wp-comforts svg {
-  width: 22px;
-  height: 22px;
-}
-.wp-comforts .wp-comfort {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  font-size: 0.7rem;
-  line-height: 1.2;
-}
-/* (on yellow, the touch of colour is white) */
-.wp-comforts .wp-comfort__fill {
-  fill: var(--white);
-}
-
 /* ---- a story's box with a figure in it (what the wall does) ---- */
 
 .wp-fact {
@@ -1360,152 +1320,8 @@ html.sheet-open {
   }
 }
 
-/* ---- rows and cells that rise in turn as their screen arrives ---- */
+/* ---- a scene's black box (the thicknesses) ---- */
 
-.wp-perf__cell,
-.wp-made__points li {
-  opacity: 0;
-  transform: translateY(12px);
-}
-.is-in .wp-perf__cell,
-.wp-made__points.is-in li {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.5s var(--ease-out),
-    transform 0.6s var(--ease-out);
-  transition-delay: calc(0.15s + var(--i) * 0.1s);
-}
-@media (prefers-reduced-motion: reduce) {
-  .wp-perf__cell,
-  .wp-made__points li {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* ---- performance at a glance: the figures, large, on hairlines ---- */
-
-.wp-perf {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(24px, 5vh, 56px);
-  min-height: 100lvh;
-  padding: calc(var(--nav-h) + clamp(24px, 5vh, 56px)) var(--gutter) clamp(28px, 6vh, 64px);
-  background: var(--black);
-  color: var(--white);
-}
-.wp-perf .wp-h {
-  color: var(--yellow);
-}
-.wp-perf__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  margin: 0;
-  border-top: 1px solid var(--line);
-}
-.wp-perf__cell {
-  display: grid;
-  align-content: start;
-  gap: clamp(8px, 1.6vh, 16px);
-  padding: clamp(16px, 2.8vh, 28px) clamp(16px, 2vw, 32px) clamp(16px, 2.8vh, 28px) 0;
-  border-bottom: 1px solid var(--line);
-}
-.wp-perf__cell:not(:nth-child(3n + 1)) {
-  padding-left: clamp(16px, 2vw, 32px);
-  border-left: 1px solid var(--line);
-}
-.wp-perf__cell dt {
-  font-size: var(--t-small);
-  font-weight: 700;
-}
-.wp-perf__value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.18em;
-  font-size: clamp(2.6rem, min(5.2vw, 9.4vh), 5.8rem);
-  font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 0.95;
-  color: var(--yellow);
-  font-variant-numeric: tabular-nums;
-}
-.wp-perf__value.is-second {
-  font-size: clamp(1.5rem, min(2.5vw, 4.4vh), 2.7rem);
-  letter-spacing: -0.045em;
-}
-.wp-perf__value small {
-  font-size: max(0.95rem, 0.3em);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.wp-perf__value em {
-  flex-basis: 100%;
-  margin-top: 6px;
-  font-size: var(--t-small);
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.3;
-  color: var(--on-dark-2);
-}
-
-/* ---- factory precision: the words, the size large, and the caliper in its box ---- */
-
-.wp-made {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: clamp(24px, 4vw, 72px);
-  min-height: 100lvh;
-  padding: calc(var(--nav-h) + clamp(20px, 4vh, 44px)) var(--gutter) clamp(28px, 6vh, 64px);
-  background: var(--yellow);
-  color: var(--black);
-}
-.wp-made__words {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(14px, 2.4vh, 24px);
-}
-.wp-made__size {
-  margin-top: clamp(6px, 1.6vh, 16px);
-  font-size: var(--t-lead);
-  font-weight: 600;
-}
-.wp-made__size strong {
-  display: block;
-  font-size: clamp(1.7rem, min(2.9vw, 5.2vh), 3.2rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.04;
-}
-.wp-made__points {
-  max-width: 34rem;
-  margin: clamp(6px, 1.6vh, 16px) 0 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--line);
-}
-.wp-made__points li {
-  position: relative;
-  padding: clamp(10px, 1.7vh, 16px) 0 clamp(10px, 1.7vh, 16px) 26px;
-  border-top: 1px solid var(--line);
-  font-size: var(--t-body);
-  font-weight: 600;
-  line-height: 1.35;
-}
-.wp-made__points li::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: calc(clamp(10px, 1.7vh, 16px) + 0.5em);
-  width: 8px;
-  height: 8px;
-  background: var(--black);
-}
 .wp-made__box {
   position: relative;
   min-height: 0;
@@ -1514,6 +1330,11 @@ html.sheet-open {
 .wp-made__box .fc-canvas {
   position: absolute;
   inset: 0;
+}
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .wp-made__box {
+    aspect-ratio: 5 / 4;
+  }
 }
 
 /* ---- plain or decorative: Home's three elements (story.css, .system), the finish to choose ---- */
@@ -1757,255 +1578,19 @@ html.sheet-open {
   font-weight: 500;
   color: var(--fg-2);
 }
-
-/* ---- fixed from behind: three steps, each its model in a yellow disc (one canvas over the row) ---- */
-
-.wp-fix {
-  display: grid;
-  align-content: center;
-  gap: clamp(18px, 3.4vh, 40px);
-  min-height: 100lvh;
-  padding: calc(var(--nav-h) + clamp(20px, 4vh, 44px)) var(--gutter) clamp(28px, 6vh, 64px);
-  background: var(--white);
-  color: var(--black);
-}
-/* (its shape the scene's own: the three models stand over the discs' middles, 27% either side of the row's; never
-   more than about half the screen tall, so the steps' words stay in view under it) */
-.wp-fix__row,
-.wp-fix__steps {
-  width: min(100%, 150vh);
-  margin-inline: auto;
-}
-.wp-fix__row {
-  position: relative;
-  aspect-ratio: 3.2 / 1;
-}
-.wp-fix__discs {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding-inline: 9.5%;
-}
-.wp-fix__cell {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.wp-fix__disc {
-  width: 70%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--yellow);
-}
-.wp-fix__num {
-  position: absolute;
-  left: 2%;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: clamp(3rem, min(9vw, 15vh), 9rem);
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 1;
-}
-.wp-fix__stage {
-  position: absolute;
-  inset: 0;
-}
-.wp-fix__stage .fc-canvas {
-  position: absolute;
-  inset: 0;
-}
-.wp-fix__steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(16px, 3vw, 48px);
-  margin-block: 0;
-  padding: 0 9.5%;
-  list-style: none;
-  text-align: center;
-}
-.wp-fix__steps li {
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.6s ease calc(var(--i) * 0.12s),
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.12s);
-}
-.wp-fix__steps.is-in li {
-  opacity: 1;
-  transform: none;
-}
-.wp-fix__steps h3 {
-  font-size: var(--t-lead);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.wp-fix__steps p {
-  margin-top: 6px;
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--on-light-2);
-}
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
-  .wp-size,
-  .wp-fix {
+  .wp-size {
     min-height: 0;
     padding-block: calc(var(--nav-h) + 24px) 48px;
   }
   .wp-size__grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* (a phone: the boxes their own shapes, over the shared 5:4, so the pieces fill them and the names stay under them) */
+  /* (a phone: the box its own shape, over the shared 5:4, so the pieces fill it and the names stay under them) */
   .wp-made__box.wp-size__box {
     aspect-ratio: 2.9 / 1.7;
   }
   .wp-size__fig {
     width: min(100%, 11rem);
-  }
-  .wp-fix__steps {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0;
-    text-align: left;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wp-fix__steps li {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* ---- solid wall panels: what they are for, before the panel is opened ---- */
-
-.wp-part {
-  display: grid;
-  align-items: center;
-  min-height: 100lvh;
-  padding: calc(var(--nav-h) + 24px) var(--gutter) clamp(28px, 6vh, 64px);
-  background: var(--black);
-  color: var(--white);
-}
-.wp-part .wp-h {
-  color: var(--yellow);
-}
-.wp-part__in {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(32px, 7vw, 130px);
-  opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity 0.6s var(--ease-out),
-    transform 0.8s var(--ease-out);
-}
-.wp-part__in.is-in {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wp-part__in {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-.wp-part__words {
-  display: grid;
-  align-content: start;
-  gap: clamp(16px, 2.8vh, 28px);
-}
-.wp-part .wp-lede {
-  color: var(--white);
-}
-.wp-part__side {
-  display: grid;
-  align-content: start;
-  gap: var(--s-4);
-}
-.wp-part__figs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 0 0 clamp(12px, 3vh, 32px);
-  border-top: 1px solid var(--line);
-}
-.wp-part__figs > div {
-  display: grid;
-  gap: 8px;
-  padding: clamp(14px, 2.4vh, 24px) 14px 0 0;
-}
-.wp-part__figs > div + div {
-  padding-left: clamp(16px, 2vw, 32px);
-  border-left: 1px solid var(--line);
-}
-.wp-part__figs dt,
-.wp-part__label {
-  font-size: var(--t-small);
-  font-weight: 700;
-}
-.wp-part__figs dd {
-  font-size: clamp(2.6rem, min(5.2vw, 9.4vh), 5.8rem);
-  font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 0.95;
-  color: var(--yellow);
-}
-.wp-part__figs small {
-  font-size: 0.3em;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.wp-part__uses {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--line);
-}
-.wp-part__uses li {
-  padding: clamp(8px, 1.4vh, 13px) 0;
-  border-top: 1px solid var(--line);
-  font-size: var(--t-body);
-  font-weight: 500;
-}
-
-@media (max-width: 860px), (max-aspect-ratio: 4/5) {
-  .wp-perf {
-    min-height: 0;
-    padding-block: calc(var(--nav-h) + 24px) 48px;
-  }
-  .wp-perf__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: auto;
-  }
-  .wp-perf__cell,
-  .wp-perf__cell:not(:nth-child(3n + 1)) {
-    padding: 18px 10px 22px 0;
-    border-left: 0;
-  }
-  .wp-perf__cell:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid var(--line);
-  }
-  .wp-perf__value {
-    font-size: 2.5rem;
-  }
-  .wp-made {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    padding-block: calc(var(--nav-h) + 24px) 48px;
-  }
-  .wp-made__box {
-    aspect-ratio: 5 / 4;
-  }
-  .wp-part {
-    min-height: 0;
-    padding-block: calc(var(--nav-h) + 24px) 48px;
-  }
-  .wp-part__in {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
   }
 }

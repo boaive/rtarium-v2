@@ -48,8 +48,7 @@ const WALLS_DESCRIPTION =
   'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 5.8 m high.'
 const WALLS_BODY = [
   'One panel. Exterior finish, insulation and interior wall in a single factory-made element, up to 5.8 m high.',
-  'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean. Inside, the building gets a durable concrete surface with thermal, acoustic and fire protection built in.',
-  'Solid wall panels for interiors: the same RTARIUM strength in a slim, single-layer 30 mm panel, for internal partitions, service shafts and separating walls.',
+  'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean. Thermal, acoustic and fire protection are built in.',
 ]
 
 /**
@@ -72,7 +71,7 @@ export const PAGES = [
     links: [
       { path: '/advanced-flooring', label: 'Advanced Flooring', line: 'An intermediate reinforcement layer for thin, high-performance concrete overlays on structural slabs.' },
       { path: '/facade-cladding', label: 'Façade & Cladding', line: 'Textile reinforced concrete for façade and cladding panels: thinner, lighter, stronger, with in-built anchors.' },
-      { path: '/wall-panels', label: 'Wall Panels', line: 'Insulated curtain walls: exterior finish, insulation and interior wall in one panel, 50, 75 or 100 mm, up to 5.8 m high. And 30 mm solid panels for partitions.' },
+      { path: '/wall-panels', label: 'Wall Panels', line: 'Insulated curtain walls: exterior finish, insulation and interior wall in one panel, 50, 75 or 100 mm, up to 5.8 m high.' },
     ],
   },
   {

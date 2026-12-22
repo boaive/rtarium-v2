@@ -86,11 +86,11 @@ export const PAIRED = {
 } as const
 
 /**
- * A smarter approach to wall systems: the client's paragraph, told in the scene's three steps (outside, the fixing,
- * through the wall to the inside), a name and its own sentences each.
+ * A smarter approach to wall systems: the client's paragraph, told in the scene's two steps (outside, the fixing), a
+ * name and its own sentences each.
  */
 export interface Answer {
-  id: 'outside' | 'behind' | 'inside'
+  id: 'outside' | 'behind'
   /** the name as it is set, in two lines (each short enough for the words' column) */
   head: [string, string]
   /** its cell in the bar */
@@ -110,21 +110,8 @@ export const ANSWERS: Answer[] = [
     bar: 'Fixed from behind',
     line: 'Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean.',
   },
-  {
-    id: 'inside',
-    head: ['Concrete', 'inside.'],
-    bar: 'Through to the inside',
-    line: 'Inside, the building gets a durable concrete surface with thermal, acoustic and fire protection built in.',
-  },
 ]
-/** what the inner face gives, over the interior, each with its icon */
 export type Comfort = 'load' | 'thermal' | 'sound' | 'fire'
-export const COMFORTS: { id: Comfort; name: string }[] = [
-  { id: 'load', name: 'Load resting on the wall' },
-  { id: 'thermal', name: 'Thermal comfort' },
-  { id: 'sound', name: 'Sound comfort' },
-  { id: 'fire', name: 'Fire safety' },
-]
 
 /**
  * The four told one at a time, as the Façade page tells what RTARIUM replaces (Lineage): what the wall does, in the
@@ -139,7 +126,7 @@ export interface ComfortStory {
   /** the one large line */
   line: string
   figure: { value: string; unit: string; name: string }
-  marks: [string, string, string]
+  marks: [string, string, string?]
 }
 export const COMFORT_WORDS = { title: 'What the wall does for the building', rows: 'What the wall does', by: 'What does it', line: 'What you get', figure: 'Data sheet, 100 mm panel' }
 export const COMFORT_STORIES: ComfortStory[] = [
@@ -175,9 +162,9 @@ export const COMFORT_STORIES: ComfortStory[] = [
     name: 'Load on the wall',
     full: 'A concrete face, ready to mount on',
     by: 'Ferrules cast into the panel. No sub-frame.',
-    line: 'Shelves, fixtures and services mount to the inner face.',
+    line: 'Fixtures and services mount straight to the inner face.',
     figure: { value: '1.98', unit: 'kN', name: 'Anchor pull-out, safe working load' },
-    marks: ['Straight onto the wall', 'Cast-in ferrule', 'Concrete inside'],
+    marks: ['Straight onto the wall', 'Cast-in ferrule'],
   },
 ]
 
@@ -232,7 +219,6 @@ export const FINISHES = {
   title: 'Plain or decorative.',
   answer: 'One panel.',
   choose: 'Outer finish',
-  parts: { mesh: 'RTARIUM mesh', core: 'Insulated core', inner: 'Concrete inside' },
   line: 'Slim insulated walls, made to custom sizes. Two concrete skins around an insulation core. Choose a plain or a decorative finish.',
   finishes: [
     { id: 'plain', short: 'Plain', name: 'Plain finish', line: 'Smooth concrete, as it leaves the mould.' },
@@ -246,67 +232,6 @@ export const SIZES = {
   line: 'The same two concrete skins each time; the insulation core between them is what changes.',
   thicks: PAIRED.thicks,
   size: { name: 'Length × width', line: `${PAIRED.length} m × ${PAIRED.width} m, next to a 1.8 m person.` },
-}
-
-/** Fixed from behind: the brochure's three steps ("Fixed from behind. Your finish stays clean.") */
-export const FIXING = {
-  title: ['Fixed from behind.', 'Your finish stays clean.'] as [string, string],
-  steps: [
-    { id: 'cast', name: 'Cast in', line: 'M6, M8 or M10 ferrules sit between the mesh layers before the panel is cast, so the reinforcement surrounds every fixing.' },
-    { id: 'lift', name: 'Lift', line: 'The panel is lifted using its ferrule inserts and guided into place on the frame.' },
-    { id: 'bolt', name: 'Bolt from behind', line: 'A bracket joins the ferrule to the frame. No welding, and no drilling through the face.' },
-  ],
-}
-
-/**
- * Performance at a glance: the data sheet's figures for the insulated panel. (`review` ships with the page, so it only
- * says what to confirm. Why: U 0.44 for the whole assembly is an R of about 2.27, so R >= 2.43 can only be the core's
- * alone ("Total / Core Only"); the page said fire-rated for 4 hours, 74 kg/m² and 72 kg per point until 20 Dec 2026, and
- * two 15 mm leaves at 2,350 kg/m³ come to 70 kg/m² before the core; the copy says "110 mm standard", the data sheet and
- * the drawings 100. 21 Dec 2026, the owner: the brochure's figures throughout, so 50, 75 or 100 mm and 66–67 kg/m² (the
- * data sheet's 60); the thermal, sound, fire and anchor figures are the data sheet's, for the 100 mm panel.)
- */
-export const PERFORMANCE: { name: string; values: [string, string, string?][]; review?: string }[] = [
-  {
-    name: 'Thermal performance',
-    values: [
-      ['0.44', 'W/m²·K', 'U-value'],
-      ['≥ 2.43', 'm²·K/W', 'R-value'],
-    ],
-    review: 'Confirm the R-value: the whole assembly’s, or the core’s alone.',
-  },
-  { name: 'Sound transmission', values: [['44', 'dB', 'STC / Rw']], review: 'Confirm: STC or Rw.' },
-  { name: 'Fire rating', values: [['60', 'minutes', 'EN 13501']], review: 'Confirm the class (EI, REI).' },
-  {
-    name: 'Anchor pull-out strength',
-    values: [
-      ['1.98', 'kN', 'safe working load'],
-      ['6.28', 'kN', 'mean ultimate'],
-    ],
-    review: 'Confirm for this panel.',
-  },
-  { name: 'Panel thickness', values: [['50, 75 or 100', 'mm']], review: 'The figures above are for the 100 mm panel.' },
-  { name: 'Weight', values: [['66–67', 'kg/m²', 'approximate, finished panel']] },
-]
-
-/** Factory precision */
-export const PRECISION = {
-  title: 'Factory precision.',
-  line: 'Made to size, made to order, made under controlled conditions.',
-  size: 'Up to 5.8 m long',
-  sizeLine: 'and 1.2 m wide, in 50, 75 or 100 mm.',
-  points: ['Consistent dimensions and finish, panel after panel', 'Fewer site trades: no masonry, plaster, separate insulation or sub-frame', 'Faster installation and a cleaner site'],
-}
-
-/** Solid wall panels, for internal partitions */
-export const PARTITIONS = {
-  title: 'Solid wall panels for interiors.',
-  lines: ['The same RTARIUM strength in a slim, single-layer panel.', 'Ideal for internal partitions, service shafts and separating walls, where fire, sound and durability matter more than insulation.'],
-  figures: [
-    ['Thickness', '30', 'mm'],
-    ['Max height', '5.8', 'm'],
-  ] as [string, string, string][],
-  uses: ['Plant rooms', 'Stair cores', 'Warehouses', 'Labour accommodation', 'Institutional buildings'],
 }
 
 /** the case studies: each one's building, drawn as the panels go onto it; its card shows a still of that build, finished (owner: our own renders, no stock photographs) */
@@ -356,7 +281,6 @@ export const REVIEW = {
   core: 'The client\'s brief says "70mm XPS core"; the section sketch says "70mm THK EPS/SPS". Published as EPS/SPS (owner, 2 Nov 2026).',
   caseStudy: 'Illustrative case study, drafted from the brief\'s figures (owner, 2 Nov 2026); its quantities are computed from the 3D building and the panels\' own figures. No programme, cost or result is given by the client, so none is claimed. Review before publishing.',
   tests: 'Results to come, with the laboratory’s report.',
-  partitions: 'Fire rating and sound transmission to come. Confirm the thickness and height.',
 }
 
 /**

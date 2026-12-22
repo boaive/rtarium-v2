@@ -559,3 +559,20 @@ behind (`Stage3D release`). On a phone the page has eight: the tests are drawn i
 **With no 3D** the new sections show pictures (`public/img/walls/approach-*`, `comfort-*`, `test-*`, `finish-*`,
 `panel-upright`). The films `wp-hero*`, `wp-answers*` and `wp-tests-wide` are no longer used; the other `wp-` films still show
 the panels as they were before this round (they need ffmpeg to record again).
+
+## The Wall Panels page, reviewed again (22 December 2026, evening)
+
+Owner's nine points. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The building in a box | `Opening`/`.wp-box`: closes round it as it grows out of the panel; `CurtainScene` is cropped to it (`boxAt`), its whole yard inside (`BOXED`) |
+| The shelves inside, picture and words, gone | `ANSWERS` is two steps; the way through the wall and the inner face are out of `CurtainScene` |
+| Hot, cool and fire as the Stud Frame's breeze, in their own colours | `ComfortScene`: `Air` (fine straight streaks) |
+| Sound as blue convex lines passing | `ComfortScene`: `Sound` |
+| The load, minimal | `ComfortScene`: `Load`, one weight on one bolt in its ferrule |
+| The impacts in "Where the screed fails" layout | `Muscle` on `FailGrid` (flooring/FailCards); a phone keeps its held screen in that style |
+| The two finishes as just the panel | `three/FinishPanel` (was `FinishStack`) |
+| Removed | Performance at a glance, Factory precision, Fixed from behind, Solid wall panels (both screens). The data-sheet figures stay in the technical sheet and the four comforts |
+
+The stills for no 3D were taken again. No longer used: the films `wp-precision*`, `wp-panel30*`, `wp-answers*`.

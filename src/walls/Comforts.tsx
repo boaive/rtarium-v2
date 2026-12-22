@@ -14,13 +14,15 @@ import { COMFORT_STORIES, COMFORT_WORDS, type Comfort } from './content'
  * What the wall does for the building, told as the Façade page tells what RTARIUM replaces (owner, 21 Dec 2026: "like the
  * 1 steel bar, 2 GFRC section"): thermal comfort, sound comfort, fire safety, and the load it carries, a full screen each,
  * in four boxes about one crossing (Lineage), every one in the same places and colours (owner, 22 Dec 2026). Each has its
- * own scene, told the same quiet way, in streams of light: hot air and noise turned back at the wall, flames up its face,
- * the weight on its shelves running down into it; and, where the façade has a photograph, the data sheet's figure. A
+ * own scene, told plainly: hot and cool air in the Stud Frame's fine streaks, noise as blue arcs passing, one weight hung
+ * from one bolt; and, where the façade has a photograph, the data sheet's figure. A
  * phone: cards stacked one on another, each its drawing, moving.
  */
 
 /** seen on the cut edge, a little of the inner face in view */
 const SHOT: CellShot = { target: COMFORT_TARGET, azim: 25, elev: 12, zoom: 1, sway: 4 }
+/** the load: closer, on the one bolt and its weight */
+const LOAD_SHOT: CellShot = { ...SHOT, target: [0.1, 0.77, 0.1], azim: 30, zoom: 1.16 }
 const KEY: [number, number, number] = [3.4, 8, 7.5]
 
 function Scene({ k }: { k: number }) {
@@ -28,12 +30,12 @@ function Scene({ k }: { k: number }) {
   const bus = useMemo(createBus, [])
   const host = useRef<HTMLDivElement>(null)
   const live = useLive(host)
-  const shot = useMemo(() => () => SHOT, [])
+  const shot = useMemo(() => () => (c.id === 'load' ? LOAD_SHOT : SHOT), [c])
   const marks = useMemo<LabelSpec[]>(
     () => [
-      { id: 'a', anchor: 'c-a', text: c.marks[0], dx: c.id === 'load' ? 74 : -34, dy: c.id === 'load' ? -84 : -64 },
-      { id: 'b', anchor: 'c-b', text: c.marks[1], dx: -76, dy: 104 },
-      { id: 'c', anchor: 'c-c', text: c.marks[2], dx: 62, dy: c.id === 'load' ? 30 : -84 },
+      { id: 'a', anchor: 'c-a', text: c.marks[0], dx: c.id === 'load' ? 60 : -34, dy: c.id === 'load' ? -44 : -64 },
+      { id: 'b', anchor: 'c-b', text: c.marks[1], dx: c.id === 'load' ? -120 : -76, dy: c.id === 'load' ? 50 : 104 },
+      ...(c.marks[2] ? [{ id: 'c', anchor: 'c-c', text: c.marks[2], dx: 62, dy: -84 }] : []),
     ],
     [c],
   )
@@ -123,8 +125,8 @@ const ICONS: Record<Comfort, ReactNode> = {
   load: (
     <svg viewBox="0 0 40 40" className="wp-move wp-move--drop">
       <path className="vs__glyph-fill" d="M5 5h7v30H5z" />
-      <path d="M12 29h23M12 35l9-6" />
-      <path className="wp-move__a" d="M18 19h12v10H18z" />
+      <path d="M12 11h15M24 11v8" />
+      <path className="wp-move__a" d="M18 19h12v12H18z" />
     </svg>
   ),
 }

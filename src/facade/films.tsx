@@ -90,7 +90,6 @@ import './films.css'
  *   wp-answers           the approach's 3 steps' card (RunStations' times from Answers' PHONE_STRETCH), 600x472, crf 22
  *   wp-panel30, wp-panel100  the panels' cards (PanelsPhone: opened, each part or layer alone, closed whole), on the grey
  *                        card, 600x452; crf 25 and 26 (textured leaves and the mesh under the card's slow sway)
- *   wp-precision         the caliper in its box (Precision), played once and held, 680x544, crf 22
  *   wp-<stream>          each stream's building in its card on the Wall Panels page (Streams: StreamsCards), one 16 s
  *                        sway, 600x812; crf 20 (industrial), 22 (frame)
  */

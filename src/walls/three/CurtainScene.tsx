@@ -20,7 +20,7 @@ import { material } from './StreamScene'
 
 /**
  * A smarter approach to wall systems: the client's scene (20 Dec 2026), on the logistics hub of the case studies. `t`
- * runs 0..3 with the scroll, slide k over k..k+1 (a phone's card plays each to 0.76 of it, the last to 0.9), the camera one
+ * runs 0..2 with the scroll, slide k over k..k+1 (a phone's card plays each to 0.76 of it, the last to 0.9), the camera one
  * unbroken move from the first view to the last:
  *
  *   the opening     one panel stands alone, upright, on the page's yellow: its fluted outer skin, its core and its inner
@@ -33,17 +33,15 @@ import { material } from './StreamScene'
  *                   flushed mounting: at each of the frame's rails, a galvanised Z purlin, a stainless L-bracket seated
  *                   on its top flange and an M8 cap screw run in from behind into the ferrule cast in the panel; they
  *                   close again, and nothing shows
- *   2  inside       straight at the wall: it opens, its section in view (concrete, RTARIUM, concrete, the insulated core,
- *                   and the same again), and the camera goes through it and turns to the inner face: plain, smooth
- *                   concrete with shelves, a cabinet, pipes and a cooling unit mounted on it, no sub-frame
  *
- * Every frame is cropped to the stage's room. The fixing is the RTARIUM brochure's "Flushed mounting" (detailed, FINAL,
+ * The building stands in a box (owner, 22 Dec 2026): every frame is cropped to the stage's room, closing to it as the
+ * building grows out of the opening. The fixing is the RTARIUM brochure's "Flushed mounting" (detailed, FINAL,
  * Dec 2026: "A stainless steel L-bracket joins the panel to a horizontal girt or Z purlin. It bolts into M6, M8 or M10
  * ferrules cast in the panel, so nothing shows on the face."). The fluted finish is finish.ts's, at the brochure's rib.
  * Sizes in metres; the screws are drawn larger than they are, so they read.
  */
 
-export const SLIDES = 3
+export const SLIDES = 2
 
 type V3 = [number, number, number]
 const DEG = Math.PI / 180
@@ -77,18 +75,6 @@ const PARTS = { out: [1.4, 3.0], back: [7.4, 8.8], loop: 12.5 } as const
 /** where on the first slide the building is done, and how much of its growth plays on the way to it from the opening */
 const GROWN = 0.56
 const EARLY = 0.2
-/** where the camera goes through, and how far the wall opens there (across, up) */
-const GATE = { x: XH, y: 1.55, w: 1.9, h: 2.5 }
-/** the wall's section, outside in: how deep each layer is (mm), and what it is */
-const SECTION: [number, 'concrete' | 'basalt' | 'core'][] = [
-  [7, 'concrete'],
-  [6, 'basalt'],
-  [2, 'concrete'],
-  [70, 'core'],
-  [2, 'concrete'],
-  [6, 'basalt'],
-  [7, 'concrete'],
-]
 /** the frame's two beams the panels are fixed back to (their middles) */
 const RAILS = [RAIL.mid, EAVES - RAIL.h / 2]
 /** a bracket's screw drawn this much larger than it is */
@@ -108,18 +94,11 @@ const easeOut = (x: number) => 1 - Math.pow(1 - x, 3)
 /** on from a to b, off from c to d */
 const span = (p: number, a: number, b: number, c: number, d: number) => smooth(a, b, p) * (1 - smooth(c, d, p))
 
-/** how far the camera is in (0..1): the room shows its edge while what it sees fills it */
-export const zoomAt = (p: number) => smooth(1.02, 1.14, p)
+/** how far the box the building stands in has closed round it (0..1), by how far the opening has gone (`h`) */
+export const boxAt = (h: number) => smooth(0.3, 0.85, h)
 
 /* ---- the camera ---------------------------------------------------------------------------------------------- */
 
-interface Look {
-  target: V3
-  dist: number
-  azim: number
-  elev: number
-  fov: number
-}
 interface View {
   box: Box
   azim: number
@@ -127,6 +106,8 @@ interface View {
   fill: number
 }
 const WHOLE: View = { box: [[-0.6, 0, -0.6], [W + 0.6, TOP, D + 1.2]], azim: 26, elev: 12, fill: 1.12 }
+/** the same in its box on a wide screen: the whole of its yard, clear of the box's edges */
+const BOXED: View = { box: [[YARD.x - YARD.w / 2, 0, YARD.z - YARD.d / 2], [YARD.x + YARD.w / 2, TOP, YARD.z + YARD.d / 2]], azim: 26, elev: 14, fill: 0.95 }
 const BAY: View = { box: [[-1.6, 0, ZF - 1.4], [6.6, TOP + 1.3, ZF + 0.2]], azim: 27, elev: 7, fill: 0.95 }
 /** the opening: the first panel, large; and what grows out of it first, on the way to the first slide */
 const ALONE: View = { box: [[XH - 0.72, -0.05, ZF - 0.32], [XH + 0.72, TOP * SHORT + 0.1, ZF + 0.25]], azim: 50, elev: 15, fill: 0.98 }
@@ -134,34 +115,6 @@ const NEAR: View = { box: [[-0.8, 0, ZF - 1.0], [7.4, TOP + 0.5, ZF + 0.4]], azi
 /** the opening's own room, clear of its words: the page's right (a phone's scene keeps to its card) */
 const HERO_ROOM: Room = { x: 0.5, y: 0.13, w: 0.46, h: 0.76 }
 const CLOSE: View = { box: [[2.0, 3.0, ZF - 0.2], [3.3, 3.75, ZF]], azim: 32, elev: 17, fill: 1 }
-const FACE: Look = { target: [GATE.x, GATE.y + 0.12, ZF], dist: 8.6, azim: 2, elev: 1, fov: 30 }
-/** at the opening's edge, close enough to read the wall's layers */
-const EDGE: Look = { target: [GATE.x - GATE.w / 2 + 0.06, 1.72, ZF - 0.04], dist: 1.25, azim: 40, elev: 4, fov: 40 }
-const THROUGH: Look = { target: [1.1, 1.78, 21.4], dist: 3.4, azim: 48, elev: 2, fov: 42 }
-const INSIDE: Look = { target: [XI, 1.84, 21.5], dist: 6.9, azim: 73, elev: 3, fov: 40 }
-/** when the camera goes from the close look to the opening's edge, and from there through it to the inside */
-const TO_EDGE: [number, number] = [1.9, 2.3]
-const TO_INSIDE: [number, number] = [2.37, 2.74]
-
-/** through several looks in one move (a Catmull–Rom spline) */
-function along(k: Look[], u: number): Look {
-  const x = clamp01(u) * (k.length - 1)
-  const i = Math.min(k.length - 2, Math.floor(x))
-  const f = x - i
-  const at = (n: number) => k[Math.min(k.length - 1, Math.max(0, n))]
-  const s = (g: (l: Look) => number) => {
-    const [a, b, c, d] = [g(at(i - 1)), g(at(i)), g(at(i + 1)), g(at(i + 2))]
-    return 0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f)
-  }
-  return {
-    target: [s((l) => l.target[0]), s((l) => l.target[1]), s((l) => l.target[2])],
-    dist: Math.exp(s((l) => Math.log(l.dist))),
-    azim: s((l) => l.azim),
-    elev: s((l) => l.elev),
-    fov: s((l) => l.fov),
-  }
-}
-
 /* ---- what stands on the building ----------------------------------------------------------------------------- */
 
 /** plain boxes in one draw, each between two corners */
@@ -294,42 +247,6 @@ function numberPlates() {
   })
 }
 
-/** what is mounted on the inner face, in the corner bay: straight onto the concrete, nothing under it */
-const SHELF = { z0: 20.1, z1: 22.5, d: 0.38, y: [1.22, 1.78] }
-const FIT = {
-  /** the shelves' boards and their brackets */
-  black: [
-    ...SHELF.y.map((y): Solid => ({ a: [XI, y - 0.03, SHELF.z0], b: [XI + SHELF.d, y, SHELF.z1] })),
-    ...SHELF.y.flatMap((y) => [20.35, 21.3, 22.25].map((z): Solid => ({ a: [XI, y - 0.24, z - 0.02], b: [XI + 0.02, y - 0.03, z + 0.02] }))),
-    ...SHELF.y.flatMap((y) => [20.35, 21.3, 22.25].map((z): Solid => ({ a: [XI, y - 0.06, z - 0.02], b: [XI + SHELF.d - 0.04, y - 0.03, z + 0.02] }))),
-    // the cooling unit's outlet
-    { a: [XI + 0.2, 2.5, 20.45], b: [XI + 0.232, 2.54, 21.35] } as Solid,
-  ],
-  carton: [
-    { a: [XI + 0.04, 1.22, 20.2], b: [XI + 0.34, 1.5, 20.6] },
-    { a: [XI + 0.05, 1.22, 20.66], b: [XI + 0.35, 1.46, 21.05] },
-    { a: [XI + 0.05, 1.78, 21.5], b: [XI + 0.34, 2.06, 21.95] },
-    { a: [XI + 0.06, 1.78, 20.3], b: [XI + 0.33, 1.99, 20.75] },
-  ] as Solid[],
-  yellow: [
-    { a: [XI + 0.04, 1.22, 21.4], b: [XI + 0.36, 1.42, 21.9] },
-    { a: [XI + 0.04, 1.42, 21.43], b: [XI + 0.34, 1.6, 21.87] },
-    { a: [XI + 0.05, 1.78, 22.02], b: [XI + 0.35, 1.96, 22.42] },
-  ] as Solid[],
-  white: [
-    // a cooling unit, and an electrical cabinet
-    { a: [XI, 2.5, 20.4], b: [XI + 0.22, 2.82, 21.4] },
-    { a: [XI, 1.1, 22.75], b: [XI + 0.16, 1.85, 23.2] },
-  ] as Solid[],
-  pipe: [
-    // pipes along the wall to the unit, and a conduit down to the cabinet
-    { a: [XI + 0.03, 2.98, 19.4], b: [XI + 0.075, 3.025, 23.9] },
-    { a: [XI + 0.03, 3.06, 19.4], b: [XI + 0.075, 3.105, 23.9] },
-    { a: [XI + 0.03, 2.82, 20.9], b: [XI + 0.065, 2.98, 20.935] },
-    { a: [XI + 0.03, 1.85, 22.96], b: [XI + 0.06, 2.98, 22.99] },
-  ] as Solid[],
-}
-
 /**
  * `t`: the slides' run. `open`: the page's opening on a wide screen, 0 on it, 1 as the first slide arrives, the panel
  * alone playing its own clock while `live`; without it (a phone's card) the first slide starts from the panel alone.
@@ -345,10 +262,7 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
   const tex = useWallTextures()
   const emblem = useTexture('/brand/rtarium-emblem.png')
   const growers = useMemo<Growers>(() => ({ at: 0, moves: new Set() }), [])
-  useEffect(() => {
-    gl.localClippingEnabled = true
-    return () => gl.setScissorTest(false)
-  }, [gl])
+  useEffect(() => () => gl.setScissorTest(false), [gl])
 
   const building = useMemo(hub, [])
   /** the hub's parts: its walls but the front's first panels, the seals in their joints, the lines they are stitched
@@ -408,8 +322,6 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
   const rails = useMemo(purlins, [])
   const extras = useMemo(() => Object.entries(site()) as [SiteMat, { list: Solid[]; moves: Move[] }][], [])
 
-  /** the wall's opening: what is inside it is cut away from the panels there */
-  const cut = useMemo(() => [new THREE.Plane(new THREE.Vector3(-1, 0, 0)), new THREE.Plane(new THREE.Vector3(1, 0, 0)), new THREE.Plane(new THREE.Vector3(0, -1, 0)), new THREE.Plane(new THREE.Vector3(0, 1, 0))], [])
   const m = useMemo(() => {
     const CONCRETE = '#efece4'
     const middle: [number, number] = [W / 2, D / 2]
@@ -419,7 +331,6 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
     const one = (x: number, ribs: boolean, tone: number, p: THREE.MeshStandardMaterialParameters = {}, plain = false) =>
       wallSkin(new THREE.MeshStandardMaterial({ color: CONCRETE, roughness: 0.92, ...p }), { face: tex.face, centre: middle, at: [x, 0, ZF], half: [w / 2, h / 2, T / 2], mid: [0, h / 2, -T / 2], tone, ribs, plain })
     const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p)
-    const opening = { clippingPlanes: cut, clipIntersection: true }
     const floorTex = tex.face.clone()
     floorTex.repeat.set(W / 3, D / 3)
     const seams = seamsTexture()
@@ -431,19 +342,14 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
       bays: BAYS.map((k) => {
         const x = X0 + (k + 0.5) * C
         const tone = [0.3, 0.75, 0.5, 0.15][k]
-        return { body: one(x, false, tone, { transparent: true, ...opening }), ribs: one(x, true, tone, { transparent: true, ...opening }) }
+        return { body: one(x, false, tone, { transparent: true }), ribs: one(x, true, tone, { transparent: true }) }
       }),
       // the first panel alone: its two skins, and its core, a lighter concrete, open-pored, darker than the skins
       first: { body: one(XH, false, 0.5), ribs: one(XH, true, 0.5), inner: one(XH, false, 0.62, {}, true) },
       core: one(XH, false, 0.35, { color: '#d6cfc1', map: tex.edge, normalMap: tex.edgeN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1 }, true),
       stitch: new THREE.MeshBasicMaterial({ color: '#fdd001', toneMapped: false }),
       seal: std({ color: '#75726b', roughness: 1 }),
-      gate: std({ color: '#75726b', roughness: 1, transparent: true, ...opening }),
-      section: {
-        concrete: std({ color: '#cfcbc3', roughness: 0.95 }),
-        basalt: std({ color: '#5d432d', roughness: 0.85 }),
-        core: std({ color: '#f5f3ec', roughness: 1, emissive: '#45443f' }),
-      },
+      gate: std({ color: '#75726b', roughness: 1, transparent: true }),
       steel: std({ color: '#50565d', metalness: 0.45, roughness: 0.5 }),
       roof: std({ color: '#cfd0cc', map: seams, metalness: 0.3, roughness: 0.5, side: THREE.DoubleSide }),
       seams,
@@ -471,48 +377,11 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
       screw: std({ color: '#3a3d40', metalness: 0.6, roughness: 0.35 }),
       socket: std({ color: '#0d0e0f', roughness: 0.8 }),
       zinc: std({ color: '#fdd001', metalness: 0.25, roughness: 0.4 }),
-      black: std({ color: '#24272a', metalness: 0.35, roughness: 0.5 }),
-      carton: std({ color: '#c6a577', roughness: 0.95 }),
-      yellow: std({ color: '#fdd001', roughness: 0.6 }),
-      white: std({ color: '#f3f2ed', roughness: 0.5 }),
-      pipe: std({ color: '#a9afb4', metalness: 0.65, roughness: 0.35 }),
       ground: new THREE.ShadowMaterial({ color: '#4a3000', transparent: true, opacity: 0.22, depthWrite: false }),
       rest: new Map(parts.rest.map(([mat]) => [mat, material(mat, building.colors[mat] ?? '#cccccc')])),
     }
-  }, [tex, cut, parts, building, emblem])
+  }, [tex, parts, building, emblem])
   const g = useMemo(() => {
-    // a square ring looking inward, a metre either way and a metre deep, for each layer the opening shows
-    const ring = () => {
-      const p: number[] = []
-      const n: number[] = []
-      const c = [
-        [-0.5, -0.5],
-        [0.5, -0.5],
-        [0.5, 0.5],
-        [-0.5, 0.5],
-      ]
-      for (let i = 0; i < 4; i++) {
-        const [a, b] = [c[i], c[(i + 1) % 4]]
-        const q = [
-          [a[0], a[1], 0],
-          [b[0], b[1], 0],
-          [b[0], b[1], -1],
-          [a[0], a[1], 0],
-          [b[0], b[1], -1],
-          [a[0], a[1], -1],
-        ]
-        const nx = -(a[0] + b[0])
-        const ny = -(a[1] + b[1])
-        for (const v of q) {
-          p.push(...v)
-          n.push(nx, ny, 0)
-        }
-      }
-      const r = new THREE.BufferGeometry()
-      r.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-      r.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3))
-      return r
-    }
     const hex = new THREE.CylinderGeometry(0.0032, 0.0032, 0.0012, 6).rotateX(Math.PI / 2).translate(0, 0, -0.0006)
     return {
       panel: new THREE.BoxGeometry(C - 0.008, TOP - 0.008, T).translate(0, (TOP - 0.008) / 2, -T / 2),
@@ -523,7 +392,6 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
       wheel: new THREE.CylinderGeometry(0.5, 0.5, 0.3, 28).rotateZ(Math.PI / 2),
       hub: new THREE.CylinderGeometry(0.24, 0.24, 0.31, 20).rotateZ(Math.PI / 2),
       plate: numberPlates(),
-      ring: ring(),
       // the L-bracket, from the purlin's top (y = 0) and the panels' inner face (z = 0): its leg up the panel's back, its
       // leg out along the flange, and a fillet in its corner
       up: new THREE.BoxGeometry(LB.w, LB.up, LB.t).translate(0, LB.up / 2, -LB.t / 2),
@@ -578,9 +446,7 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
   const clock = useRef(0)
   const grownAt = useRef(-1)
   const gate = useRef<THREE.Group>(null)
-  const ring = useRef<THREE.Group>(null)
   const fixings = useRef<THREE.Group>(null)
-  const mounted = useRef<THREE.Group>(null)
   const bolts = useRef<(THREE.Group | null)[]>([])
   const sun = useRef<THREE.DirectionalLight>(null)
   useEffect(() => {
@@ -627,55 +493,46 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
     }
     const c = held?.c ?? clock.current
 
-    // the camera: the whole building, in on the bay, in close, then through the wall and round to the inner face
+    // the camera: the whole building, in on the bay, in close
     const aspect = size.width / Math.max(1, size.height)
     const shotOf = (v: View) => fit(v.box, v.azim, v.elev, room.current, aspect, v.fill)
+    const whole = shotOf(open ? BOXED : WHOLE)
     const bay = shotOf(BAY)
     const close = shotOf(CLOSE)
-    let look: Look
-    let frame: [number, number] = [room.current.x + room.current.w / 2, room.current.y + room.current.h / 2]
-    if (p < TO_EDGE[0]) {
-      const hero = open ? HERO_ROOM : room.current
-      const s =
-        h < 1
-          ? between(fit(ALONE.box, ALONE.azim + (open && !reduced ? 9 * Math.sin((c / PARTS.loop) * Math.PI * 2) * (1 - away) : 0), ALONE.elev, hero, aspect, ALONE.fill), shotOf(NEAR), away)
-          : p < 0.6
-            ? between(shotOf(NEAR), shotOf(WHOLE), ease(clamp01((p - (open ? 0 : 0.17)) / (open ? 0.42 : 0.3))))
-            : p < 1
-              ? between(shotOf(WHOLE), bay, ease(clamp01((p - 0.6) / 0.28)))
-              : between(bay, close, ease(smooth(1.0, 1.18, p)))
-      look = { target: s.target, dist: s.dist, azim: s.azim, elev: s.elev, fov: 26 }
-      frame = s.frame!
-    } else {
-      look = along([{ target: close.target, dist: close.dist, azim: close.azim, elev: close.elev, fov: 26 }, FACE, EDGE, THROUGH, INSIDE], 0.5 * smooth(...TO_EDGE, p) + 0.5 * smooth(...TO_INSIDE, p))
-    }
+    const hero = open ? HERO_ROOM : room.current
+    const look =
+      h < 1
+        ? between(fit(ALONE.box, ALONE.azim + (open && !reduced ? 9 * Math.sin((c / PARTS.loop) * Math.PI * 2) * (1 - away) : 0), ALONE.elev, hero, aspect, ALONE.fill), shotOf(NEAR), away)
+        : p < 0.6
+          ? between(shotOf(NEAR), whole, ease(clamp01((p - (open ? 0 : 0.17)) / (open ? 0.42 : 0.3))))
+          : p < 1
+            ? between(whole, bay, ease(clamp01((p - 0.6) / 0.28)))
+            : between(bay, close, ease(smooth(1.0, 1.18, p)))
+    const frame = look.frame!
     const A = look.azim * DEG
     const E = look.elev * DEG
     const [tx, ty, tz] = look.target
     const r = room.current
     // (the widest views keep their height whatever the room's shape: a narrow card sees as much up and down)
-    camera.fov = look.fov
+    camera.fov = 26
     camera.near = Math.min(0.3, Math.max(0.04, look.dist * 0.012))
     camera.far = look.dist * 3 + 90
     camera.position.set(tx + look.dist * Math.cos(E) * Math.sin(A), ty + look.dist * Math.sin(E), tz + look.dist * Math.cos(E) * Math.cos(A))
     camera.lookAt(tx, ty, tz)
     camera.setViewOffset(size.width, size.height, -(frame[0] - 0.5) * size.width, -(frame[1] - 0.5) * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
-    // cropped to its room only while the camera is in close; until then the building stands free on the page
-    const z = zoomAt(p)
+    // cropped to its box, which closes round it as it grows out of the opening (a phone's: its card)
+    const z = open ? boxAt(h) : 1
     gl.setScissorTest(z > 0)
     if (z > 0) gl.setScissor(r.x * size.width * z, (1 - (r.y + r.h)) * size.height * z, size.width * (1 - z) + r.w * size.width * z, size.height * (1 - z) + r.h * size.height * z)
 
-    // the daylight: from the front outside; once through the wall, from within the building onto its inner face. Its
-    // shadows as fine as what is looked at
+    // the daylight, from the front; its shadows as fine as what is looked at
     const l = sun.current
     if (l) {
-      const k = smooth(2.12, 2.3, p)
-      const inn = smooth(2.4, 2.58, p)
       const reach = Math.min(27, Math.max(4.5, look.dist * 0.34))
       // (alone, the panel is lit from the right, across its ribs and onto its layers' edges; the building from the left)
       const lone = 1 - away
-      const o: V3 = [-15 + 36 * k + 31 * lone, 27 - 5 * k - 6 * lone, 22 - 13 * k - 6 * inn - 5 * lone]
+      const o: V3 = [-15 + 31 * lone, 27 - 6 * lone, 22 - 5 * lone]
       l.position.set(tx + o[0], ty + o[1], tz + o[2])
       l.target.position.set(tx, ty, tz)
       l.target.updateMatrixWorld()
@@ -768,8 +625,6 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
     }
     fade(m.gate, 1 - 0.74 * glass)
     if (fixings.current) fixings.current.visible = p > 1.02
-    // (what is mounted inside waits for the inside: through the glass it would only be in the way)
-    if (mounted.current) mounted.current.visible = p > 1.85
     bolts.current.forEach((el, i) => {
       if (!el) return
       // (the bolt looked at first, its neighbours with it)
@@ -777,30 +632,8 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
       el.position.z = -0.2 * (1 - k)
       el.rotation.z = (1 - k) * Math.PI * 5
     })
-
-    // 2: the wall opens, its section round the opening, as the camera comes to it; closed again behind it
-    const gap = ease(clamp01((p - 1.99) / 0.17)) * (1 - smooth(2.68, 2.76, p))
-    const [gw, gh] = [GATE.w * gap, GATE.h * gap]
-    cut[0].constant = GATE.x - gw / 2
-    cut[1].constant = -(GATE.x + gw / 2)
-    cut[2].constant = GATE.y - gh / 2
-    cut[3].constant = -(GATE.y + gh / 2)
-    const rg = ring.current
-    if (rg) {
-      rg.visible = gap > 0.002
-      rg.scale.set(Math.max(1e-3, gw), Math.max(1e-3, gh), 1)
-    }
   }, -1)
 
-  /** the opening's section, outside in */
-  const layers = useMemo(() => {
-    let z = 0
-    return SECTION.map(([mm, what]) => {
-      const at = z
-      z += mm / 1000
-      return { at, deep: mm / 1000, what }
-    })
-  }, [])
   const roofTilt = Math.atan2(RIDGE - EAVES, D / 2 + P)
 
   return (
@@ -936,28 +769,6 @@ export function CurtainScene({ t, bus, room, open, live }: { t: Progress; bus: L
         <Anchor bus={bus} id="c-bolt" position={[X0 + 2.25 * C, RAIL.mid + RAIL.h / 2 + LB.up * 0.6, ZI - 0.02]} />
       </group>
       <Anchor bus={bus} id="c-clean" position={[X0 + 2.5 * C, RAIL.mid + 0.2, ZF]} />
-
-      {/* ---- the opening's section ---- */}
-      <group ref={ring} position={[GATE.x, GATE.y, ZF]} visible={false}>
-        {layers.map((l, i) => (
-          <mesh key={i} geometry={g.ring} material={m.section[l.what]} position={[0, 0, -l.at]} scale={[1, 1, l.deep]} receiveShadow />
-        ))}
-        {/* (on the core, at the edge the camera goes by) */}
-        <Anchor bus={bus} id="c-section" position={[-0.5, 0.14, -T / 2]} />
-      </group>
-
-      {/* ---- the inner face, and what is mounted on it ---- */}
-      <group ref={mounted} visible={false}>
-        <Boxes list={FIT.black} material={m.black} />
-        <Boxes list={FIT.carton} material={m.carton} />
-        <Boxes list={FIT.yellow} material={m.yellow} />
-        <Boxes list={FIT.white} material={m.white} />
-        <Boxes list={FIT.pipe} material={m.pipe} />
-      </group>
-      <Anchor bus={bus} id="c-load" position={[XI + SHELF.d, SHELF.y[0] - 0.015, 21.9]} />
-      <Anchor bus={bus} id="c-thermal" position={[XI + 0.22, 2.7, 20.62]} />
-      <Anchor bus={bus} id="c-sound" position={[XI, 2.3, 22.2]} />
-      <Anchor bus={bus} id="c-fire" position={[XI, 0.78, 20.6]} />
     </group>
   )
 }

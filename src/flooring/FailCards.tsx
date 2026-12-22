@@ -22,6 +22,8 @@ export interface Reason {
   name: string
   line: string
   labels: string[]
+  /** an open question about it, shown under `?review` */
+  note?: ReactNode
 }
 
 export type FailSceneOf = (t: Progress, bus: LabelBus, compact: boolean, room: { current: BuildRoom }, live: { current: boolean }) => ReactNode
@@ -94,6 +96,7 @@ function Card({ k, total, beat, reason, labels, scene, fallback, play, live, ope
         <span className="fct-col__num num">0{k + 1}</span>
         <h3 className="fct-col__name fu-prob__name">{reason.name}</h3>
         <p className="fct-col__line fu-prob__line">{reason.line}</p>
+        {reason.note}
         {isOpen && <CardNav k={k} total={total} onOpen={onOpen} />}
       </div>
       {isOpen && (
@@ -229,7 +232,8 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
   )
 }
 
-function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback, wideFilm }: FailCardsProps) {
+/** a wide screen's (the Wall Panels' impact tests too, each card its own picture where there is no 3D) */
+export function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback, wideFilm }: Omit<FailCardsProps, 'fallback'> & { fallback: ReactNode | ((k: number) => ReactNode) }) {
   const compact = false
   const section = useRef<HTMLElement>(null)
   const head = useRef<HTMLHeadingElement>(null)
@@ -257,7 +261,7 @@ function FailGrid({ id, title, label, reasons, beats, labels, scene, fallback, w
               reason={r}
               labels={labels.filter((l) => r.labels.includes(l.id))}
               scene={scene}
-              fallback={fallback}
+              fallback={typeof fallback === 'function' ? fallback(k) : fallback}
               play={play}
               live={live}
               open={open}

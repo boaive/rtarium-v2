@@ -1,44 +1,40 @@
-import { useEffect, useRef, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useIsCompact } from '../lib/motion'
 import { ReviewNote } from '../components/Media'
 import type { Progress } from '../facade/progress'
-import type { LabelBus } from '../facade/three/kit'
-import { Listings, type Listing } from '../facade/Listings'
+import { FailGrid, type FailSceneOf, type Reason } from '../flooring/FailCards'
 import { ListingScreen, type ListingPoint } from '../facade/ListingScreen'
 import { offAt, sinceHit, TestScene, testTime } from './three/TestScene'
 import { MUSCLE, REVIEW, type Test } from './content'
 
 /**
- * The concrete muscle's three impact tests, shown as the Stud Frame components are ("Built to breathe with the heat";
- * owner, 22 Dec 2026): a wide screen's, three listings on yellow, each test in its black box, its one move played by the
- * scroll (Listings, TestScene). A phone's, the same three on its one held screen (ListingScreen), each test drawn in lines
- * rather than another three live scenes: the page's own already come to the eight a phone's browser keeps. What a test
- * found has its place, its row's end, once there is a result to show (content: `Test.result`).
+ * The concrete muscle's three impact tests, laid out as the flooring pages' "Where the screed fails" (owner, 22 Dec 2026):
+ * a wide screen's, a card each on black (FailGrid), the test over its number, name and what it proves, playing by itself;
+ * a card opens across the panel. A phone's, that section's one held screen (ListingScreen), each test drawn in lines
+ * rather than another three live scenes: the page's own already come near the eight a phone's browser keeps. What a test
+ * found takes its line's place once there is a result to show (content: `Test.result`).
  */
 
-const sceneOf = (id: Test['id']): ComponentType<{ t: Progress; bus: LabelBus; live: { current: boolean }; compact: boolean }> =>
-  function Scene({ t, live }) {
-    return <TestScene kind={id} t={t} live={live} />
-  }
+/** a card's scene: its own test, whichever stretch of the cards' time (`beats`) it is given */
+function Impact({ t, live }: { t: Progress; live: { current: boolean } }) {
+  const [k] = useState(() => Math.min(MUSCLE.tests.length - 1, Math.floor(t.value)))
+  const own = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
+  useEffect(() => {
+    const on = () => {
+      own.value = t.value - k
+      own.listeners.forEach((f) => f())
+    }
+    on()
+    t.listeners.add(on)
+    return () => void t.listeners.delete(on)
+  }, [t, own, k])
+  return <TestScene kind={MUSCLE.tests[k].id} t={own} live={live} />
+}
+const scene: FailSceneOf = (t, _bus, _compact, _room, live) => <Impact t={t} live={live} />
+const BEATS = MUSCLE.tests.map((_, k): [number, number] => [k, k + 0.98])
+const REASONS: Reason[] = MUSCLE.tests.map((t) => ({ id: t.id, name: t.name, line: t.result ?? `${t.proves}.`, labels: [], note: <ReviewNote>{REVIEW.tests}</ReviewNote> }))
 
-const LISTINGS: Listing[] = MUSCLE.tests.map((t) => ({
-  id: t.id,
-  row: [t.name, t.result ?? t.by],
-  head: (
-    <>
-      <h3 className="fr-name">
-        {t.head[0]} <br />
-        {t.head[1]}
-      </h3>
-      <p className="fr-say">{t.proves}.</p>
-      <ReviewNote>{REVIEW.tests}</ReviewNote>
-    </>
-  ),
-  Scene: sceneOf(t.id),
-  release: true,
-}))
-
-/** a phone's still pictures of a test, where a wide screen has no 3D */
+/** a test's still picture, where a wide screen has no 3D */
 const still = (k: number) => <img className="wp-fin__still" src={`/img/walls/test-${MUSCLE.tests[k].id}.webp`} alt="" loading="lazy" />
 
 /**
@@ -123,5 +119,5 @@ const POINTS: ListingPoint[] = MUSCLE.tests.map((t) => ({ id: t.id, head: t.head
 
 export function Muscle() {
   const title = MUSCLE.title.replace(/\.$/, '')
-  return useIsCompact() ? <ListingScreen id="concrete-muscle" title={title} points={POINTS} /> : <Listings id="concrete-muscle" title={title} label={MUSCLE.rows} listings={LISTINGS} fallback={still} />
+  return useIsCompact() ? <ListingScreen id="concrete-muscle" title={title} points={POINTS} /> : <FailGrid id="concrete-muscle" title={title} label={MUSCLE.rows} reasons={REASONS} beats={BEATS} labels={[]} scene={scene} fallback={still} />
 }

@@ -10,12 +10,10 @@ import { slab, slabs, useWallTextures } from './kit'
 import type { Test } from '../content'
 
 /**
- * One of the three impact tests in its black box, as the Stud Frame components are shown (owner, 22 Dec 2026: "Built to
- * breathe with the heat"; Listings): over a fine grid going into the dark, it opens on the whole rig, the bag, the ball or
- * the weight drawn back, and while its listing holds makes one move, played by the scroll: let go, it swings or falls onto
- * a piece of the insulated panel as the camera comes in; at the blow the scroll goes slowly through a third of a second; a
- * wave runs out from the point across the face, lighting the mesh in the concrete as it passes; the panel gives a hair and
- * springs back. It stays there, the wave coming again now and then, faintly.
+ * One of the three impact tests in its card, as the flooring's "Where the screed fails" (owner, 22 Dec 2026; FailGrid): the
+ * whole rig in one steady view, alone on the black, the bag, the ball or the weight drawn back; let go, it swings or falls
+ * onto a piece of the insulated panel; the blow is slowed; a wave runs out from the point across the face, lighting the
+ * mesh in the concrete as it passes; the panel gives a hair and springs back. Then again.
  *
  * It shows how the test is made and where the force goes, never what a laboratory found: no mark, crack or result is
  * drawn (content: REVIEW.tests). The movement of the panel, and the ball, are drawn larger than they are, so they read.
@@ -27,7 +25,6 @@ const G = 9.81
 const GO = 0.1
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
 
 const PIVOT_Y = 2.6
 const HALF = 0.05
@@ -166,9 +163,8 @@ function arc(x: number, l: number, top: number) {
 }
 const PATHS: Record<Test['id'], () => Lines> = { bag: () => arc(BAG_X, BAG.l, BAG.top), ball: () => arc(BALL_X, BALL.l, BALL.top), weight: () => new Lines() }
 
-/** the studio's: the sun from the right, in front, across the struck face; the floor's grid (the Stud Frame components') */
+/** the studio's: the sun from the right, in front, across the struck face */
 const LIGHT: V3 = [5, 9, 7]
-const GRID: [number, number, string, string] = [14, 56, '#2e2e2e', '#232323']
 const GHOSTS = 5
 /** the wave coming again, once it stands: how often (s), at what share of the blow's own pace, and how strongly */
 const AGAIN = { every: 4.2, pace: 0.2, gain: 0.8 }
@@ -297,8 +293,8 @@ export function TestScene({ kind, t, live }: { kind: Test['id']; t: Progress; li
     const s = testTime(kind, v)
     const u = sinceHit(kind, s)
     const on = !reduced && live.current
-    // the camera: the whole rig, then in on the point as it is struck, and held there
-    const k = ease(clamp01((v - 0.12) / 0.36))
+    // the camera: a step in from the whole rig, and it stays there, so the loop starts again without a cut
+    const k = 0.3
     const [a, b] = [OPEN[kind], CLOSE[kind]]
     const mix = (x: number, y: number) => x + (y - x) * k
     const target = [0, 1, 2].map((i) => mix(a.target[i], b.target[i])) as V3
@@ -373,7 +369,6 @@ export function TestScene({ kind, t, live }: { kind: Test['id']; t: Progress; li
   return (
     <group>
       <Sun focus={focus} reach={reach} offset={LIGHT} intensity={3} />
-      <gridHelper args={GRID} position={[0, -0.006, 0]} />
       <group rotation={[0, TURN, 0]}>
         {kind !== 'weight' ? (
           <>

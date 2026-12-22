@@ -4,17 +4,17 @@ import { Stage3D, LabelProjector, Labels } from '../facade/three/Stage3D'
 import { createBus } from '../facade/three/kit'
 import { useScrollProgress, type Progress } from '../facade/progress'
 import { useLive } from '../facade/unitized/live'
-import { CurtainScene } from './three/CurtainScene'
+import { boxAt, CurtainScene } from './three/CurtainScene'
 import type { Room } from './three/fit'
 import { Hero, HeroOver } from './Hero'
 import { Answers, AnswersWide, LABELS, type ApproachStage } from './Answers'
 
-/** with no 3D: the panel alone, the building, the fixing, the inside, one giving way to the next as the page goes */
+/** with no 3D: the panel alone, the building, the fixing, one giving way to the next as the page goes */
 function Pictures({ open, t }: { open: Progress; t: Progress }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const show = () => {
-      const k = open.value < 0.6 ? 0 : 1 + Math.min(2, Math.floor(t.value))
+      const k = open.value < 0.6 ? 0 : 1 + Math.min(1, Math.floor(t.value))
       ;[...(box.current?.children ?? [])].forEach((el, i) => ((el as HTMLElement).style.opacity = i === k ? '1' : '0'))
     }
     show()
@@ -27,7 +27,7 @@ function Pictures({ open, t }: { open: Progress; t: Progress }) {
   }, [open, t])
   return (
     <div ref={box} className="wp-open__stills">
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1, 2].map((i) => (
         <img key={i} src={`/img/walls/approach-${i}.webp`} alt="" loading={i ? 'lazy' : undefined} />
       ))}
     </div>
@@ -38,7 +38,7 @@ function Pictures({ open, t }: { open: Progress; t: Progress }) {
  * The opening and the approach as one move (owner, 21 Dec 2026: the building is to grow out of the opening's panel, stitched
  * to it). On a wide screen one stage is pinned under both: the panel the page opens on is the building's own first panel,
  * seen close. As the opening's words go up it stays, closes, grows to its height, and the building unrolls from its edges;
- * the approach's slides carry on from there (CurtainScene). The two sections keep their own places in the page, so its
+ * the approach's slides carry on from there, in a box that closes round the building as it grows (CurtainScene). The two sections keep their own places in the page, so its
  * stepper knows them as it did.
  *
  * Gone back up to from a slide further on, that slide is held as it was left while it goes out of sight: the stage goes
@@ -48,7 +48,6 @@ function OpeningWide() {
   const hero = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const edge = useRef<HTMLDivElement>(null)
   const [open] = useScrollProgress(hero, 1, 'height')
   const t = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
   const bus = useMemo(createBus, [])
@@ -64,6 +63,7 @@ function OpeningWide() {
       const k = t.value > 0.02 && h < 0.999 ? Math.min(1, Math.abs(h - 0.5) * 3.2) : 1
       el.style.opacity = k > 0.995 ? '' : k.toFixed(3)
       el.toggleAttribute('data-opening', h < 0.999)
+      el.style.setProperty('--box', boxAt(h).toFixed(3))
     }
     clear()
     open.listeners.add(clear)
@@ -74,17 +74,17 @@ function OpeningWide() {
     }
   }, [open, t])
 
-  const shared = useMemo<ApproachStage>(() => ({ t, bus, room, edge, shown, setShown }), [t, bus, shown])
+  const shared = useMemo<ApproachStage>(() => ({ t, bus, room, frame: stage, shown, setShown }), [t, bus, shown])
   return (
     <div ref={box} className="wp-open">
       <div className="wp-open__pin" aria-hidden="true">
         <div ref={stage} className="wp-open__stage fu-ans wp-ans">
+          <div className="wp-box" />
           <Stage3D shadows keyLight={false} fallback={<Pictures open={open} t={t} />}>
             <CurtainScene t={t} bus={bus} room={room} open={open} live={live} />
             <LabelProjector bus={bus} bottom={110} />
           </Stage3D>
           <Labels bus={bus} labels={LABELS} shown={shown} />
-          <div ref={edge} className="wp-edge" />
         </div>
       </div>
       <div className="fu" data-ground="yellow">
