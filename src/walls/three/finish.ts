@@ -150,7 +150,7 @@ export function wallSkin(
           ${
             ribs
               ? `
-          float far = smoothstep(0.12, 0.42, px / ${FLUTE.pitch.toFixed(3)});
+          float far = smoothstep(0.08, 0.26, px / ${FLUTE.pitch.toFixed(3)});
           float crown = clamp((vFin.z - uAt.z) / ${FLUTE.depth.toFixed(4)}, 0.0, 1.0);
           normal = normalize(mix(normal, normalize(normalMatrix * vec3(0.0, 0.0, 1.0)), far));
           diffuseColor.rgb *= mix(mix(0.70, 1.03, smoothstep(0.0, 0.75, crown)), 0.93, far);`

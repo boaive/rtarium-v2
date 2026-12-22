@@ -539,6 +539,7 @@ function LineageGrid({
   fromTop = false,
   after,
   paged = false,
+  steady = false,
 }: {
   sectionRef: RefObject<HTMLElement | null>
   live?: { current: boolean }
@@ -554,6 +555,8 @@ function LineageGrid({
   after?: () => number[]
   /** the page steps through it with its own stepper (usePageSteps): where each block is read is written on the section */
   paged?: boolean
+  /** every block in the first's places and colours, rather than the blocks taking turns (Wall Panels' comforts; owner, 22 Dec 2026) */
+  steady?: boolean
   /**
    * Whether the last version closes the story in a layout of its own, the rows of the others going up as it comes
    * (the façade's RTARIUM). Without it every version is a block like the others, and the rows leave with the section.
@@ -563,7 +566,7 @@ function LineageGrid({
   const compact = useIsCompact()
   const LAST = finale ? versions.length - 1 : versions.length
   // the materials alternate sides; RTARIUM, last, has its own layout
-  const layouts = useMemo(() => versions.map((_, k) => (k === LAST ? (compact ? NARROW_LAST : WIDE_LAST) : (compact ? NARROW : WIDE)[k % 2])), [versions, LAST, compact])
+  const layouts = useMemo(() => versions.map((_, k) => (k === LAST ? (compact ? NARROW_LAST : WIDE_LAST) : (compact ? NARROW : WIDE)[steady ? 0 : k % 2])), [versions, LAST, compact, steady])
   const REPLACED = useMemo(() => (finale ? versions.slice(0, LAST) : versions), [versions, LAST, finale])
 
   const layer = useRef<HTMLElement>(null)

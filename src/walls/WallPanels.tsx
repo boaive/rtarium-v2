@@ -3,6 +3,7 @@ import '../facade/facade.css'
 import '../facade/unitized.css'
 import '../facade/overview.css'
 import '../facade/overview-mobile.css'
+import '../facade/rainscreen.css'
 import './walls.css'
 import { setShared, type Ground } from '../three/stageStore'
 import { FacadePage, usePageMeta } from '../facade/Shell'
@@ -31,7 +32,8 @@ import { useRoute } from '../lib/router'
  *   1 the approach     yellow, pinned: the building grows out of that panel, its last one lifted in, the fixing made from
  *                      behind, then through the wall to the concrete inside
  *                      then what the wall does for the building, a screen each: heat, sound, fire, load
- *   2 concrete muscle  black: its line; then the three impact tests, a screen each
+ *   2 concrete muscle  black: its line; yellow: the three impact tests, as the Stud Frame components, played by the
+ *                      scroll
  *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; black: the brochure's two
  *                      finishes, plain and decorative, to choose, on the panel pulled apart; yellow: 50, 75 or 100 mm, and the panel's
  *                      size against a person; black: its figures

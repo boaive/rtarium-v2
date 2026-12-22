@@ -15,10 +15,13 @@ import { slab, useWallTextures } from './kit'
  *
  *   thermal   hot air blows at the outer face, heats it, and is turned back along it; the heat dies away through the
  *             core, seen on the cut edge; on the other side the air drifts, cool
- *   sound     a loudspeaker's waves run at the wall and come back off it; hardly a ripple goes on past it
+ *   sound     a loudspeaker's noise runs at the wall in waves and is turned back along it; the air past it is all but still
  *   fire      flames climb the outer face, glowing through it a little way; the other side stands as it was
- *   load      boxes are set down one after another on shelves fixed straight to the inner face, their screws in the
- *             ferrules cast in it
+ *   load      the weight of what stands on its shelves runs down into the wall, through the ferrules cast in it, to the
+ *             ground
+ *
+ * All four are told the same way (owner, 22 Dec 2026: as the first's hot and cool air): streams of light running along
+ * fine lines, quietly, on black.
  *
  * Drawn twice as thick as it is, so its layers read. Each plays on its own clock while it is on screen; under reduced
  * motion it stands at a moment that tells it. What is drawn is how the wall works, not a measurement: the figures beside
@@ -35,8 +38,6 @@ export const COMFORT_SIZE: [number, number] = [3.3, 1.9]
 const OUT = -T / 2
 const IN = T / 2
 
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const easeOut = (x: number) => 1 - Math.pow(1 - x, 3)
 /** the same numbers every time */
 function seeded(seed: number) {
   let r = seed
@@ -115,8 +116,14 @@ function Wall({ heat }: { heat: Heat }) {
 
 /* ---- moving air: streams drawn as light running along a bundle of paths ---- */
 
-const STREAM_VERTEX = `attribute vec3 aRun; varying float vS; varying vec3 vRun;
-void main() { vS = uv.x; vRun = aRun; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+const STREAM_VERTEX = `attribute vec3 aRun; uniform float uT; uniform vec3 uSway; uniform vec4 uWave; varying float vS; varying vec3 vRun;
+void main() {
+  vS = uv.x; vRun = aRun;
+  // (a wave running along the line, dying away at both its ends: how far, how many to its length, how fast, how much out of step)
+  float held = smoothstep(0.0, 0.16, vS) * (1.0 - smoothstep(0.62, 0.8, vS));
+  vec3 p = position + uSway * uWave.x * held * sin(vS * uWave.y - uT * uWave.z + aRun.x * uWave.w);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`
 const STREAM_FRAGMENT = `uniform float uT; uniform vec3 uA; uniform vec3 uB; uniform float uAlpha; uniform float uLoose; varying float vS; varying vec3 vRun;
 void main() {
   float d = fract(vS * vRun.z - uT * vRun.y + vRun.x);
@@ -143,14 +150,35 @@ function streams(paths: THREE.Vector3[][], r: number, seed: number, speed: [numb
   parts.forEach((g) => g.dispose())
   return out
 }
-function streamMaterial(a: string, b: string, alpha: number, loose = 0.7) {
+/** `wave`: a wave running along each line (how far it sways, how many to its length, how fast, how much out of step) and which way it sways */
+function streamMaterial(a: string, b: string, alpha: number, loose = 0.7, wave: [number, number, number, number] = [0, 0, 0, 0], sway: [number, number, number] = [0, 1, 0]) {
   return new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uAlpha: { value: alpha }, uLoose: { value: loose } },
+    uniforms: {
+      uT: { value: 0 },
+      uA: { value: new THREE.Color(a) },
+      uB: { value: new THREE.Color(b) },
+      uAlpha: { value: alpha },
+      uLoose: { value: loose },
+      uWave: { value: new THREE.Vector4(...wave) },
+      uSway: { value: new THREE.Vector3(...sway) },
+    },
     vertexShader: STREAM_VERTEX,
     fragmentShader: STREAM_FRAGMENT,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+  })
+}
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+/** the room's own air, past the wall: a few long lines, drifting (`w`: how much they waver) */
+function stillAir(seed: number, n: number, w: number) {
+  const rnd = seeded(seed)
+  return Array.from({ length: n }, (_, i) => {
+    const y = 0.14 + 1.2 * ((i * 0.618) % 1)
+    const z = -0.44 + 0.9 * rnd()
+    const k = w * (0.7 + 0.6 * rnd())
+    const x1 = 1.15 + 0.35 * rnd()
+    return [v3(IN + 0.1, y, z), v3(IN + 0.42, y + k, z), v3(IN + 0.8, y - k * 0.6, z), v3(x1, y + k * 0.6, z)]
   })
 }
 
@@ -159,7 +187,7 @@ type Tick = (t: number, dt: number) => void
 function Thermal({ tick, heat, bus }: { tick: (f: Tick) => void; heat: Heat; bus: LabelBus }) {
   const s = useMemo(() => {
     const rnd = seeded(11)
-    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
+    const v = v3
     // the hot wind: in from the left, wavering, at the face, then up or down along it and away
     const hot = Array.from({ length: 46 }, (_, i) => {
       const y = 0.12 + 1.26 * ((i * 0.618) % 1)
@@ -171,16 +199,9 @@ function Thermal({ tick, heat, bus }: { tick: (f: Tick) => void; heat: Heat; bus
       const gone = up * (0.26 + 0.34 * rnd())
       return [v(x0, y + w, z), v(x0 + 0.42, y - w, z), v(x0 + 0.84, y + w * 0.7, z), v(OUT - 0.3, y, z), v(OUT - off, y + gone * 0.22, z), v(OUT - off * 1.2, y + gone * 0.7, z), v(OUT - off * 2.6 - 0.05, y + gone, z)]
     })
-    const cool = Array.from({ length: 15 }, (_, i) => {
-      const y = 0.14 + 1.2 * ((i * 0.618) % 1)
-      const z = -0.44 + 0.9 * rnd()
-      const w = 0.05 + 0.05 * rnd()
-      const x1 = 1.15 + 0.35 * rnd()
-      return [v(IN + 0.1, y, z), v(IN + 0.42, y + w, z), v(IN + 0.8, y - w * 0.6, z), v(x1, y + w * 0.6, z)]
-    })
     return {
       hot: streams(hot, 0.0085, 5, [0.5, 0.78]),
-      cool: streams(cool, 0.0065, 9, [0.1, 0.17]),
+      cool: streams(stillAir(9, 15, 0.075), 0.0065, 9, [0.1, 0.17]),
       hotM: streamMaterial('#ff9d1e', '#ff3b12', 0.95),
       coolM: streamMaterial('#a9dcf2', '#6fb9dd', 0.62),
     }
@@ -203,66 +224,50 @@ function Thermal({ tick, heat, bus }: { tick: (f: Tick) => void; heat: Heat; bus
   )
 }
 
-/** the waves, on a sheet through the middle of the piece: out from the loudspeaker, back off the wall, all but nothing past it */
-const WAVES = `uniform float uT; uniform vec3 uInk; uniform vec3 uHue; varying vec2 vP;
-float ring(float r, float t) { return pow(0.5 + 0.5 * cos(r * 34.0 - t), 14.0); }
-void main() {
-  vec2 s = vec2(-1.36, 0.76);
-  vec2 d = vP - s;
-  float r = length(d);
-  float cone = smoothstep(0.42, 0.86, d.x / max(r, 1e-3));
-  float t = uT * 9.0;
-  float a = 0.0; vec3 c = uHue;
-  if (vP.x < ${(OUT - 0.012).toFixed(3)}) {
-    float go = ring(r, t) * cone * smoothstep(0.12, 0.3, r) * (1.0 - 0.25 * r);
-    vec2 m = vP - vec2(${(2 * OUT).toFixed(3)} + 1.36, 0.76);
-    float rm = length(m);
-    float back = ring(rm, t) * smoothstep(0.42, 0.86, -m.x / rm) * 0.42 * smoothstep(2.3, 1.25, rm);
-    a = max(go, back);
-    c = go >= back ? uHue : uInk;
-  } else if (vP.x > ${(IN + 0.01).toFixed(3)}) {
-    a = ring(r, t) * cone * 0.13 * smoothstep(2.5, 1.5, r);
-    c = uInk;
-  }
-  if (a < 0.02) discard;
-  gl_FragColor = vec4(c, a);
-  #include <colorspace_fragment>
-}`
 function Sound({ tick, bus }: { tick: (f: Tick) => void; bus: LabelBus }) {
   const s = useMemo(() => {
+    const rnd = seeded(31)
+    // the noise: fanned out from the loudspeaker's two cones, at the face, then turned back along it
+    const loud = Array.from({ length: 34 }, (_, i) => {
+      const y = 0.14 + 1.24 * ((i * 0.618) % 1)
+      const from = y > 0.86 ? 0.98 : 0.64
+      const z = -0.44 + 0.92 * rnd()
+      const up = y > 0.72 ? 1 : -1
+      const off = 0.05 + 0.08 * rnd()
+      const gone = up * (0.2 + 0.26 * rnd())
+      const y0 = from + (y - from) * 0.14
+      return [v3(-1.4, y0, z * 0.16), v3(-1.05, y0 + (y - y0) * 0.5, z * 0.5), v3(-0.62, y0 + (y - y0) * 0.88, z * 0.86), v3(OUT - 0.26, y, z), v3(OUT - off, y + gone * 0.25, z), v3(OUT - off * 1.3, y + gone * 0.7, z), v3(OUT - off * 2.6, y + gone, z)]
+    })
     const std = (color: string, p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...p })
     return {
-      waves: new THREE.ShaderMaterial({
-        uniforms: { uT: { value: 0 }, uInk: { value: new THREE.Color('#080808') }, uHue: { value: new THREE.Color('#f0b400') } },
-        vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: WAVES,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-      sheet: new THREE.PlaneGeometry(3.4, 1.62).translate(0, 0.78, 0),
+      loud: streams(loud, 0.0078, 7, [0.42, 0.62]),
+      still: streams(stillAir(17, 13, 0.012), 0.006, 13, [0.08, 0.13]),
+      loudM: streamMaterial('#fdd001', '#ff8a1c', 0.9, 0.7, [0.034, 40, 5.6, 0.8]),
+      stillM: streamMaterial('#e9e4d6', '#b9b3a2', 0.42),
       box: new THREE.BoxGeometry(0.34, 0.86, 0.42),
       cone: new THREE.CylinderGeometry(0.155, 0.07, 0.07, 40, 1, true).rotateZ(-Math.PI / 2),
       cap: new THREE.SphereGeometry(0.055, 24, 16),
-      rim: new THREE.TorusGeometry(0.158, 0.014, 12, 48).rotateY(Math.PI / 2),
+      rim: new THREE.TorusGeometry(0.158, 0.012, 12, 48).rotateY(Math.PI / 2),
       small: new THREE.CylinderGeometry(0.075, 0.03, 0.04, 32, 1, true).rotateZ(-Math.PI / 2),
-      black: std('#17191b', { metalness: 0.2 }),
-      paper: std('#33373b', { roughness: 0.85, side: THREE.DoubleSide }),
+      case: std('#3a3f44', { metalness: 0.25, roughness: 0.6 }),
+      paper: std('#1b1e21', { roughness: 0.85, side: THREE.DoubleSide }),
       yellow: std('#f3b900'),
     }
   }, [])
   useEffect(() => () => Object.values(s).forEach((x) => x.dispose()), [s])
   const beat = useRef<THREE.Group>(null)
   tick((t) => {
-    s.waves.uniforms.uT.value = t
-    beat.current?.position.set(0.006 * Math.sin(t * 9), 0, 0)
+    s.loudM.uniforms.uT.value = t
+    s.stillM.uniforms.uT.value = t
+    beat.current?.position.set(0.004 * Math.sin(t * 5.6), 0, 0)
   })
   return (
     <>
-      <mesh geometry={s.sheet} material={s.waves} frustumCulled={false} renderOrder={2} />
+      <mesh geometry={s.loud} material={s.loudM} frustumCulled={false} />
+      <mesh geometry={s.still} material={s.stillM} frustumCulled={false} />
       <group position={[-1.62, 0, 0]}>
-        <mesh geometry={s.box} material={s.black} position={[0, 0.76, 0]} castShadow receiveShadow />
-        <mesh geometry={s.box} material={s.black} position={[0, 0.165, 0]} scale={[0.5, 0.38, 0.5]} castShadow />
+        <mesh geometry={s.box} material={s.case} position={[0, 0.76, 0]} castShadow receiveShadow />
+        <mesh geometry={s.box} material={s.case} position={[0, 0.165, 0]} scale={[0.5, 0.38, 0.5]} castShadow />
         <group ref={beat}>
           <mesh geometry={s.cone} material={s.paper} position={[0.15, 0.64, 0]} />
           <mesh geometry={s.cap} material={s.yellow} position={[0.13, 0.64, 0]} />
@@ -271,161 +276,126 @@ function Sound({ tick, bus }: { tick: (f: Tick) => void; bus: LabelBus }) {
         <mesh geometry={s.small} material={s.paper} position={[0.16, 0.98, 0]} />
         <mesh geometry={s.rim} material={s.yellow} position={[0.176, 0.98, 0]} scale={[1, 0.48, 0.48]} />
       </group>
-      <Anchor bus={bus} id="c-a" position={[-0.78, 1.18, 0]} />
+      <Anchor bus={bus} id="c-a" position={[-0.8, 1.12, 0.1]} />
       <Anchor bus={bus} id="c-b" position={[0, 0.42, W / 2]} />
-      <Anchor bus={bus} id="c-c" position={[0.74, 0.92, 0]} />
+      <Anchor bus={bus} id="c-c" position={[0.72, 0.98, 0.1]} />
     </>
   )
 }
 
-const FLAME = `uniform float uT; uniform float uSeed; varying vec2 vUv;
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * n2(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
-void main() {
-  float x = vUv.x * 2.0 - 1.0; float y = vUv.y;
-  float t = uT * 1.25;
-  float n = fbm(vec2(x * 2.1 + uSeed, y * 2.4 - t * 1.7));
-  float m = fbm(vec2(x * 4.6 - uSeed, y * 4.4 - t * 2.7));
-  float sway = (n - 0.5) * 0.9 * y;
-  float body = 1.0 - smoothstep(0.0, mix(0.96, 0.28, y), abs(x + sway));
-  float f = body * (1.18 - y) + (m - 0.5) * 0.75 * smoothstep(0.02, 0.4, y) - 0.16 * y;
-  f *= smoothstep(0.0, 0.05, y);
-  float a = smoothstep(0.16, 0.46, f);
-  if (a < 0.01) discard;
-  vec3 c = mix(vec3(0.78, 0.05, 0.0), vec3(1.0, 0.33, 0.01), smoothstep(0.16, 0.44, f));
-  c = mix(c, vec3(1.0, 0.70, 0.08), smoothstep(0.42, 0.72, f));
-  c = mix(c, vec3(1.0, 0.95, 0.66), smoothstep(0.74, 1.02, f));
-  gl_FragColor = vec4(c, a * 0.94);
-  #include <colorspace_fragment>
-}`
 function Fire({ tick, heat, bus }: { tick: (f: Tick) => void; heat: Heat; bus: LabelBus }) {
-  const sheets = useMemo(
-    () =>
-      // (each a sheet of flame facing the camera, one before another along the face)
-      [
-        [-0.17, 0.0, -0.34, 0.62, 1.22, 1.7],
-        [-0.34, 0.0, -0.1, 0.72, 0.98, 4.2],
-        [-0.15, 0.0, 0.12, 0.6, 1.36, 8.9],
-        [-0.44, 0.0, 0.26, 0.6, 0.78, 12.3],
-        [-0.2, 0.0, 0.44, 0.54, 1.12, 15.8],
-      ].map(([x, y, z, w, h, seed]) => ({
-        at: [x, y + h / 2 - 0.01, z] as [number, number, number],
-        geo: new THREE.PlaneGeometry(w, h),
-        mat: new THREE.ShaderMaterial({ uniforms: { uT: { value: seed * 3 }, uSeed: { value: seed } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FLAME, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
-        seed,
-      })),
-    [],
-  )
-  const ember = useMemo(() => {
-    const rnd = seeded(23)
-    return { geo: new THREE.SphereGeometry(0.007, 8, 6), mat: new THREE.MeshBasicMaterial({ color: '#ff8a1c', toneMapped: false }), list: Array.from({ length: 26 }, () => ({ x: -0.12 - 0.42 * rnd(), z: -0.44 + 0.92 * rnd(), p: rnd(), v: 0.28 + 0.3 * rnd(), w: rnd() * 6 })) }
-  }, [])
-  const embers = useRef<THREE.InstancedMesh>(null)
-  const glow = useRef<THREE.PointLight>(null)
-  const mx = useMemo(() => new THREE.Matrix4(), [])
-  useEffect(
-    () => () => {
-      sheets.forEach((s) => {
-        s.geo.dispose()
-        s.mat.dispose()
-      })
-      ember.geo.dispose()
-      ember.mat.dispose()
-    },
-    [sheets, ember],
-  )
-  tick((t) => {
-    sheets.forEach((s) => (s.mat.uniforms.uT.value = t + s.seed * 3))
-    heat.uHeat.value = 0.92 + 0.12 * Math.sin(t * 7.1) * Math.sin(t * 3.3)
-    heat.uReach.value = 0.03
-    heat.uScorch.value = 1
-    if (glow.current) glow.current.intensity = 2.6 + 0.7 * Math.sin(t * 9) * Math.sin(t * 5.3)
-    const el = embers.current
-    if (el) {
-      ember.list.forEach((e, i) => {
-        const u = (e.p + t * e.v) % 1
-        const k = Math.sin(Math.PI * u)
-        mx.makeScale(k, k, k).setPosition(e.x + 0.05 * Math.sin(t * 2 + e.w), 0.1 + 1.65 * u, e.z)
-        el.setMatrixAt(i, mx)
-      })
-      el.instanceMatrix.needsUpdate = true
+  const s = useMemo(() => {
+    const rnd = seeded(41)
+    // the flames: up from the ground, drawn in to the face, up it, and off it at their tips
+    const flames = Array.from({ length: 74 }, () => {
+      const far = Math.pow(rnd(), 1.5)
+      const x0 = OUT - 0.05 - 0.78 * far
+      const z = -0.46 + 0.98 * rnd()
+      const top = (1.72 - 1.0 * far) * (0.62 + 0.45 * rnd())
+      const near = OUT - 0.025 - 0.2 * far - 0.05 * rnd()
+      const lean = 0.05 * (rnd() - 0.5)
+      return [v3(x0, 0.01, z), v3(x0 + (near - x0) * 0.3, top * 0.2, z + lean), v3(x0 + (near - x0) * 0.75, top * 0.45, z - lean), v3(near, top * 0.7, z), v3(near - 0.03 - 0.05 * rnd(), top * 0.88, z + lean), v3(near + 0.01, top, z)]
+    })
+    return {
+      flames: streams(flames, 0.0098, 19, [0.55, 0.9]),
+      still: streams(stillAir(27, 12, 0.05), 0.006, 21, [0.07, 0.12]),
+      flamesM: streamMaterial('#ffc21a', '#ff3208', 0.95, 0.55, [0.022, 11, 4.6, 6.3], [1, 0, 0.5]),
+      stillM: streamMaterial('#a9dcf2', '#6fb9dd', 0.4),
     }
+  }, [])
+  useEffect(() => () => Object.values(s).forEach((x) => x.dispose()), [s])
+  const glow = useRef<THREE.PointLight>(null)
+  tick((t) => {
+    s.flamesM.uniforms.uT.value = t
+    s.stillM.uniforms.uT.value = t
+    heat.uHeat.value = 0.9 + 0.1 * Math.sin(t * 3.1) * Math.sin(t * 1.7)
+    heat.uReach.value = 0.036
+    heat.uScorch.value = 0.7
+    if (glow.current) glow.current.intensity = 1.7 + 0.35 * Math.sin(t * 4.3) * Math.sin(t * 2.9)
   })
   return (
     <>
-      {sheets.map((s) => (
-        <mesh key={s.seed} geometry={s.geo} material={s.mat} position={s.at} rotation={[0, 0.42, 0]} renderOrder={s.at[2] * 10 + 5} />
-      ))}
-      <instancedMesh ref={embers} args={[ember.geo, ember.mat, ember.list.length]} frustumCulled={false} />
-      <pointLight ref={glow} position={[-0.5, 0.55, 0.35]} color="#ff7a1a" distance={3} decay={1.6} intensity={2.6} />
-      <Anchor bus={bus} id="c-a" position={[-0.42, 0.92, 0.3]} />
+      <mesh geometry={s.flames} material={s.flamesM} frustumCulled={false} />
+      <mesh geometry={s.still} material={s.stillM} frustumCulled={false} />
+      <pointLight ref={glow} position={[-0.5, 0.4, 0.4]} color="#ff7a1a" distance={3} decay={1.6} intensity={1.7} />
+      <Anchor bus={bus} id="c-a" position={[-0.46, 0.72, 0.3]} />
       <Anchor bus={bus} id="c-b" position={[0, 0.42, W / 2]} />
-      <Anchor bus={bus} id="c-c" position={[IN, 1.0, 0.1]} />
+      <Anchor bus={bus} id="c-c" position={[0.72, 0.98, 0.1]} />
     </>
   )
 }
 
-/** the boxes set down on the shelves: where, how big, which shelf, when each lands (s) */
-const LOADS: { z: number; w: number; h: number; on: 0 | 1; at: number; mat: 'carton' | 'yellow' }[] = [
-  { z: -0.26, w: 0.3, h: 0.2, on: 0, at: 1.0, mat: 'carton' },
-  { z: 0.1, w: 0.26, h: 0.26, on: 0, at: 1.9, mat: 'yellow' },
-  { z: 0.3, w: 0.12, h: 0.16, on: 0, at: 2.6, mat: 'carton' },
-  { z: 0.2, w: 0.32, h: 0.2, on: 1, at: 3.5, mat: 'yellow' },
-  { z: -0.22, w: 0.28, h: 0.24, on: 1, at: 4.4, mat: 'carton' },
+/** what stands on the shelves: where, how big, which shelf */
+const LOADS: { z: number; w: number; h: number; on: 0 | 1; mat: 'carton' | 'yellow' }[] = [
+  { z: -0.26, w: 0.3, h: 0.2, on: 0, mat: 'carton' },
+  { z: 0.1, w: 0.26, h: 0.26, on: 0, mat: 'yellow' },
+  { z: 0.31, w: 0.12, h: 0.16, on: 0, mat: 'carton' },
+  { z: 0.2, w: 0.32, h: 0.2, on: 1, mat: 'yellow' },
+  { z: -0.22, w: 0.28, h: 0.24, on: 1, mat: 'carton' },
 ]
 const SHELVES = [0.46, 0.98]
 const DEEP = 0.34
-const LOAD_LOOP = 11
 function Load({ tick, bus }: { tick: (f: Tick) => void; bus: LabelBus }) {
   const s = useMemo(() => {
+    const rnd = seeded(53)
+    const edge = W / 2 + 0.008
+    // the weight, coming down onto the boxes and the boards
+    const down = Array.from({ length: 24 }, (_, i) => {
+      const x = IN + 0.05 + (DEEP - 0.08) * rnd()
+      const z = -0.42 + 0.86 * ((i * 0.618) % 1)
+      const under = LOADS.filter((b) => b.on === 1 && Math.abs(z - b.z) < b.w / 2)[0]
+      const y = SHELVES[1] + (under ? under.h : 0.01)
+      const from = y + 0.42 + 0.2 * rnd()
+      return [v3(x, from, z), v3(x + 0.006, y + (from - y) * 0.6, z), v3(x - 0.006, y + (from - y) * 0.3, z), v3(x, y, z)]
+    })
+    // and from each shelf's fixings into the wall, down through it to the ground: over its cut edge, and down its face
+    const into = SHELVES.flatMap((y) =>
+      Array.from({ length: 11 }, (_, i) => {
+        const x = IN - F * 0.5 - (T - F) * (i / 10.5)
+        const y0 = y - 0.05 - 0.12 * rnd()
+        const fall = 0.05 + 0.24 * (i / 10)
+        return [v3(IN + 0.1, y0 + 0.03, edge), v3(IN, y0, edge), v3(IN + (x - IN) * 0.6, y0 - fall * 0.45, edge), v3(x, y0 - fall, edge), v3(x, Math.max(0.03, (y0 - fall) * 0.5), edge), v3(x, 0.01, edge)]
+      }),
+    )
+    const face = Array.from({ length: 16 }, (_, i) => {
+      const z = -0.44 + 0.88 * ((i * 0.618) % 1)
+      const y = SHELVES[i % 2] - 0.2
+      return [v3(IN + 0.008, y, z), v3(IN + 0.008, y * 0.66, z + 0.008), v3(IN + 0.008, y * 0.33, z - 0.008), v3(IN + 0.008, 0.01, z)]
+    })
     const std = (color: string, p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...p })
     return {
+      down: streams(down, 0.0068, 3, [0.32, 0.46]),
+      into: streams([...into, ...face], 0.0058, 5, [0.24, 0.36]),
+      downM: streamMaterial('#ffe169', '#fdd001', 0.9, 0.94),
+      intoM: streamMaterial('#fdd001', '#ff8a1c', 0.78, 0.8),
       box: new THREE.BoxGeometry(1, 1, 1),
       screw: new THREE.CylinderGeometry(0.013, 0.013, 0.02, 20).rotateZ(Math.PI / 2),
       ferrule: new THREE.CylinderGeometry(0.014, 0.014, F * 1.5, 20).rotateZ(Math.PI / 2),
-      black: std('#1c1f22', { metalness: 0.35, roughness: 0.45 }),
+      dark: std('#565c62', { metalness: 0.45, roughness: 0.42 }),
       carton: std('#c49f6c', { roughness: 0.95 }),
       yellow: std('#f3b900'),
       tape: std('#e9dcc0', { roughness: 0.7 }),
+      band: std('#17191b'),
       zinc: std('#c9cdd0', { metalness: 0.8, roughness: 0.3 }),
     }
   }, [])
   useEffect(() => () => Object.values(s).forEach((x) => x.dispose()), [s])
-  const boxes = useRef<(THREE.Group | null)[]>([])
-  const boards = useRef<(THREE.Group | null)[]>([])
-  tick((time) => {
-    const t = time % LOAD_LOOP
-    const dip = [0, 0]
-    LOADS.forEach((b, i) => {
-      const el = boxes.current[i]
-      if (!el) return
-      // (let down the last of its way, a small bounce as it lands; taken up again at the loop's end)
-      const u = t - b.at
-      const off = easeOut(clamp01((t - (LOAD_LOOP - 1.5) - i * 0.09) / 0.9))
-      let y = 0
-      if (u < 0) y = 0.9 * Math.pow(clamp01(-u / 0.62), 2)
-      else y = 0.02 * Math.exp(-u * 9) * Math.abs(Math.sin(u * 17))
-      el.visible = u > -0.62 && off < 0.98
-      el.position.y = SHELVES[b.on] + y + off * 1.1
-      if (u > 0) dip[b.on] += -0.007 * Math.exp(-u * 5) * Math.cos(u * 26)
-      const k = u < 0 ? clamp01((u + 0.62) / 0.25) : 1 - off
-      el.scale.setScalar(Math.max(0.001, k))
-    })
-    // (the boards give a hair as each lands; the wall does not)
-    boards.current.forEach((el, k) => el && (el.rotation.z = dip[k]))
+  tick((t) => {
+    s.downM.uniforms.uT.value = t
+    s.intoM.uniforms.uT.value = t
   })
   return (
     <>
-      {SHELVES.map((y, k) => (
-        <group key={y} ref={(el) => void (boards.current[k] = el)} position={[IN, y, 0]}>
-          <mesh geometry={s.box} material={s.black} position={[DEEP / 2, -0.012, 0]} scale={[DEEP, 0.024, W * 0.92]} castShadow receiveShadow />
+      <mesh geometry={s.down} material={s.downM} frustumCulled={false} />
+      <mesh geometry={s.into} material={s.intoM} frustumCulled={false} />
+      {SHELVES.map((y) => (
+        <group key={y} position={[IN, y, 0]}>
+          <mesh geometry={s.box} material={s.dark} position={[DEEP / 2, -0.012, 0]} scale={[DEEP, 0.024, W * 0.92]} castShadow receiveShadow />
           {[-0.32, 0, 0.32].map((z) => (
             <group key={z} position={[0, 0, z]}>
-              <mesh geometry={s.box} material={s.black} position={[0.006, -0.11, 0]} scale={[0.012, 0.2, 0.04]} castShadow />
-              <mesh geometry={s.box} material={s.black} position={[DEEP * 0.44, -0.031, 0]} scale={[DEEP * 0.86, 0.014, 0.03]} castShadow />
-              <mesh geometry={s.box} material={s.black} position={[DEEP * 0.21, -0.105, 0]} rotation={[0, 0, 0.62]} scale={[0.2, 0.012, 0.02]} castShadow />
+              <mesh geometry={s.box} material={s.dark} position={[0.006, -0.11, 0]} scale={[0.012, 0.2, 0.04]} castShadow />
+              <mesh geometry={s.box} material={s.dark} position={[DEEP * 0.44, -0.031, 0]} scale={[DEEP * 0.86, 0.014, 0.03]} castShadow />
+              <mesh geometry={s.box} material={s.dark} position={[DEEP * 0.21, -0.105, 0]} rotation={[0, 0, 0.62]} scale={[0.2, 0.012, 0.02]} castShadow />
               {[-0.06, -0.16].map((h) => (
                 <mesh key={h} geometry={s.screw} material={s.zinc} position={[0.02, h, 0]} />
               ))}
@@ -434,24 +404,24 @@ function Load({ tick, bus }: { tick: (f: Tick) => void; bus: LabelBus }) {
         </group>
       ))}
       {LOADS.map((b, i) => (
-        <group key={i} ref={(el) => void (boxes.current[i] = el)} position={[IN + DEEP * 0.52, SHELVES[b.on], b.z]}>
+        <group key={i} position={[IN + DEEP * 0.52, SHELVES[b.on], b.z]}>
           <mesh geometry={s.box} material={s[b.mat]} position={[0, b.h / 2, 0]} scale={[DEEP * 0.78, b.h, b.w]} castShadow receiveShadow />
-          <mesh geometry={s.box} material={b.mat === 'carton' ? s.tape : s.black} position={[0, b.h / 2, 0]} scale={[DEEP * 0.785, b.h * 1.004, b.w * 0.16]} />
+          <mesh geometry={s.box} material={b.mat === 'carton' ? s.tape : s.band} position={[0, b.h / 2, 0]} scale={[DEEP * 0.785, b.h * 1.004, b.w * 0.16]} />
         </group>
       ))}
       {/* the ferrules the shelves' screws go into, on the cut edge */}
       {SHELVES.flatMap((y) => [y - 0.06, y - 0.16]).map((y) => (
         <mesh key={y} geometry={s.ferrule} material={s.zinc} position={[IN - F * 0.75, y, W / 2]} />
       ))}
-      <Anchor bus={bus} id="c-a" position={[IN + DEEP * 0.5, SHELVES[1] + 0.2, 0.36]} />
+      <Anchor bus={bus} id="c-a" position={[IN + DEEP * 0.6, SHELVES[1] + 0.2, 0.3]} />
       <Anchor bus={bus} id="c-b" position={[IN - F * 0.75, SHELVES[0] - 0.06, W / 2 + 0.014]} />
-      <Anchor bus={bus} id="c-c" position={[IN, 0.12, 0.3]} />
+      <Anchor bus={bus} id="c-c" position={[IN, 0.1, 0.34]} />
     </>
   )
 }
 
 /** where each stands still, under reduced motion (s) */
-const STILL: Record<Comfort, number> = { thermal: 2, sound: 1, fire: 3, load: 6 }
+const STILL: Record<Comfort, number> = { thermal: 2, sound: 1, fire: 3, load: 2 }
 
 export function ComfortScene({ kind, live, bus }: { kind: Comfort; live: { current: boolean }; bus: LabelBus }) {
   const invalidate = useThree((s) => s.invalidate)

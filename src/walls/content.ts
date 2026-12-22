@@ -186,43 +186,37 @@ export interface Test {
   id: 'bag' | 'ball' | 'weight'
   name: string
   proves: string
-  /** what strikes the panel, small under the name; how the test is made; and what its scene points at */
-  full: string
-  how: string
-  marks: [string, string]
+  /** the name as it is set, in two lines; and what strikes the panel (its row's end) */
+  head: [string, string]
+  by: string
   /** what the laboratory found: shown once there is a report to take it from (REVIEW.tests) */
   result?: string
 }
 export const MUSCLE = {
   title: 'The concrete muscle.',
   rows: 'The three impact tests',
-  proves: 'What it proves',
-  how: 'How it is made',
   line: 'Thin does not mean fragile. Every panel is built to take real-world abuse.',
   tests: [
     {
       id: 'bag',
       name: 'Soft-body bag impact',
       proves: 'Safe against the impact of a person or a heavy, soft object',
-      full: 'A heavy, soft bag',
-      how: 'Drawn back on its cable and let go, it swings into the middle of the panel.',
-      marks: ['Soft bag on its cable', 'Insulated panel'],
+      head: ['Soft-body', 'bag impact'],
+      by: 'Soft bag',
     },
     {
       id: 'ball',
       name: 'Hard-body impact',
       proves: 'Resists thrown or dropped hard objects',
-      full: 'A steel ball',
-      how: 'Small and hard, it swings in and strikes at a single point.',
-      marks: ['Steel ball', 'Point of impact'],
+      head: ['Hard-body', 'impact'],
+      by: 'Steel ball',
     },
     {
       id: 'weight',
       name: 'Drop weight test',
       proves: 'Absorbs high energy without breaking up',
-      full: 'A guided weight',
-      how: 'Released down its guide rails, it falls square onto the panel lying flat.',
-      marks: ['Guided weight', 'Panel on two bearers'],
+      head: ['Drop weight', 'test'],
+      by: 'Guided weight',
     },
   ] as Test[],
 }

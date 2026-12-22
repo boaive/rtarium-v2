@@ -1204,10 +1204,9 @@ html.sheet-open {
   fill: var(--white);
 }
 
-/* ---- a story's box with a figure in it (what the wall does), and one with a drawing (how a test is made) ---- */
+/* ---- a story's box with a figure in it (what the wall does) ---- */
 
-.wp-fact,
-.wp-how {
+.wp-fact {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1233,58 +1232,42 @@ html.sheet-open {
   font-weight: 600;
   color: var(--fg-2);
 }
+/* an impact test drawn in lines, for a phone (Muscle: Drawing): on black, as large as its stage lets it be */
+.wp-how {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--yellow);
+}
 .wp-how__fig {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  margin: clamp(10px, 3cqh, 24px) 0;
-  overflow: visible;
+  width: min(88%, 26rem);
+  height: 100%;
 }
 .wp-how__line,
 .wp-how__dash,
-.wp-how__dim,
 .wp-how__ring,
 .wp-how__body {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.3;
+  stroke-width: 1.6;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .wp-how__skin {
   fill: currentColor;
-  opacity: 0.16;
+  opacity: 0.22;
 }
 .wp-how__dash {
   stroke-dasharray: 5 5;
-  opacity: 0.7;
-}
-.wp-how__dim {
-  opacity: 0.7;
-}
-.wp-how__h {
-  fill: currentColor;
-  font-size: 11px;
-  font-style: italic;
-  font-weight: 600;
+  opacity: 0.6;
 }
 .wp-how__ring {
-  stroke: #f0a800;
-  stroke-width: 2.4;
+  stroke: #ff9d1e;
+  stroke-width: 3;
 }
 .wp-how__body {
   fill: var(--yellow);
-}
-.on-black .wp-how__body {
-  fill: var(--yellow);
-  stroke: var(--black);
-}
-.wp-how__text {
-  max-width: 34ch;
-  font-size: var(--t-body);
-  font-weight: 500;
-  line-height: 1.4;
-  text-wrap: pretty;
 }
 
 /* a phone's card drawings: each moves as its scene does, only while its deck is by */
@@ -1316,28 +1299,6 @@ html.sheet-open {
   }
   65% {
     transform: scale(1.04, 0.95) skewX(3deg);
-  }
-}
-@keyframes wp-swing {
-  0%,
-  12% {
-    transform: rotate(-44deg);
-  }
-  34% {
-    transform: rotate(14deg);
-    animation-timing-function: ease-out;
-  }
-  46% {
-    transform: rotate(-8deg);
-    animation-timing-function: ease-in;
-  }
-  57%,
-  70% {
-    transform: rotate(14deg);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    transform: rotate(-44deg);
   }
 }
 @keyframes wp-drop {
@@ -1376,10 +1337,6 @@ html.sheet-open {
 .wp-move--fire .wp-move__a {
   transform-origin: 12.5px 32px;
   animation: wp-flame 0.9s ease-in-out infinite;
-}
-.wp-move--swing .wp-move__a {
-  transform-origin: 17px 5px;
-  animation: wp-swing 3.4s ease-in infinite;
 }
 .wp-move--drop .wp-move__a {
   animation: wp-drop 3.2s infinite;

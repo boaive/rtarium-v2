@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Anchor } from '../../facade/three/Stage3D'
-import type { LabelBus } from '../../facade/three/kit'
-import type { CellShot } from '../../facade/three/CellRig'
+import { Sun } from '../../facade/three/stud/Sun'
+import type { Progress } from '../../facade/progress'
 import { prefersReducedMotion } from '../../lib/motion'
 import { Lines } from '../../flooring/data/three/dc'
 import { ink, useDrawing, useInkResolution } from '../../flooring/data/three/draw'
@@ -11,27 +10,24 @@ import { slab, slabs, useWallTextures } from './kit'
 import type { Test } from '../content'
 
 /**
- * One of the three impact tests, large (the concrete muscle's boxes): a soft bag let go on its cable, a steel ball on its
- * line, a weight down its guide rails, onto a piece of the insulated panel. Let go, it swings or falls at its true speed;
- * as it meets the panel time all but stops, and the camera goes in on the point; a wave runs out from it across the face,
- * lighting the mesh in the concrete as it passes; the panel gives a hair and springs back; then time runs on, it comes to
- * rest, and is drawn back up. It shows how the test is made and where the force goes, never what a laboratory found: no
- * mark, crack or result is drawn (content: REVIEW.tests). The movement of the panel, and the ball, are drawn larger than
- * they are, so they read.
+ * One of the three impact tests in its black box, as the Stud Frame components are shown (owner, 22 Dec 2026: "Built to
+ * breathe with the heat"; Listings): over a fine grid going into the dark, it opens on the whole rig, the bag, the ball or
+ * the weight drawn back, and while its listing holds makes one move, played by the scroll: let go, it swings or falls onto
+ * a piece of the insulated panel as the camera comes in; at the blow the scroll goes slowly through a third of a second; a
+ * wave runs out from the point across the face, lighting the mesh in the concrete as it passes; the panel gives a hair and
+ * springs back. It stays there, the wave coming again now and then, faintly.
  *
- * `clock` is the test's own time (s), slowed at the blow: the drawing beside it keeps to it (Muscle: HowMade).
+ * It shows how the test is made and where the force goes, never what a laboratory found: no mark, crack or result is
+ * drawn (content: REVIEW.tests). The movement of the panel, and the ball, are drawn larger than they are, so they read.
  */
 
 const DEG = Math.PI / 180
 const G = 9.81
-/** a test's loop, let go at, drawn back up over (s of its own time) */
-export const LOOP = 7.6
-export const GO = 0.8
-const BACK: [number, number] = [5.2, 6.9]
+/** let go at (s of the test's own time) */
+const GO = 0.1
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
-const ramp = (a: number, b: number, v: number) => clamp01((v - a) / (b - a))
 
 const PIVOT_Y = 2.6
 const HALF = 0.05
@@ -42,20 +38,24 @@ const BAG_X = HALF + BAG.r
 const BALL_X = HALF + BALL.r
 const LIE = 0.62
 
-/** when each strikes (s) */
-export const HIT: Record<Test['id'], number> = {
+/** when each strikes, and when it has come to rest against the panel (s) */
+const HIT: Record<Test['id'], number> = {
   bag: GO + (Math.PI / 2) * Math.sqrt(BAG.l / G),
   ball: GO + (Math.PI / 2) * Math.sqrt(BALL.l / G),
   weight: GO + Math.sqrt((2 * WEIGHT.top) / G),
 }
-/** how fast time runs at s: a ninth as it strikes, eased into and out of */
-export function paceAt(id: Test['id'], s: number) {
-  const u = s - HIT[id]
-  if (u < -0.12 || u > 0.34) return 1
-  const into = clamp01((u + 0.12) / 0.09)
-  const out = 1 - clamp01((u - 0.14) / 0.2)
-  return 1 - 0.89 * into * out
+const REST: Record<Test['id'], number> = { bag: HIT.bag + Math.PI * Math.sqrt(BAG.l / G), ball: HIT.ball + Math.PI * Math.sqrt(BALL.l / G), weight: HIT.weight + 0.7 }
+/** the listing's move (0..1) as the test's own time: let go, the blow (a third of a second over nearly half the move), to rest */
+const STRIKE = 0.44
+const SLOW = 0.32
+export function testTime(id: Test['id'], t: number) {
+  if (t <= 0.06) return 0
+  if (t < STRIKE) return GO + ((HIT[id] - GO) * (t - 0.06)) / (STRIKE - 0.06)
+  if (t < 0.86) return HIT[id] + (SLOW * (t - STRIKE)) / (0.86 - STRIKE)
+  return HIT[id] + SLOW + ((REST[id] - HIT[id] - SLOW) * (t - 0.86)) / 0.14
 }
+/** how long ago it struck at s (s; less than nothing before it) */
+export const sinceHit = (id: Test['id'], s: number) => s - HIT[id]
 
 /** a pendulum let go from `top` (rad) against a wall: how far off it at s; `keep`: how much of its swing each knock leaves */
 function swing(s: number, length: number, top: number, keep: number) {
@@ -74,7 +74,7 @@ function swing(s: number, length: number, top: number, keep: number) {
     }
     at = a > 0.004 ? a * Math.sin(x) : 0
   }
-  return at + (top - at) * ease(ramp(...BACK, s))
+  return at
 }
 /** a weight let go from `top` (m) over the panel: how high it is over it at s */
 function fall(s: number, top: number, keep: number) {
@@ -97,8 +97,7 @@ function fall(s: number, top: number, keep: number) {
       h *= keep
     }
   }
-  at = Math.max(0, at)
-  return at + (top - at) * ease(ramp(...BACK, s))
+  return Math.max(0, at)
 }
 /** where it is at s, of its whole way: 1 as it is let go, 0 at the panel */
 export function offAt(id: Test['id'], s: number) {
@@ -113,21 +112,33 @@ type V3 = [number, number, number]
 /** where each strikes, in the rig */
 const POINT: Record<Test['id'], V3> = { bag: [HALF, PIVOT_Y - BAG.l, 0], ball: [HALF, PIVOT_Y - BALL.l, 0], weight: [0, LIE + HALF, 0] }
 const inWorld = ([x, y, z]: V3): V3 => [x * Math.cos(TURN) + z * Math.sin(TURN), y, -x * Math.sin(TURN) + z * Math.cos(TURN)]
-const WHOLE: Record<Test['id'], V3> = { bag: [0.45, 1.36, 0], ball: [0.45, 1.36, 0], weight: [0, 1.36, 0] }
-export const TEST_SIZE: [number, number] = [2.7, 2.72]
 
-/** the camera's shot at the test's time: the whole rig; in on the point as it strikes; back out */
-export function testShot(id: Test['id'], s: number): CellShot {
-  const u = s - HIT[id]
-  const k = ease(clamp01((u + 0.3) / 0.28)) * (1 - ease(clamp01((u - 0.5) / 1.1)))
-  const w = WHOLE[id]
-  const p = inWorld(POINT[id])
-  const l = (a: number, b: number) => a + (b - a) * k * 0.86
-  return { target: [l(w[0], p[0]), l(w[1], p[1]), l(w[2], p[2])], azim: id === 'weight' ? 6 : 4, elev: id === 'weight' ? 13 + 9 * k : 9 - 2 * k, zoom: 1 + 0.95 * k, sway: 2.5 }
+/** the view each opens on, the same scale for all three, and the one it comes in to: the point struck */
+interface View {
+  target: V3
+  dist: number
+  azim: number
+  elev: number
 }
+const OPEN: Record<Test['id'], View> = {
+  bag: { target: [0.36, 1.3, 0], dist: 10.2, azim: 0, elev: 11 },
+  ball: { target: [0.36, 1.3, 0], dist: 10.2, azim: 0, elev: 11 },
+  weight: { target: [0, 1.32, 0], dist: 10.2, azim: 4, elev: 13 },
+}
+const near = (id: Test['id'], off: V3, dist: number, azim: number, elev: number): View => {
+  const p = inWorld(POINT[id])
+  return { target: [p[0] + off[0], p[1] + off[1], p[2] + off[2]], dist, azim, elev }
+}
+const CLOSE: Record<Test['id'], View> = {
+  bag: near('bag', [0.02, -0.02, 0], 5.4, 14, 7),
+  ball: near('ball', [-0.04, -0.02, 0], 4.7, 16, 7),
+  weight: near('weight', [0, 0.16, 0], 5.2, 10, 24),
+}
+/** the shape of the black box on a wide screen; a narrower one stands the camera further off */
+const ASPECT = 1.05
 
 /** the wave from the blow, over the struck face: a ring running out, the mesh in the concrete lit where it passes */
-const WAVE = `uniform float uAge; uniform float uHard; uniform vec2 uPoint; varying vec2 vP;
+const WAVE = `uniform float uAge; uniform float uGain; uniform float uHard; uniform vec2 uPoint; varying vec2 vP;
 float line(float x, float w) { float f = abs(fract(x) - 0.5); float a = fwidth(x); return 1.0 - smoothstep(w, w + a * 1.4, 0.5 - f); }
 void main() {
   if (uAge <= 0.0) discard;
@@ -141,7 +152,7 @@ void main() {
   float a = (edge * 0.85 + wake * grid + core * 0.55) * gone * 1.7;
   if (a < 0.012) discard;
   vec3 c = mix(vec3(0.99, 0.62, 0.0), vec3(0.32, 0.17, 0.05), clamp(wake * grid * 0.75 - edge, 0.0, 1.0));
-  gl_FragColor = vec4(c, clamp(a, 0.0, 0.92));
+  gl_FragColor = vec4(c, clamp(a, 0.0, 0.92) * uGain);
   #include <colorspace_fragment>
 }`
 
@@ -155,9 +166,17 @@ function arc(x: number, l: number, top: number) {
 }
 const PATHS: Record<Test['id'], () => Lines> = { bag: () => arc(BAG_X, BAG.l, BAG.top), ball: () => arc(BALL_X, BALL.l, BALL.top), weight: () => new Lines() }
 
+/** the studio's: the sun from the right, in front, across the struck face; the floor's grid (the Stud Frame components') */
+const LIGHT: V3 = [5, 9, 7]
+const GRID: [number, number, string, string] = [14, 56, '#2e2e2e', '#232323']
 const GHOSTS = 5
+/** the wave coming again, once it stands: how often (s), at what share of the blow's own pace, and how strongly */
+const AGAIN = { every: 4.2, pace: 0.2, gain: 0.8 }
 
-export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; live: { current: boolean }; clock: { current: number }; bus: LabelBus; dark: boolean }) {
+export function TestScene({ kind, t, live }: { kind: Test['id']; t: Progress; live: { current: boolean } }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+  const size = useThree((s) => s.size)
+  const scene = useThree((s) => s.scene)
   const invalidate = useThree((s) => s.invalidate)
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const tex = useWallTextures()
@@ -169,24 +188,24 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
       edge: std('#d9d4c8', { map: tex.edge, normalMap: tex.edgeN, roughness: 0.96 }),
       outer: face('#ece8de'),
       core: std('#e6dcc4', { map: tex.edge, normalMap: tex.edgeN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1 }),
-      steel: std(dark ? '#6a7178' : '#3a3e42', { metalness: 0.55, roughness: 0.42 }),
+      steel: std('#6a7178', { metalness: 0.55, roughness: 0.42 }),
       bright: std('#d3d8dc', { metalness: 0.95, roughness: 0.16 }),
       bag: std('#b79a6e', { roughness: 0.95 }),
       seam: std('#8a7048', { roughness: 1 }),
       band: std('#f3b900', { roughness: 0.55 }),
-      cable: std(dark ? '#9aa0a5' : '#191a1b', { roughness: 0.6 }),
-      ghosts: Array.from({ length: GHOSTS }, () => new THREE.MeshBasicMaterial({ color: kind === 'bag' ? '#c4a679' : dark ? '#e6e9ea' : '#7d848a', transparent: true, opacity: 0, depthWrite: false })),
-      ground: new THREE.ShadowMaterial({ color: dark ? '#000000' : '#2a241a', transparent: true, opacity: dark ? 0.4 : 0.2, depthWrite: false }),
+      cable: std('#9aa0a5', { roughness: 0.6 }),
+      ghosts: Array.from({ length: GHOSTS }, () => new THREE.MeshBasicMaterial({ color: kind === 'bag' ? '#c4a679' : '#e6e9ea', transparent: true, opacity: 0, depthWrite: false })),
+      ground: new THREE.ShadowMaterial({ color: '#000000', transparent: true, opacity: 0.42, depthWrite: false }),
       wave: new THREE.ShaderMaterial({
-        uniforms: { uAge: { value: 0 }, uHard: { value: kind === 'bag' ? 0 : 1 }, uPoint: { value: new THREE.Vector2(0, kind === 'weight' ? 0 : POINT[kind][1] - 0.08) } },
+        uniforms: { uAge: { value: 0 }, uGain: { value: 1 }, uHard: { value: kind === 'bag' ? 0 : 1 }, uPoint: { value: new THREE.Vector2(0, kind === 'weight' ? 0 : POINT[kind][1] - 0.08) } },
         vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: WAVE,
         transparent: true,
         depthWrite: false,
       }),
     }
-  }, [tex, kind, dark])
-  const arcInk = useMemo(() => ink(1.2, dark ? '#fdd001' : '#080808', 0.75), [dark])
+  }, [tex, kind])
+  const arcInk = useMemo(() => ink(1.2, '#fdd001', 0.75), [])
   useInkResolution(useMemo(() => [arcInk], [arcInk]))
   const g = useMemo(() => {
     const TT = 2 * HALF
@@ -239,7 +258,7 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
       rail: new THREE.CylinderGeometry(0.018, 0.018, 1, 18).translate(0, 0.5, 0),
       // the struck face, a hair in front of it (its x across, its y up)
       wave: kind === 'weight' ? new THREE.PlaneGeometry(1.3, 0.9) : new THREE.PlaneGeometry(1.2, 2.1).translate(0, 1.05, 0),
-      floor: new THREE.CircleGeometry(2.6, 64),
+      floor: new THREE.PlaneGeometry(14, 14),
     }
   }, [kind])
   useEffect(
@@ -257,11 +276,47 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
   const striker = useRef<THREE.Group>(null)
   const soft = useRef<THREE.Group>(null)
   const ghosts = useRef<(THREE.Group | null)[]>([])
+  /** its own clock, once it stands: the wave's coming again (s) */
+  const idle = useRef(0)
+  /** where the light falls, and how far its shadows reach (Sun) */
+  const focus = useRef(new THREE.Vector3())
+  const reach = useRef(3)
+  useEffect(() => {
+    const f = () => invalidate()
+    t.listeners.add(f)
+    return () => void t.listeners.delete(f)
+  }, [t, invalidate])
+  // the floor's grid goes into the dark
+  useEffect(() => {
+    const fog = new THREE.Fog('#080808', 12, 22)
+    scene.fog = fog
+    return () => void (scene.fog = null)
+  }, [scene])
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 1 / 20)
-    if (!reduced && live.current) clock.current = (clock.current + dt * paceAt(kind, clock.current)) % LOOP
-    const s = reduced ? 0 : clock.current
-    const u = s - HIT[kind]
+    const v = clamp01(t.value)
+    const s = testTime(kind, v)
+    const u = sinceHit(kind, s)
+    const on = !reduced && live.current
+    // the camera: the whole rig, then in on the point as it is struck, and held there
+    const k = ease(clamp01((v - 0.12) / 0.36))
+    const [a, b] = [OPEN[kind], CLOSE[kind]]
+    const mix = (x: number, y: number) => x + (y - x) * k
+    const target = [0, 1, 2].map((i) => mix(a.target[i], b.target[i])) as V3
+    const pull = Math.max(1, ASPECT / (size.width / Math.max(1, size.height)))
+    const d = Math.exp(mix(Math.log(a.dist), Math.log(b.dist))) * pull
+    const az = (mix(a.azim, b.azim) + (on ? 0.8 * Math.sin((performance.now() / 1000) * ((Math.PI * 2) / 13)) : 0)) * DEG
+    const el = mix(a.elev, b.elev) * DEG
+    camera.fov = 26
+    camera.position.set(target[0] + d * Math.cos(el) * Math.sin(az), target[1] + d * Math.sin(el), target[2] + d * Math.cos(el) * Math.cos(az))
+    camera.lookAt(...target)
+    camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+    focus.current.set(...target)
+    reach.current = Math.max(1.6, d * 0.32)
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.near = d + 1.5
+      scene.fog.far = d + 11
+    }
     const place = (el: THREE.Group | null, at: number) => {
       if (!el) return
       if (kind === 'weight') el.position.y = LIE + HALF + fall(at, WEIGHT.top, 0.06)
@@ -275,7 +330,7 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
       soft.current.position.x = -0.035 * press
     }
     // where it has just been, while it is fast
-    const fast = s > GO + 0.18 && u < 0.02 ? clamp01((s - GO - 0.18) / 0.2) : 0
+    const fast = u < 0.02 ? clamp01((s - GO - 0.18) / 0.2) : 0
     ghosts.current.forEach((el, i) => {
       if (!el) return
       place(el, s - 0.028 * (i + 1))
@@ -285,15 +340,20 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
     // the panel gives, and springs back
     const give = u > 0 ? Math.exp(-u * 8) * Math.sin(u * 40) * { bag: 0.02, ball: 0.007, weight: 0.012 }[kind] : 0
     struck.current?.position.set(kind === 'weight' ? 0 : -give, kind === 'weight' ? -give : 0, 0)
-    m.wave.uniforms.uAge.value = u > 0 && u < 2.4 ? u * 2.1 : 0
-    if (!reduced && live.current) invalidate()
+    // the wave: the blow's own; and once it stands, the same again now and then, fainter
+    const stands = v > 0.985 && on
+    idle.current = stands ? idle.current + Math.min(delta, 1 / 20) : 0
+    const again = idle.current > 0.6 ? ((idle.current - 0.6) % AGAIN.every) * AGAIN.pace : 0
+    m.wave.uniforms.uAge.value = stands ? again : u > 0 ? u * 2.6 : 0
+    m.wave.uniforms.uGain.value = stands ? AGAIN.gain : 1
+    if (on) invalidate()
   }, -2)
 
   const bar = (a: V3, b: V3, key: string) => (
     <mesh key={key} geometry={g.box} material={m.steel} position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} scale={[b[0] - a[0], b[1] - a[1], b[2] - a[2]]} castShadow receiveShadow />
   )
   const concrete = [m.concrete, m.edge, m.outer]
-  const reach = kind === 'bag' ? BAG_X : BALL_X
+  const hangs = kind === 'bag' ? BAG_X : BALL_X
   /** the bag on its cable's end; a trace of it, all one shade */
   const bag = (trace: THREE.Material | null) => (
     <group position={[0, -BAG.l, 0]}>
@@ -312,6 +372,8 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
   )
   return (
     <group>
+      <Sun focus={focus} reach={reach} offset={LIGHT} intensity={3} />
+      <gridHelper args={GRID} position={[0, -0.006, 0]} />
       <group rotation={[0, TURN, 0]}>
         {kind !== 'weight' ? (
           <>
@@ -319,21 +381,20 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
               <mesh geometry={g.upLeaves} material={concrete} position={[0, 0.08, 0]} castShadow receiveShadow />
               <mesh geometry={g.upCore} material={m.core} position={[0, 0.08, 0]} castShadow receiveShadow />
               <mesh geometry={g.wave} material={m.wave} position={[HALF + 0.003, 0.08, 0]} rotation={[0, Math.PI / 2, 0]} />
-              <Anchor bus={bus} id="t-panel" position={[HALF, kind === 'ball' ? POINT.ball[1] : 0.42, kind === 'ball' ? 0 : 0.4]} />
             </group>
             {[-0.66, 0.66].flatMap((z) => [bar([-0.05, 0, z - 0.04], [0.05, PIVOT_Y + 0.08, z + 0.04], `p${z}`), bar([-0.75, 0, z - 0.04], [0.35, 0.06, z + 0.04], `f${z}`)])}
             {[-0.66, 0.66].map((z) => (
               <mesh key={`b${z}`} geometry={g.box} material={m.steel} position={[-0.36, 0.72, z]} rotation={[0, 0, -25 * DEG]} scale={[0.05, 1.5, 0.05]} castShadow />
             ))}
             {bar([-0.05, PIVOT_Y, -0.7], [0.05, PIVOT_Y + 0.08, 0.7], 'top')}
-            {bar([0, PIVOT_Y, -0.035], [reach + 0.06, PIVOT_Y + 0.07, 0.035], 'arm')}
+            {bar([0, PIVOT_Y, -0.035], [hangs + 0.06, PIVOT_Y + 0.07, 0.035], 'arm')}
             {bar([-0.05, 0.02, -0.62], [0.05, 0.08, 0.62], 'sill')}
             {m.ghosts.map((x, i) => (
-              <group key={i} ref={(el) => void (ghosts.current[i] = el)} position={[reach, PIVOT_Y, 0]} visible={false}>
+              <group key={i} ref={(el) => void (ghosts.current[i] = el)} position={[hangs, PIVOT_Y, 0]} visible={false}>
                 {kind === 'bag' ? bag(x) : <mesh geometry={g.ball} material={x} position={[0, -BALL.l, 0]} />}
               </group>
             ))}
-            <group ref={striker} position={[reach, PIVOT_Y, 0]} rotation={[0, 0, kind === 'bag' ? BAG.top : BALL.top]}>
+            <group ref={striker} position={[hangs, PIVOT_Y, 0]} rotation={[0, 0, kind === 'bag' ? BAG.top : BALL.top]}>
               <mesh geometry={g.cable} material={m.cable} scale={kind === 'bag' ? [1, BAG.l - BAG.h / 2, 1] : [0.7, BALL.l - BALL.r, 0.7]} castShadow />
               {kind === 'bag' ? (
                 bag(null)
@@ -343,7 +404,6 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
                   <mesh geometry={g.eye} material={m.bright} position={[0, -BALL.l + BALL.r + 0.014, 0]} />
                 </>
               )}
-              <Anchor bus={bus} id="t-body" position={[0, kind === 'bag' ? -BAG.l + 0.1 : -BALL.l, 0]} />
             </group>
             <primitive object={path.obj} />
           </>
@@ -353,7 +413,6 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
               <mesh geometry={g.flatLeaves} material={concrete} position={[0, LIE, 0]} castShadow receiveShadow />
               <mesh geometry={g.flatCore} material={m.core} position={[0, LIE, 0]} castShadow receiveShadow />
               <mesh geometry={g.wave} material={m.wave} position={[0, LIE + HALF + 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} />
-              <Anchor bus={bus} id="t-panel" position={[0.45, LIE + HALF, 0.3]} />
             </group>
             {[-0.52, 0.52].flatMap((x) => [
               bar([x - 0.05, LIE - 0.12, -0.48], [x + 0.05, LIE - HALF, 0.48], `b${x}`),
@@ -377,7 +436,6 @@ export function TestScene({ kind, live, clock, bus, dark }: { kind: Test['id']; 
             <group ref={striker} position={[0, LIE + HALF + WEIGHT.top, 0]}>
               <mesh geometry={g.weight} material={m.steel} castShadow receiveShadow />
               <mesh geometry={g.box} material={m.band} position={[0, 0.2, 0]} scale={[0.5, 0.05, 0.06]} castShadow />
-              <Anchor bus={bus} id="t-body" position={[0.12, 0.26, 0.08]} />
             </group>
           </>
         )}

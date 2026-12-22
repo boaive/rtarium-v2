@@ -27,8 +27,8 @@ const GAP = 0.2
 /** where each layer lies, apart, and closed up (its middle) */
 const APART = [CORE / 2 + GAP * 1.75 + SKIN / 2, CORE / 2 + GAP * 0.86, 0, -(CORE / 2 + GAP * 0.86), -(CORE / 2 + GAP * 1.75 + SKIN / 2)]
 const SHUT = [CORE / 2 + SKIN / 2, CORE / 2 + SKIN / 2, 0, -(CORE / 2 + SKIN / 2), -(CORE / 2 + SKIN / 2)]
-export const STACK_SIZE: [number, number] = [2.35, 1.72]
-export const STACK_TARGET: [number, number, number] = [0, 0.02, 0]
+export const STACK_SIZE: [number, number] = [2.45, 1.92]
+export const STACK_TARGET: [number, number, number] = [0, -0.03, 0]
 /** the mesh, a 12 mm cell drawn at twice its size (it is seen from further off than it would be) */
 const CELL = 2
 
@@ -114,7 +114,8 @@ export function FinishStack({ decorative, open, bus }: { decorative: boolean; op
       </group>
       {[1, 3].map((i) => (
         <group key={i} ref={(el) => void (layers.current[i] = el)}>
-          <group scale={[CELL, CELL, CELL]}>
+          {/* (the sheet faces the front as it comes: laid flat, as the layers lie) */}
+          <group scale={[CELL, CELL, CELL]} rotation={[-Math.PI / 2, 0, 0]}>
             <RtariumSheet t={6} nx={nx} ny={nz} light />
           </group>
           {i === 1 && <Anchor bus={bus} id="f-mesh" position={[L * 0.36, 0, W * 0.42]} />}

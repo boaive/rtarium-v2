@@ -13,9 +13,10 @@ import { COMFORT_STORIES, COMFORT_WORDS, type Comfort } from './content'
 /**
  * What the wall does for the building, told as the Façade page tells what RTARIUM replaces (owner, 21 Dec 2026: "like the
  * 1 steel bar, 2 GFRC section"): thermal comfort, sound comfort, fire safety, and the load it carries, a full screen each,
- * in four boxes about one crossing (Lineage). Each has its own scene, playing: hot air turned back at the wall, a
- * loudspeaker's waves, flames, boxes set down on its shelves; and, where the façade has a photograph, the data sheet's
- * figure. A phone: cards stacked one on another, each its drawing, moving.
+ * in four boxes about one crossing (Lineage), every one in the same places and colours (owner, 22 Dec 2026). Each has its
+ * own scene, told the same quiet way, in streams of light: hot air and noise turned back at the wall, flames up its face,
+ * the weight on its shelves running down into it; and, where the façade has a photograph, the data sheet's figure. A
+ * phone: cards stacked one on another, each its drawing, moving.
  */
 
 /** seen on the cut edge, a little of the inner face in view */
@@ -30,7 +31,7 @@ function Scene({ k }: { k: number }) {
   const shot = useMemo(() => () => SHOT, [])
   const marks = useMemo<LabelSpec[]>(
     () => [
-      { id: 'a', anchor: 'c-a', text: c.marks[0], dx: c.id === 'load' ? 60 : -34, dy: -64 },
+      { id: 'a', anchor: 'c-a', text: c.marks[0], dx: c.id === 'load' ? 74 : -34, dy: c.id === 'load' ? -84 : -64 },
       { id: 'b', anchor: 'c-b', text: c.marks[1], dx: -76, dy: 104 },
       { id: 'c', anchor: 'c-c', text: c.marks[2], dx: 62, dy: c.id === 'load' ? 30 : -84 },
     ],
@@ -150,5 +151,5 @@ const WORDS: LineageWords = { title: COMFORT_WORDS.title, rows: COMFORT_WORDS.ro
 
 export function Comforts() {
   const section = useRef<HTMLElement>(null)
-  return <Lineage id="comforts" sectionRef={section} versions={VERSIONS} words={WORDS} panel={(k) => <Scene k={k} />} second={(k) => <Figure k={k} />} finale={false} paged phone="cards" />
+  return <Lineage id="comforts" sectionRef={section} versions={VERSIONS} words={WORDS} panel={(k) => <Scene k={k} />} second={(k) => <Figure k={k} />} finale={false} paged steady phone="cards" />
 }
