@@ -19,8 +19,8 @@ import { WALLS } from './content'
 
 /** a phone's: the whole panel, as the scroll leaves it and as it ends */
 const SHOTS: [Shot, Shot] = [
-  { target: STAND_TARGET, dist: 10.6, azim: 40, elev: 12, frame: [0.5, 0.5] },
-  { target: STAND_TARGET, dist: 10.0, azim: 52, elev: 20, frame: [0.5, 0.42] },
+  { target: STAND_TARGET, dist: 13.4, azim: 40, elev: 12, frame: [0.5, 0.555] },
+  { target: STAND_TARGET, dist: 12.6, azim: 52, elev: 20, frame: [0.5, 0.46] },
 ]
 
 function HeroWords() {

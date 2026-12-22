@@ -1,5 +1,6 @@
 import { useMemo, useRef, type CSSProperties } from 'react'
 import { useInView } from '../facade/Story'
+import { useIsCompact } from '../lib/motion'
 import { useLive } from '../facade/unitized/live'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
 import { CellRig, type CellShot } from '../facade/three/CellRig'
@@ -17,6 +18,9 @@ export function Fixing() {
   const section = useRef<HTMLElement>(null)
   const live = useLive(section)
   const [ref, inView] = useInView<HTMLOListElement>('0px 0px -4% 0px')
+  // (a phone: a picture of it. A phone's browser keeps eight live scenes, and this one hardly moves)
+  const compact = useIsCompact()
+  const still = <img className="wp-fin__still" src="/img/walls/fixing.webp" alt="" loading="lazy" />
   const shot = useMemo(() => () => FIXING_SHOT, [])
   return (
     <section ref={section} id="fixing" className="wp-fix on-light" aria-labelledby="wp-fix-title">
@@ -33,11 +37,13 @@ export function Fixing() {
           ))}
         </div>
         <div className="wp-fix__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="wp-fin__still" src="/img/walls/fixing.webp" alt="" loading="lazy" />}>
-            <CellRig shotAt={shot} size={FIXING_SIZE} live={live} />
-            <MovingKeyLight focus={FIXING_TARGET} reach={2.4} offset={[-3, 8, 7]} />
-            <FixingTrio />
-          </Stage3D>
+          {compact ? still : (
+            <Stage3D shadows keyLight={false} fallback={still}>
+              <CellRig shotAt={shot} size={FIXING_SIZE} live={live} />
+              <MovingKeyLight focus={FIXING_TARGET} reach={2.4} offset={[-3, 8, 7]} />
+              <FixingTrio />
+            </Stage3D>
+          )}
         </div>
       </div>
       <ol ref={ref} className={`wp-fix__steps ${inView ? 'is-in' : ''}`}>

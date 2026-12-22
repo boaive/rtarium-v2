@@ -9,7 +9,6 @@ import { CurtainScene, zoomAt } from './three/CurtainScene'
 import type { Room } from './three/fit'
 import { ANSWERS, COMFORTS, type Answer, type Comfort } from './content'
 import { RunStations } from '../flooring/RunStations'
-import { StepFilm } from '../facade/films'
 
 /**
  * A smarter approach to wall systems, on yellow, as the Unitized page runs RTARIUM's answers: one pinned screen, the words
@@ -347,7 +346,7 @@ export function Answers() {
       stretch={PHONE_STRETCH}
       labels={LABELS}
       scene={(t, bus) => <CurtainScene t={t} bus={bus} room={PHONE_ROOM} />}
-      fallback={(k, turn, ms) => <StepFilm name="wp-answers" k={k} turn={turn} ms={ms} />}
+      fallback={(k) => <img className="wp-open__still" src={`/img/walls/approach-${k + 1}.webp`} alt="" />}
       thumbs="/img/walls/answer-step"
       zoom={PHONE_ZOOM}
       center

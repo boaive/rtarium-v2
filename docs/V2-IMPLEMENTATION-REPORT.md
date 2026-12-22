@@ -528,15 +528,34 @@ the data sheet's, for the 100 mm panel); the impact results stay held; two case 
 | What | Here |
 |---|---|
 | Figures | `walls/content.ts` (PAIRED, PERFORMANCE, PRECISION, SIZES), `scripts/seo-pages.mjs`; in 3D, panels 1.2 m wide (`buildings.ts`: PANEL_W) and the hub's walls 5.8 m |
-| Plain or decorative (brochure "Wall panels") | `Finishes`, `three/FinishesScene`, built from `three/brochure.ts` (two 15 mm skins, a cream core, the fluted face modelled: 50 mm rib, 8 mm proud) |
+| Plain or decorative (brochure "Wall panels"; made again on 21 December, below) | `Finishes`, built from `three/brochure.ts` (two 15 mm skins, a cream core, the fluted face modelled: 50 mm rib, 8 mm proud) |
 | The fluted face, modelled | the opening's panel (`HeroPanel`) and the 3-in-1 outer layer (`PanelPiece`); buildings seen whole keep the shader, at the same rib |
 | Flushed mounting (brochure "Slim insulated walls") | `three/CurtainScene`: galvanised Z purlins all round, stainless L-brackets on their top flange, an M8 cap screw from behind into the cast-in ferrule |
 | 50, 75 or 100 mm; 5.8 × 1.2 m beside a person | `Sizes`, `three/SizesScene`, its scale drawn in SVG |
 | Cast in, lift, bolt from behind (brochure "Fixed from behind") | `Fixing`, `three/FixingTrio`: one canvas over three yellow discs |
 
-Where there is no 3D, the three new sections show stills (`public/img/walls/finishes.webp`, `sizes.webp`, `fixing.webp`),
+Where there is no 3D, the three new sections show stills (`public/img/walls/sizes.webp`, `fixing.webp`),
 made with `scripts/still-record.mjs` (Edge's own WebP; no ffmpeg).
 
 **Still to do:** the fallback films recorded before this round (`public/video/fallback/wp-*`, and the stills
 `public/img/walls/streams/*.webp`) show the 600 mm panels, the 6 m hub and the old bracket. They are recorded with
 `scripts/film-record.mjs`, which needs ffmpeg, not installed on the machine this round was made on.
+
+## The building out of the panel, the comforts, the tests, the finishes (21 and 22 December 2026)
+
+Owner's review of the page, with screenshots. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The opening's panel upright, its middle layer like concrete | `Hero`, `three/StandingPanel` (a phone's); a wide screen's is the building's own first panel |
+| The next section's building to grow out of it, stitched to it; and to look real | `Opening`: one pinned stage under the opening and the approach; `three/CurtainScene` (`open`, the growth's clock), `three/Grown` (each part's way in), `three/hubSite` (coping, docks, roof, lorry, slab), `three/finish.ts` `wallSkin` (joints, tone by panel, weathering) |
+| Heat, sound, fire and load told as the Façade's "1 steel bar, 2 GFRC", all in the first's colours, all as quiet as its hot and cool air | `Comforts` on `Lineage` (`steady`), `three/ComfortScene`: streams of light along fine lines |
+| The impact tests as the Stud Frame's "Built to breathe with the heat" | `Muscle` on `facade/Listings` (the Stud Frame's own section, now shared), `three/TestScene`, its move played by the scroll. No result is drawn |
+| Plain or decorative as Home's three elements, with buttons | `Finishes`, `three/FinishStack` |
+
+**Canvases.** A phone's browser keeps eight live 3D contexts, a computer's sixteen. A story's boxes are let go once far
+behind (`Stage3D release`). On a phone the page has eight: the tests are drawn in lines, `Sizes` and `Fixing` are pictures.
+
+**With no 3D** the new sections show pictures (`public/img/walls/approach-*`, `comfort-*`, `test-*`, `finish-*`,
+`panel-upright`). The films `wp-hero*`, `wp-answers*` and `wp-tests-wide` are no longer used; the other `wp-` films still show
+the panels as they were before this round (they need ffmpeg to record again).

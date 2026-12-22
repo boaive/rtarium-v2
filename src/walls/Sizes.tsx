@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react'
+import { useIsCompact } from '../lib/motion'
 import { useLive } from '../facade/unitized/live'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
 import { CellRig, type CellShot } from '../facade/three/CellRig'
@@ -55,6 +56,9 @@ function ScaleFigure() {
 export function Sizes() {
   const section = useRef<HTMLElement>(null)
   const live = useLive(section)
+  // (a phone: a picture of it. A phone's browser keeps eight live scenes, and this one hardly moves)
+  const compact = useIsCompact()
+  const still = <img className="wp-fin__still" src="/img/walls/sizes.webp" alt="" loading="lazy" />
   const shot = useMemo(() => () => SIZES_SHOT, [])
   return (
     <section ref={section} id="sizes" className="wp-size on-yellow" aria-labelledby="wp-size-title">
@@ -63,11 +67,13 @@ export function Sizes() {
       </h2>
       <div className="wp-size__grid">
         <figure className="wp-made__box wp-size__box">
-          <Stage3D shadows keyLight={false} fallback={<img className="wp-fin__still" src="/img/walls/sizes.webp" alt="" loading="lazy" />}>
-            <CellRig shotAt={shot} size={SIZES_SIZE} live={live} />
-            <MovingKeyLight focus={SIZES_TARGET} reach={0.8} offset={[5, 7, 6]} />
-            <SizesScene />
-          </Stage3D>
+          {compact ? still : (
+            <Stage3D shadows keyLight={false} fallback={still}>
+              <CellRig shotAt={shot} size={SIZES_SIZE} live={live} />
+              <MovingKeyLight focus={SIZES_TARGET} reach={0.8} offset={[5, 7, 6]} />
+              <SizesScene />
+            </Stage3D>
+          )}
           <figcaption className="wp-size__thicks">
             {SIZES.thicks.map((t) => (
               <span key={t}>

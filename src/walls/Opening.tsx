@@ -4,12 +4,35 @@ import { Stage3D, LabelProjector, Labels } from '../facade/three/Stage3D'
 import { createBus } from '../facade/three/kit'
 import { useScrollProgress, type Progress } from '../facade/progress'
 import { useLive } from '../facade/unitized/live'
-import { TrackFilm } from '../facade/films'
 import { CurtainScene } from './three/CurtainScene'
 import type { Room } from './three/fit'
 import { Hero, HeroOver } from './Hero'
 import { Answers, AnswersWide, LABELS, type ApproachStage } from './Answers'
-import { ANSWERS } from './content'
+
+/** with no 3D: the panel alone, the building, the fixing, the inside, one giving way to the next as the page goes */
+function Pictures({ open, t }: { open: Progress; t: Progress }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const show = () => {
+      const k = open.value < 0.6 ? 0 : 1 + Math.min(2, Math.floor(t.value))
+      ;[...(box.current?.children ?? [])].forEach((el, i) => ((el as HTMLElement).style.opacity = i === k ? '1' : '0'))
+    }
+    show()
+    open.listeners.add(show)
+    t.listeners.add(show)
+    return () => {
+      open.listeners.delete(show)
+      t.listeners.delete(show)
+    }
+  }, [open, t])
+  return (
+    <div ref={box} className="wp-open__stills">
+      {[0, 1, 2, 3].map((i) => (
+        <img key={i} src={`/img/walls/approach-${i}.webp`} alt="" loading={i ? 'lazy' : undefined} />
+      ))}
+    </div>
+  )
+}
 
 /**
  * The opening and the approach as one move (owner, 21 Dec 2026: the building is to grow out of the opening's panel, stitched
@@ -56,7 +79,7 @@ function OpeningWide() {
     <div ref={box} className="wp-open">
       <div className="wp-open__pin" aria-hidden="true">
         <div ref={stage} className="wp-open__stage fu-ans wp-ans">
-          <Stage3D shadows keyLight={false} fallback={<TrackFilm name="wp-answers-wide" t={t} from={0} to={ANSWERS.length} frames={193} />}>
+          <Stage3D shadows keyLight={false} fallback={<Pictures open={open} t={t} />}>
             <CurtainScene t={t} bus={bus} room={room} open={open} live={live} />
             <LabelProjector bus={bus} bottom={110} />
           </Stage3D>
