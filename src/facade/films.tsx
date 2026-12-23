@@ -87,7 +87,6 @@ import './films.css'
  *   (the Data & AI Centres, Automated Warehouse and Semiconductor Plant pages' cards play the overview's flooring-<id>)
  *   wp-hero              the Wall Panels opening: a phone's insulated panel held whole (no opening of its own), its height
  *                        of scroll, 600x1300, crf 18 (its concrete's grain)
- *   wp-answers           the approach's 3 steps' card (RunStations' times from Answers' PHONE_STRETCH), 600x472, crf 22
  *   wp-panel30, wp-panel100  the panels' cards (PanelsPhone: opened, each part or layer alone, closed whole), on the grey
  *                        card, 600x452; crf 25 and 26 (textured leaves and the mesh under the card's slow sway)
  *   wp-<stream>          each stream's building in its card on the Wall Panels page (Streams: StreamsCards), one 16 s

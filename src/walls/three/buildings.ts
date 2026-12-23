@@ -81,8 +81,6 @@ export interface Building {
 const RAL = {
   /** 7016 anthracite grey */
   anthracite: '#3b4045',
-  /** 7035 light grey */
-  light: '#cdd0cb',
   /** galvanised steel */
   galv: '#8f969b',
   /** 1003 signal yellow */
@@ -90,6 +88,9 @@ const RAL = {
   black: '#1e1f20',
   glass: '#93aab6',
 }
+
+/** the panels' own concrete, the brochure's warm grey (kit.ts: CONCRETE.face) */
+const PANEL = '#cbc6c1'
 
 /** the panel's thickness (m) */
 export const T = 0.1
@@ -424,7 +425,7 @@ export function hub(): Building {
     ],
     views: { first: [16, 9], whole: [30, 22] },
     fluted: true,
-    colors: { insulated: RAL.light, steel: RAL.galv, metal: RAL.anthracite, seal: RAL.black, safety: RAL.signal, door: RAL.anthracite, frame: RAL.anthracite },
+    colors: { insulated: PANEL, steel: RAL.galv, metal: RAL.anthracite, seal: RAL.black, safety: RAL.signal, door: RAL.anthracite, frame: RAL.anthracite },
   }
 }
 
@@ -502,7 +503,7 @@ export function rc(): Building {
       { id: 'win', text: 'The windows go in last, the frame closed in', at: [0.5 * B + 0.9, S + 1.6, zf], dx: 50, dy: -60, show: [3.72, 4.1] },
     ],
     views: { first: [16, 9], whole: [34, 18] },
-    colors: { insulated: RAL.light, steel: RAL.galv, frame: RAL.anthracite, glass: RAL.glass },
+    colors: { insulated: PANEL, steel: RAL.galv, frame: RAL.anthracite, glass: RAL.glass },
   }
 }
 
@@ -599,7 +600,7 @@ export function peb(): Building {
     ],
     views: { first: [16, 9], whole: [36, 20] },
     fluted: true,
-    colors: { insulated: RAL.light, steel: RAL.galv, metal: RAL.anthracite, door: RAL.anthracite, frame: RAL.anthracite },
+    colors: { insulated: PANEL, steel: RAL.galv, metal: RAL.anthracite, door: RAL.anthracite, frame: RAL.anthracite },
   }
 }
 

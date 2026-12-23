@@ -6,7 +6,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { HeroPanel } from '../src/facade/three/HeroPanel'
 import { FloorSample } from '../src/flooring/three/FloorSample'
-import { PanelPiece } from '../src/walls/three/PanelPiece'
+import { Upright, UPRIGHT } from '../src/walls/three/Upright'
 import { createBus } from '../src/facade/three/kit'
 
 const model = new URLSearchParams(location.search).get('model') ?? 'h2'
@@ -24,8 +24,9 @@ function View() {
     </Environment>
     {model === 'h2' && <group rotation={[0, -0.25, -0.15]}><HeroPanel bus={bus} play /></group>}
     {model === 'h3' && <FloorSample bus={bus} kind="pour" pour={{ current: 1 }} />}
-    {model === 'h4' && <group scale={0.37} position={[-0.11, -0.24, 0]} rotation={[0, -0.25, -0.12]}>
-      <PanelPiece len={1.45} pose={{ current: { stage: 3, burst: 0.6, open: 0, lit: {}, marking: 0 } }} dark />
+    {/* (the brochure's insulated panel, its two skins standing off its insulation) */}
+    {model === 'h4' && <group scale={0.132} position={[0, -0.19 - (UPRIGHT.h / 2) * 0.132, 0]} rotation={[0, -0.34, 0]}>
+      <Upright apart={{ current: 0.5 }} />
     </group>}
   </>
 }

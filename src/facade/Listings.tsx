@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type ComponentType, type ReactNode } from 'react'
 import { damp, prefersReducedMotion } from '../lib/motion'
 import { scrollToY } from '../lib/scroll'
-import { Stage3D } from './three/Stage3D'
+import { LabelProjector, Labels, Stage3D, type LabelSpec } from './three/Stage3D'
 import { createBus, type LabelBus } from './three/kit'
 import { listingStops, smooth, type Progress } from './progress'
 import { useLive } from './unitized/live'
@@ -9,8 +9,8 @@ import { Skip } from './unitized/StepBar'
 
 /**
  * A few points told as listings, in the rainscreen barrier's grammar and its styles (`rainscreen.css`, `fr-bw`), on a wide
- * screen: the Stud Frame components' ("Built to breathe with the heat"), and the Wall Panels' impact tests, which the
- * owner asked for the same (22 Dec 2026). On yellow, each listing's black 3D box opens out of the right edge as it comes
+ * screen: the Stud Frame components' ("Built to breathe with the heat"), and what the Insulated Curtain Walls do for the
+ * building, which the owner asked for the same (23 Dec 2026). On yellow, each listing's black 3D box opens out of the right edge as it comes
  * up, the words standing on the yellow beside it; the listing holds for a long, slow stretch of scroll while its 3D makes
  * one move, then its box folds back into the corner as the next one's opens. Each is drawn into a row under the header as
  * it is passed (never struck, a way back); the last as its own listing arrives, so its slot is never left empty. The rows
@@ -24,9 +24,12 @@ export interface Listing {
   Scene: ComponentType<{ t: Progress; bus: LabelBus; live: { current: boolean }; compact: boolean }>
   /** its canvas let go once it is far behind (Stage3D: a page with many) */
   release?: boolean
+  /** words on its 3D; the scene says when each is shown (`bus.shown`) */
+  labels?: LabelSpec[]
 }
 /** what stands in for a listing's 3D where there is none, given how far its move has been scrolled */
 type Fallback = (k: number, t: Progress) => ReactNode
+const NONE: string[] = []
 
 /** how many rows a listing's stage stands under: the last leaves its own row's slot empty, so its row is lowered into free space, over nothing */
 const under = (k: number, n: number) => (k === n - 1 ? n : k)
@@ -101,7 +104,9 @@ function ListingView({ item, k, n, id, title, refs, fallback }: { item: Listing;
             <div className="fr-bw__win">
               <Stage3D shadows keyLight={false} release={item.release} fallback={fallback?.(k, refs.t[k])}>
                 <Scene t={refs.t[k]} bus={bus} live={live} compact={false} />
+                {item.labels && <LabelProjector bus={bus} bottom={16} />}
               </Stage3D>
+              {item.labels && <Labels bus={bus} labels={item.labels} shown={NONE} />}
             </div>
           </div>
           <i className="fr-bw__dot" aria-hidden="true">
@@ -126,8 +131,13 @@ export function Listings({ id, title, label, listings, fallback }: { id: string;
     let raf = 0
     let last = performance.now()
     const eased = listings.map(() => -1)
+    /** well off the screen and nothing left to finish: a scroll elsewhere on the page costs it one reading, no more */
+    let resting = false
     const tick = (time: number) => {
       raf = 0
+      const far = section.current?.getBoundingClientRect()
+      const away = !!far && (far.bottom < -window.innerHeight || far.top > 2 * window.innerHeight)
+      if (away && resting) return
       const dt = Math.min(0.1, Math.max(0, (time - last) / 1000))
       last = time
       const vh = window.innerHeight
@@ -201,6 +211,7 @@ export function Listings({ id, title, label, listings, fallback }: { id: string;
       })
       // the rows leave with the section, never riding on into the next one
       if (sec && rowsLayer.current) rowsLayer.current.style.transform = `translate3d(0, ${Math.min(0, sec.bottom - vh).toFixed(1)}px, 0)`
+      resting = away && !moving
       if (moving) raf = requestAnimationFrame(tick)
     }
     const kick = () => {
@@ -209,12 +220,17 @@ export function Listings({ id, title, label, listings, fallback }: { id: string;
         raf = requestAnimationFrame(tick)
       }
     }
+    // (a new size: every box measured again, on the screen or not)
+    const sized = () => {
+      resting = false
+      kick()
+    }
     kick()
     window.addEventListener('scroll', kick, { passive: true })
-    window.addEventListener('resize', kick)
+    window.addEventListener('resize', sized)
     return () => {
       window.removeEventListener('scroll', kick)
-      window.removeEventListener('resize', kick)
+      window.removeEventListener('resize', sized)
       cancelAnimationFrame(raf)
     }
   }, [refs, listings, n])

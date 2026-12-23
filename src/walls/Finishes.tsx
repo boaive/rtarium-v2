@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { useInView } from '../facade/Story'
 import { useLive } from '../facade/unitized/live'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
+import { Asleep } from './three/Asleep'
 import { CellRig, type CellShot } from '../facade/three/CellRig'
 import { FinishPanel, FINISH_SIZE, FINISH_TARGET } from './three/FinishPanel'
 import { usePanelSheet } from './Panels'
@@ -9,13 +10,22 @@ import { FINISHES } from './content'
 
 /**
  * Plain or decorative, on black, as Home sets its three elements (TechSpace; owner, 21 Dec 2026): the two halves of the
- * line on a diagonal, each on its yellow slab, the panel itself, whole and upright, between them (owner, 22 Dec 2026: just
- * the panel, not pulled apart); bottom left, what it is, the finish to choose (its face takes it: FinishPanel), and the way
- * to the technical details. A phone: the same, one under another. Where there is no 3D, a still of whichever finish is chosen.
+ * line on a diagonal, each on its yellow slab, the brochure's panel between them, one of it; bottom left, what it is, the
+ * finish to choose, and the way to the technical details. The panel turns from the one finish to the other from its foot
+ * up (owner, 23 Dec 2026: FinishPanel). A phone: the same, one under another. Where there is no 3D, a still of each finish,
+ * the one chosen coming up over the other the same way.
  */
 
-const SHOT: CellShot = { target: FINISH_TARGET, azim: 36, elev: 15, zoom: 1, sway: 5 }
-const KEY: [number, number, number] = [4.5, 6, 6]
+const SHOT: CellShot = { target: FINISH_TARGET, azim: 35, elev: 6, zoom: 1.13, sway: 3 }
+const KEY: [number, number, number] = [3.4, 6.4, 7]
+
+/** with no 3D: the panel in each finish, on one spot; a change comes up from its foot (not on arriving: `turned`) */
+function Stills({ picked }: { picked: string }) {
+  const [first] = useState(picked)
+  const [turned, setTurned] = useState(false)
+  if (!turned && picked !== first) setTurned(true)
+  return FINISHES.finishes.map((f) => <img key={f.id} className={`wp-two__still ${f.id === picked ? 'is-on' : ''} ${turned ? 'is-turned' : ''}`} src={`/img/walls/finish-${f.id}.webp`} alt="" />)
+}
 
 export function Finishes() {
   const section = useRef<HTMLElement>(null)
@@ -33,10 +43,11 @@ export function Finishes() {
           <span>{FINISHES.title}</span>
         </h2>
         <div className="wp-two__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<img className="wp-two__still" src={`/img/walls/finish-${picked}.webp`} alt="" />}>
+          <Stage3D shadows keyLight={false} fallback={<Stills picked={picked} />}>
             <CellRig shotAt={shot} size={FINISH_SIZE} live={live} />
-            <MovingKeyLight focus={FINISH_TARGET} reach={1.5} offset={KEY} />
+            <MovingKeyLight focus={FINISH_TARGET} reach={2.6} offset={KEY} />
             <FinishPanel decorative={picked === 'decorative'} />
+            <Asleep />
           </Stage3D>
         </div>
         <p className="wp-two__b">

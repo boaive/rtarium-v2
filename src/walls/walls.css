@@ -11,56 +11,103 @@
   text-wrap: balance;
 }
 
-/* the opening and the approach over one pinned stage (Opening.tsx): the sections are clear, the yellow is under them all */
+/*
+ * the opening and the site under one pinned stage (Opening.tsx), clear, over both sections' grounds: the yellow and then
+ * the white go up behind the panel, which keeps its place; the words stand over it
+ */
 .wp-open {
   position: relative;
-  background: var(--yellow);
+  isolation: isolate;
+}
+.wp-open__run {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 .wp-open__pin {
   position: sticky;
   top: 0;
-  z-index: 0;
   height: 100lvh;
-  margin-bottom: -100lvh;
 }
-.wp-open__stage {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  background: none;
+.wp-hero--over > *,
+.wp-open .fu-hang__pin > * {
+  z-index: 2;
 }
-.wp-open__stage[data-opening] .fc-pin {
-  visibility: hidden;
+/* (no part of either section makes a layer of its own there, so its words can stand over the stage and its ground under it) */
+.wp-open > .fu,
+.wp-open .wp-hero--over,
+.wp-open .wp-site,
+.wp-open .wp-site .fu-hang__pin {
+  z-index: auto;
 }
-.wp-open > .fu {
+.wp-site {
+  --run: 1;
+}
+.wp-open .wp-site .fu-hang__pin {
   position: relative;
-  z-index: 1;
-  background: none;
 }
-.wp-hero--over,
-.wp-open .fu .wp-ans {
-  background: none;
-}
-.wp-open .fu-ans__pin {
-  /* (the slides' words over the stage; what is under them is not pressed) */
+/* (the words' own ground, soft at its edge: the panels, seen close, go back into it rather than meet a box) */
+.wp-open .wp-site .fu-hang__pin::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: min(48rem, 52vw);
+  height: min(30rem, 56vh);
   pointer-events: none;
+  background: radial-gradient(100% 100% at 0% 0%, var(--white) 48%, rgb(242 240 233 / 0.86) 62%, rgb(242 240 233 / 0) 100%);
 }
-.wp-open .fu-ans__pin :is(button, a) {
-  pointer-events: auto;
+.wp-site__words {
+  position: relative;
+  justify-self: start;
+  display: grid;
+  gap: clamp(10px, 1.6vh, 18px);
+  max-width: min(27rem, 32vw);
 }
-/* (with no 3D: pictures of the stage, the size of it; a phone's card takes the building's side of them) */
-.wp-open__stills img,
-.wp-open__still {
+.wp-site__words .fu-hang__title {
+  width: auto;
+  background: none;
+  box-shadow: none;
+  text-wrap: balance;
+  line-height: 1.04;
+}
+.wp-site__lede {
+  max-width: 25rem;
+  font-size: clamp(0.88rem, 0.4vw + 0.55rem, 1.02rem);
+  line-height: 1.45;
+  color: rgb(8 8 8 / 0.72);
+  text-wrap: pretty;
+  transition: opacity 0.5s var(--ease-out);
+}
+/* (out of the way while the scene is seen close, and back once the building stands) */
+.wp-site__lede.is-quiet {
+  opacity: 0;
+}
+/* (a phone: the drawing runs the whole screen, so it goes back into the ground behind the words and the foot) */
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  #wall-site .fsf__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, var(--fsf-bg) 0 25%, transparent 35%),
+      linear-gradient(to top, var(--fsf-bg) 0 9%, transparent 19%);
+  }
+}
+/* (with no 3D: pictures of the stage, the size of it) */
+.wp-open__stills img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   transition: opacity 0.6s var(--ease-out);
 }
-.wp-open__still {
-  object-position: 88% 50%;
-}
+.wp-site__still,
 .wp-hero__still {
   position: absolute;
   inset: 0;
@@ -784,23 +831,6 @@ html.sheet-open {
   border-bottom-width: 2px;
 }
 
-/* ---- the box the building stands in (the approach): it comes in round it as it grows out of the opening ---- */
-
-.wp-box {
-  position: absolute;
-  left: var(--x, 36%);
-  top: var(--y, 20%);
-  width: var(--w, 60%);
-  height: var(--h, 62%);
-  background: #f3f0e8;
-  opacity: var(--box, 0);
-}
-/* (its labels over what it shows, each on the box's own ground) */
-.wp-open__stage .fc-pin__tag {
-  padding: 5px 9px;
-  background: #f3f0e8;
-  color: var(--black);
-}
 /* ---- a stream, built: what was built, its figures, and the way into its case study ------------- */
 
 /* a screen of its own: the words on the left, the building, finished and turning, large on the right */
@@ -963,14 +993,6 @@ html.sheet-open {
     min-height: 60lvh;
     margin: 0 var(--gutter) var(--s-6);
   }
-}
-
-/* the approach's names a step down from the Unitized page's, so each keeps to its two lines */
-.wp-ans .fu-ans__pin {
-  --name: clamp(2rem, min(3.6vw, 6.4vh), 4.1rem);
-}
-.wp-ans .fu-ans__words {
-  width: min(37rem, 33vw);
 }
 
 /* the panel's parts as a table, drawn in a row at a time as each part comes in (--a): its line runs across, then its
@@ -1177,33 +1199,28 @@ html.sheet-open {
   text-wrap: pretty;
 }
 
-/* ---- a story's box with a figure in it (what the wall does) ---- */
-
+/* a comfort's figure, under its words */
 .wp-fact {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  height: 100%;
-}
-.wp-fact__value {
-  margin-top: auto;
-  font-size: clamp(3.4rem, min(38cqh, 22cqw), 9.5rem);
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 0.84;
-  white-space: nowrap;
-}
-.wp-fact__value small {
-  font-size: clamp(1rem, 0.2em, 1.7rem);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.wp-fact__name {
-  margin-top: clamp(12px, 3cqh, 22px);
+  margin: clamp(4px, 1cqh, 10px) 0 0;
+  padding-top: clamp(12px, 2.4cqh, 20px);
+  width: min(100%, 24rem);
+  border-top: 1px solid rgb(5 5 5 / 0.22);
   font-size: var(--t-body);
-  font-weight: 600;
-  color: var(--fg-2);
+  font-weight: 700;
+}
+.wp-fact b {
+  margin-right: 0.08em;
+  font-size: clamp(1.7rem, 2.5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.wp-fact span {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--on-yellow-2);
 }
 /* an impact test drawn in lines, for a phone (Muscle: Drawing): on black, as large as its stage lets it be */
 .wp-how {
@@ -1243,24 +1260,175 @@ html.sheet-open {
   fill: var(--yellow);
 }
 
-/* a phone's card drawings: each moves as its scene does, only while its deck is by */
-.wp-move__a,
-.wp-move__b {
-  transform-box: view-box;
+/* a phone's comforts, drawn in lines (ComfortDrawings): on black, the figure under each. `--k`: how far it is scrolled */
+.wp-draw {
+  --k: 0;
+  --warm: #ff9468;
+  --cool: #9fd0ff;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--yellow);
 }
-@keyframes wp-air {
+.wp-draw__fig {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  overflow: visible;
+}
+.wp-draw__fig path,
+.wp-draw__fig circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wp-draw__fact {
+  flex: none;
+  margin: 0;
+  padding: 4px var(--gutter) 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--white);
+}
+.wp-draw__fact b {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.wp-draw__fact span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgb(242 240 233 / 0.66);
+}
+.wp-draw .wp-draw__skin {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.22;
+}
+.wp-draw .wp-draw__core {
+  fill: #f6e7c6;
+  stroke: none;
+  opacity: 0.14;
+}
+.wp-draw .wp-draw__solid {
+  fill: #e9e7e1;
+  stroke: none;
+}
+.wp-draw .wp-draw__solid--yellow {
+  fill: var(--yellow);
+}
+.wp-draw .wp-draw__wire,
+.wp-draw .wp-draw__steel {
+  stroke: #d3d6d9;
+}
+.wp-draw .wp-draw__wire {
+  stroke-width: 2.6;
+}
+.wp-draw .wp-draw__box {
+  fill: #8b8f94;
+  stroke: none;
+}
+.wp-draw__warm {
+  color: var(--warm);
+}
+.wp-draw__cool {
+  color: var(--cool);
+}
+.wp-draw .wp-draw__flow {
+  opacity: 0.36;
+}
+/* (a dash of light a quarter of the line long, run from before its start to past its end) */
+.wp-draw .wp-draw__run {
+  stroke-width: 1.7;
+  stroke-dasharray: 0.24 1.4;
+  animation: wp-run 7s linear infinite;
+}
+.wp-draw .wp-draw__pulse {
+  stroke: #ffdf7a;
+  stroke-width: 2.6;
+  stroke-dasharray: 0.16 1.4;
+  animation: wp-run 1.8s linear infinite;
+}
+@keyframes wp-run {
+  from {
+    stroke-dashoffset: 0.24px;
+  }
   to {
-    stroke-dashoffset: -12;
+    stroke-dashoffset: -1px;
   }
 }
-@keyframes wp-wave {
+/* (what comes in once the page has scrolled on a little) */
+.wp-draw__late,
+.wp-draw .wp-draw__pull,
+.wp-draw .wp-draw__hot,
+.wp-draw .wp-draw__rings circle {
+  opacity: clamp(0, (var(--k) - 0.45) * 3, 1);
+}
+.wp-draw .wp-draw__wave {
+  transform-box: view-box;
+  transform-origin: 58px 120px;
+  stroke-width: 2;
+  animation: wp-crest 4s linear infinite;
+}
+@keyframes wp-crest {
   0%,
-  100% {
-    opacity: 0.15;
+  10% {
+    opacity: 0;
   }
-  40% {
+  0% {
+    transform: scale(0.08);
+  }
+  22% {
     opacity: 1;
   }
+  75% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+}
+.wp-draw .wp-draw__back {
+  animation: wp-back 3.2s linear infinite;
+}
+@keyframes wp-back {
+  0% {
+    transform: translateX(14px);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(-26px);
+    opacity: 0;
+  }
+}
+.wp-draw .wp-draw__left {
+  opacity: 0.35;
+}
+.wp-draw .wp-draw__grow {
+  transform-box: view-box;
+  transform-origin: 95px 197px;
+  transform: scale(clamp(0, (var(--k) - 0.12) * 1.5, 1));
+}
+.wp-draw .wp-draw__flame {
+  fill: rgb(240 83 45 / 0.3);
+  stroke: #ff8a4a;
+  transform-box: view-box;
+  transform-origin: 102px 194px;
+  animation: wp-flame 1.6s ease-in-out infinite;
+}
+.wp-draw .wp-draw__flame--in {
+  fill: rgb(255 208 110 / 0.62);
+  stroke: #ffe08a;
+  animation-delay: -0.5s;
 }
 @keyframes wp-flame {
   0%,
@@ -1268,72 +1436,74 @@ html.sheet-open {
     transform: scale(1, 1) skewX(0deg);
   }
   30% {
-    transform: scale(0.96, 1.07) skewX(-3deg);
+    transform: scale(0.97, 1.05) skewX(-2.5deg);
   }
   65% {
-    transform: scale(1.04, 0.95) skewX(3deg);
+    transform: scale(1.03, 0.96) skewX(2.5deg);
   }
 }
-@keyframes wp-drop {
-  0%,
-  14% {
-    transform: translateY(-15px);
-    animation-timing-function: ease-in;
+.wp-draw .wp-draw__hot {
+  stroke: #ff7a3c;
+  stroke-width: 2.4;
+}
+.wp-draw .wp-draw__spark path {
+  stroke: #fff3c4;
+  stroke-width: 1.5;
+  animation: wp-flick 0.34s steps(1) infinite;
+}
+.wp-draw .wp-draw__spark path + path {
+  animation-delay: -0.17s;
+}
+.wp-draw .wp-draw__fly path {
+  stroke: #ffd56a;
+  stroke-width: 1.2;
+  stroke-dasharray: 2.5 14;
+  animation: wp-fly 0.9s ease-out infinite;
+}
+.wp-draw .wp-draw__fly path + path {
+  animation-delay: -0.45s;
+}
+@keyframes wp-flick {
+  0% {
+    opacity: 1;
   }
-  34% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  42% {
-    transform: translateY(-2.5px);
-    animation-timing-function: ease-in;
-  }
-  50%,
-  72% {
-    transform: translateY(0);
-    animation-timing-function: ease-in-out;
-  }
-  100% {
-    transform: translateY(-15px);
+  50% {
+    opacity: 0;
   }
 }
-.wp-move--air path:first-child {
-  stroke-dasharray: 8 4;
-  animation: wp-air 0.9s linear infinite;
+@keyframes wp-fly {
+  from {
+    stroke-dashoffset: 2.5px;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -14px;
+    opacity: 0;
+  }
 }
-.wp-move--waves .wp-move__a {
-  animation: wp-wave 1.3s ease-in-out infinite;
+.wp-draw .wp-draw__ferrule {
+  stroke-width: 4;
+  stroke-linecap: butt;
 }
-.wp-move--waves .wp-move__b {
-  animation: wp-wave 1.3s ease-in-out 0.28s infinite;
+.wp-draw .wp-draw__bracket {
+  transform: translateX(calc((1 - clamp(0, var(--k) * 2.6, 1)) * 30px));
 }
-.wp-move--fire .wp-move__a {
-  transform-origin: 12.5px 32px;
-  animation: wp-flame 0.9s ease-in-out infinite;
+.wp-draw .wp-draw__weight {
+  transform: translateY(calc((1 - clamp(0, (var(--k) - 0.35) * 2.4, 1)) * 73px));
 }
-.wp-move--drop .wp-move__a {
-  animation: wp-drop 3.2s infinite;
+.wp-draw .wp-draw__pull {
+  stroke: var(--white);
+}
+.wp-draw .wp-draw__rings circle {
+  stroke: #ff9d1e;
+  stroke-width: 1.1;
+}
+.wp-draw:not(.is-on) * {
+  animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .wp-move * {
-    animation: none !important;
-  }
-}
-
-/* ---- a scene's black box (the thicknesses) ---- */
-
-.wp-made__box {
-  position: relative;
-  min-height: 0;
-  background: radial-gradient(70% 60% at 50% 45%, #26241f, var(--black) 78%);
-}
-.wp-made__box .fc-canvas {
-  position: absolute;
-  inset: 0;
-}
-@media (max-width: 860px), (max-aspect-ratio: 4/5) {
-  .wp-made__box {
-    aspect-ratio: 5 / 4;
+  .wp-draw * {
+    animation-play-state: paused !important;
   }
 }
 
@@ -1428,6 +1598,36 @@ html.sheet-open {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  /* (a mask three pictures tall, the picture then nothing, soft where they meet: a change draws it down over the picture,
+     which comes up over the one before, whole beneath it until it is covered) */
+  mask: linear-gradient(to top, #000 0 58%, transparent 66%) 0 0 / 100% 300%;
+}
+.wp-two__still.is-on {
+  z-index: 1;
+  mask-position: 0 100%;
+}
+.wp-two__still.is-turned {
+  animation: wp-two-off 1.7s cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+.wp-two__still.is-turned.is-on {
+  animation-name: wp-two-on;
+}
+@keyframes wp-two-on {
+  from {
+    mask-position: 0 0;
+  }
+  to {
+    mask-position: 0 100%;
+  }
+}
+@keyframes wp-two-off {
+  from,
+  99% {
+    mask-position: 0 100%;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }
 .wp-fin__still {
   position: absolute;
@@ -1473,6 +1673,10 @@ html.sheet-open {
     height: 52px;
     line-height: 52px;
   }
+  /* (either finish's words in the same room, so what is under them keeps its place) */
+  .wp-two__said {
+    min-height: 2.9em;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .wp-two__a span,
@@ -1480,117 +1684,7 @@ html.sheet-open {
     clip-path: none;
     transition: none;
   }
-}
-
-/* ---- slim insulated walls: the three cut pieces in a black box, the panel's size against a person ---- */
-
-.wp-size {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(18px, 3.4vh, 40px);
-  min-height: 100lvh;
-  padding: calc(var(--nav-h) + clamp(20px, 4vh, 44px)) var(--gutter) clamp(28px, 6vh, 64px);
-  background: var(--yellow);
-  color: var(--black);
-}
-.wp-size__title span,
-.wp-fix__title span {
-  display: block;
-  font-weight: 400;
-}
-.wp-size__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 64px);
-  align-items: center;
-}
-/* (its shape the scene's own, so the numbers under the pieces stand where the pieces do) */
-.wp-size__box {
-  margin: 0;
-  aspect-ratio: 2.9 / 1.25;
-}
-/* (its picture, whole: the numbers stand under the pieces in it) */
-.wp-size__box .wp-fin__still {
-  object-fit: contain;
-}
-.wp-size__thicks {
-  position: absolute;
-  inset: auto 0 clamp(12px, 2.6vh, 24px);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding-inline: 11.7%;
-  color: var(--white);
-  pointer-events: none;
-}
-.wp-size__thicks span {
-  justify-self: center;
-  font-size: var(--t-small);
-  font-weight: 700;
-}
-.wp-size__thicks strong {
-  font-size: clamp(1.5rem, min(2.6vw, 4.6vh), 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.wp-size__side {
-  display: grid;
-  gap: clamp(8px, 1.6vh, 14px);
-  align-content: center;
-}
-.wp-size__fig {
-  width: min(100%, 15rem);
-  height: auto;
-  margin-top: clamp(4px, 1vh, 10px);
-}
-.wp-size__panel {
-  fill: #d9d8d4;
-  stroke: var(--black);
-  stroke-width: 1;
-}
-.wp-size__dim,
-.wp-size__ground {
-  stroke: var(--black);
-  stroke-width: 1;
-}
-.wp-size__ground {
-  stroke-width: 0.8;
-  opacity: 0.5;
-}
-.wp-size__num {
-  font-size: 13px;
-  font-weight: 800;
-}
-.wp-size__small {
-  font-size: 9px;
-  font-weight: 700;
-}
-.wp-size__person {
-  fill: var(--black);
-}
-.wp-size__name {
-  font-size: var(--t-lead);
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.wp-size__line {
-  font-size: var(--t-body);
-  font-weight: 500;
-  color: var(--fg-2);
-}
-@media (max-width: 860px), (max-aspect-ratio: 4/5) {
-  .wp-size {
-    min-height: 0;
-    padding-block: calc(var(--nav-h) + 24px) 48px;
-  }
-  .wp-size__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* (a phone: the box its own shape, over the shared 5:4, so the pieces fill it and the names stay under them) */
-  .wp-made__box.wp-size__box {
-    aspect-ratio: 2.9 / 1.7;
-  }
-  .wp-size__fig {
-    width: min(100%, 11rem);
+  .wp-two__still.is-turned {
+    animation: none;
   }
 }

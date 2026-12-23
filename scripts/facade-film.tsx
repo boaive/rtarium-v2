@@ -57,7 +57,6 @@
 //   sc-threat       where yield is lost on a phone (FailCards: FailScreen), as aw-fail (--size 300x650)
 //   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
 //   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
-//   wp-answers      the Wall Panels approach's card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
 //   wp-panel30, wp-panel100 the panels' cards on a phone (walls/Panels: PanelsPhone), on the grey card (--size 300x226)
 //   wp-<stream>     a stream's building in its card (walls/Streams: StreamsCards), as systems-<id> (--size 300x406)
 //
@@ -129,8 +128,6 @@ import { ThreatScene as ScThreatScene } from '../src/flooring/semi/three/ThreatS
 import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScene'
 import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
-import { PHONE_ROOM as WP_ANSWER_ROOM, PHONE_STRETCH as WP_ANSWER_STRETCH, PHONE_ZOOM as WP_ANSWER_ZOOM } from '../src/walls/Answers'
-import { CurtainScene, SLIDES as WP_SLIDES } from '../src/walls/three/CurtainScene'
 import { CellRig } from '../src/facade/three/CellRig'
 import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun, tAt as wpTAt } from '../src/walls/Panels'
 import { TRIO as WP_TRIO } from '../src/walls/Streams'
@@ -963,22 +960,6 @@ function ScFrame() {
   )
 }
 
-/** the answers' card on a phone (walls/Answers: RunStations, on the yellow solution card), each slide at its zoom, filling the card */
-function WpAnswers() {
-  const bus = useMemo(createBus, [])
-  const plan = useMemo(() => runPlan(WP_ANSWER_STRETCH), [])
-  return (
-    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
-      {(t, _live, k) => (
-        <>
-          <CurtainScene t={t} bus={bus} room={WP_ANSWER_ROOM} />
-          <Zoom by={WP_ANSWER_ZOOM[k]} />
-        </>
-      )}
-    </StepRun>
-  )
-}
-
 /** a panel's card on a phone (walls/Panels: PanelsPhone, RunStations on the grey card): opened, each part alone, closed whole */
 function WpPanel({ which }: { which: 30 | 100 }) {
   const parts = which === 30 ? WP_PARTS30 : WP_PARTS100
@@ -1106,12 +1087,6 @@ function WideRun({ name }: { name: string }) {
     return (
       <Track from={0} to={7} frames={units(7)} ground={yellow} background="#fdd001" settle={24}>
         {(t) => <ScBuildScene t={t} bus={bus} compact={false} room={spaceSc} />}
-      </Track>
-    )
-  if (name === 'wp-answers')
-    return (
-      <Track from={0} to={WP_SLIDES} frames={193} ground={yellow} background="#fdd001" keyLight={false}>
-        {(t) => <CurtainScene t={t} bus={bus} room={walls} />}
       </Track>
     )
   if (name === 'rainscreen-bridge')
@@ -1398,8 +1373,7 @@ function Film() {
   if (build) return <WideStreamBuild id={build[1] as BuildId} />
   const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
   if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
-  if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
-  if (scene === 'wp-answers') return <WpAnswers />
+  if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
   if (scene === 'wp-panel30') return <WpPanel which={30} />
   if (scene === 'wp-panel100') return <WpPanel which={100} />
   if (scene.startsWith('wp-')) return <WpCard id={scene.slice('wp-'.length)} />

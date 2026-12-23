@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { LabelBus } from '../../facade/three/kit'
+import { useAwake } from './Asleep'
 
 /**
  * A close look at a small part, in the card itself (a phone's panel steps: the tie hole, the ferrules, the GRP grid, the
@@ -57,8 +58,10 @@ export function Loupe({ bus, focus, small }: { bus: LabelBus; focus: { current: 
   const on = useMemo(() => new THREE.Vector3(), [])
   const clear = useMemo(() => new THREE.Color(), [])
 
+  const awake = useAwake()
   // (a priority above 0: this frame draws the scene itself, then the close look over it)
   useFrame((_, delta) => {
+    if (!awake()) return
     gl.render(scene, camera)
     const id = focus.current
     const want = id && small.includes(id) ? 1 : 0

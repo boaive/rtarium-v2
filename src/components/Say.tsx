@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type Ref } from 'react'
 import { Statement } from './Chapter'
 import { FallingText } from './FallingText'
-import { useInView } from '../facade/Story'
 import { prefersReducedMotion } from '../lib/motion'
 
 /**
@@ -65,9 +64,34 @@ function Answered({ text, then, label }: { text: string; then: string; label: st
   )
 }
 
+/**
+ * Whether the screen is being read: told once most of it is on the screen, so its words arrive with it still, not while
+ * the page is on its way there; taken back once it has left whole, so they arrive again each time it is come to
+ */
+function useArrived(section: MutableRefObject<HTMLElement | null>) {
+  const [arrived, setArrived] = useState(false)
+  useEffect(() => {
+    const el = section.current
+    if (!el) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        // (told as it passes 0.7, which the browser may give as 0.69999)
+        if (e.intersectionRatio > 0.69) setArrived(true)
+        else if (!e.isIntersecting) setArrived(false)
+      },
+      { threshold: [0, 0.7] },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [section])
+  return arrived
+}
+
 export function Say({ text, then, kicker, label, sectionRef }: { text: string; then?: string; kicker?: string; label: string; sectionRef?: Ref<HTMLElement> }) {
-  const [ref, inView] = useInView<HTMLDivElement>('0px 0px -30% 0px')
   const held = useRef<HTMLElement | null>(null)
+  const inView = useArrived(held)
+  /** its words have been waited for once: come to again, they arrive without holding the page */
+  const told = useRef(false)
   const setSection = useCallback(
     (el: HTMLElement | null) => {
       held.current = el
@@ -77,22 +101,29 @@ export function Say({ text, then, kicker, label, sectionRef }: { text: string; t
     [sectionRef],
   )
   // while its words are arriving the page does not step on past it, or back: a scroll then waits for the sentence (the
-  // steps' hold, `data-busy`); as long as the words take, by the screen's own timing (story.css: 0.2 s, 95 ms a word, 0.62 s each)
+  // steps' hold, `data-busy`); as long as the words take, by the screen's own timing (story.css: 0.2 s, or 0.45 s after a kicker, 95 ms a word, 0.62 s each)
   useEffect(() => {
     const el = held.current
-    if (!el || !inView || then || prefersReducedMotion()) return
+    if (!el || !inView || then || told.current || prefersReducedMotion()) return
+    told.current = true
     el.setAttribute('data-busy', '')
-    const id = window.setTimeout(() => el.removeAttribute('data-busy'), 200 + (text.split(' ').length - 1) * 95 + 620)
+    const id = window.setTimeout(() => el.removeAttribute('data-busy'), (kicker ? 450 : 200) + (text.split(' ').length - 1) * 95 + 620)
     return () => {
       window.clearTimeout(id)
       el.removeAttribute('data-busy')
     }
-  }, [inView, text, then])
+  }, [inView, text, then, kicker])
   if (then) return <Answered text={text} then={then} label={label} />
   return (
     <section ref={setSection} className="say on-black" aria-label={label}>
-      <div ref={ref} className={`say__in ${inView ? 'is-in' : ''}`}>
-        {kicker && <p className="say__kicker">{kicker}</p>}
+      <div className={`say__in ${inView ? 'is-in' : ''}`}>
+        {kicker && (
+          <p className="say__kicker">
+            <span className="word">
+              <span className="word__in">{kicker}</span>
+            </span>
+          </p>
+        )}
         <Statement text={text} />
       </div>
     </section>

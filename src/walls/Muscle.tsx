@@ -4,6 +4,7 @@ import { ReviewNote } from '../components/Media'
 import type { Progress } from '../facade/progress'
 import { FailGrid, type FailSceneOf, type Reason } from '../flooring/FailCards'
 import { ListingScreen, type ListingPoint } from '../facade/ListingScreen'
+import { Asleep } from './three/Asleep'
 import { offAt, sinceHit, TestScene, testTime } from './three/TestScene'
 import { MUSCLE, REVIEW, type Test } from './content'
 
@@ -28,7 +29,12 @@ function Impact({ t, live }: { t: Progress; live: { current: boolean } }) {
     t.listeners.add(on)
     return () => void t.listeners.delete(on)
   }, [t, own, k])
-  return <TestScene kind={MUSCLE.tests[k].id} t={own} live={live} />
+  return (
+    <>
+      <TestScene kind={MUSCLE.tests[k].id} t={own} live={live} />
+      <Asleep />
+    </>
+  )
 }
 const scene: FailSceneOf = (t, _bus, _compact, _room, live) => <Impact t={t} live={live} />
 const BEATS = MUSCLE.tests.map((_, k): [number, number] => [k, k + 0.98])

@@ -55,8 +55,8 @@ import { FLUTE, flutedFace } from './brochure'
  * (both, each on the mesh, the covers faded). The ferrules are drawn wider than they are
  * (`FER`), their length true; their mouths are flush with the inner face, no cut round them (owner).
  *
- * Every layer is the panel's own cast concrete (the photographs' face, and their rougher edge on the edges and
- * cuts); the core is EPS/SPS; the steel and the GRP are theirs.
+ * Every layer is the panel's own cast concrete (the brochure's: kit.ts), its cut edges a shade deeper; the core is the
+ * brochure's cream insulation; the steel and the GRP are theirs.
  */
 
 export interface PiecePose {
@@ -146,12 +146,12 @@ export function PanelPiece({
   wide?: number
   /** a phone's light card: the parts not marked fade much further back, so the one marked clearly stands out */
   faint?: boolean
-  /** on a black box: the natural grey panel, and what is marked turns yellow rather than dark */
+  /** on a black box: what is marked turns yellow rather than dark */
   dark?: boolean
 }) {
   const tex = useWallTextures()
   const m = useMemo(() => {
-    const k = wallKit(tex, dark ? 'natural' : 'pink')
+    const k = wallKit(tex)
     // each part its own materials, so the one being marked can stand out while the others fade back
     const set = (): Trio => [k.concrete.clone(), k.edge.clone(), k.outer.clone()]
     return {
@@ -162,6 +162,7 @@ export function PanelPiece({
       b: set(),
       /** its outside face, and the decorative finish's ribs modelled on it (`g.ribs`: the brochure's, as wide as it is drawn) */
       decor: k.outer.clone(),
+      ribs: Object.assign(k.outer.clone(), { vertexColors: true }),
       /** the SIP's inner 2 mm cover */
       c: set(),
       /** the RTARIUM zone's concrete: `zone` the 30 mm panel's and the SIP's inner leaf's, `zoneB` the outer leaf's */
@@ -170,7 +171,7 @@ export function PanelPiece({
       sleeve: new THREE.MeshStandardMaterial({ color: '#2c2c2b', roughness: 0.6, transparent: true }),
       boreF: k.bore.clone(),
     }
-  }, [tex, dark, wide])
+  }, [tex])
   const w = PW * wide
   const along = useMemo(() => GRP_ALONG.map((x) => x * wide), [wide])
   const rodLines = useMemo(() => ROD_LINES.map((x) => x * wide), [wide])
@@ -311,7 +312,7 @@ export function PanelPiece({
     const wMeshA = dim(Math.max(lit('pp-zone', 'pp-tongue', 'pp-mesh6i'), 0.55 * clip), meshFloor)
     const wMeshB = dim(Math.max(lit('pp-outer'), 0.55 * clip), meshFloor)
     for (const x of m.a) fade(x, wA)
-    for (const x of [...m.b, m.decor]) fade(x, wB)
+    for (const x of [...m.b, m.decor, m.ribs]) fade(x, wB)
     for (const x of m.c) fade(x, dim(lit('pp-cover2')))
     fade(m.boreF, wA)
     fade(m.sleeve, dim(lit('pp-tie')))
@@ -556,7 +557,7 @@ export function PanelPiece({
             ) : (
               <group scale={[1, 1, l.z]}>
                 <mesh geometry={l.geo} material={l.set} castShadow receiveShadow />
-                {l.key === 'o7' && <mesh geometry={g.ribs} material={m.decor} castShadow receiveShadow />}
+                {l.key === 'o7' && <mesh geometry={g.ribs} material={m.ribs} castShadow receiveShadow />}
                 <instancedMesh
                   args={[l.key.endsWith('7') ? g.sleeve100[0] : l.key.endsWith('6') ? g.sleeve100[1] : g.sleeve100[2], m.sleeve, holes.length]}
                   ref={place(holes, l.key.endsWith('7') ? (k2 + k3) / 2 : l.key.endsWith('6') ? zm : (k0 + k1) / 2)}

@@ -7,31 +7,25 @@ import { slab, slabs } from './kit'
  * stands up y (its length), its width along x, its thickness along z; its outer face looks out along +z.
  *
  *   plain finish        the outer skin smooth, as cast
- *   decorative finish   the outer skin fluted: half-round ribs running the panel's length, one every 50 mm, 8 mm proud,
- *                       a 12 mm flat between two (counted off the brochure's decorative panel: about 24 to the 1.2 m)
- *
- * Thicknesses, the brochure's three: 50, 75 or 100 mm, the same 15 mm skins each side, the core 20, 45 or 70 mm.
+ *   decorative finish   the outer skin fluted: wide ribs running the panel's length, one every 50 mm, a narrow dark groove
+ *                       between two (counted off the brochure's decorative panel: about 24 to the 1.2 m)
  */
 
 export const MM = 0.001
 /** the panel's width (the brochure's 1.2 m) */
 export const PANEL_WIDTH = 1.2
-/** a skin, either side */
-export const SKIN = 15 * MM
-/** the flutes: rib to rib, how far a rib stands proud, the flat between two */
-export const FLUTE = { pitch: 50 * MM, depth: 8 * MM, land: 12 * MM }
-/** the brochure's insulation: a warm cream (its renders' core) */
-export const CREAM = '#efe2bd'
-
-/** the core's thickness for a panel `thick` mm in all */
-export const coreOf = (thick: number) => (thick - 30) * MM
+/** the ribs: rib to rib, how deep the groove between two goes, how wide its foot is */
+export const FLUTE = { pitch: 50 * MM, depth: 13 * MM, land: 9 * MM }
+/** how a groove is shaded: the light left at its foot, and at a rib's crown (the brochure's grooves read as dark lines) */
+const SHADE = { foot: 0.3, crown: 1.08 }
 
 /**
  * A fluted face, its ribs standing out along +z from z = 0: across `w` (along x from 0), along `h` (along y from 0), ribs
- * running along y. Smooth (each rib's normals worked out from its curve), capped at both ends so a rib reads end on.
- * `seg`: points to a rib's half.
+ * running along y. Smooth (each rib's normals worked out from its curve), capped at both ends so a rib reads end on, and
+ * shaded into its grooves (vertex colours, for a material that takes them: kit.ts, castKit). `seg`: points to a rib's half.
+ * `rows`: how many lengths a rib is cut into, for one that rises a part at a time (grow.ts).
  */
-export function flutedFace(w: number, h: number, { pitch, depth, land } = FLUTE, seg = 7) {
+export function flutedFace(w: number, h: number, { pitch, depth, land } = FLUTE, seg = 7, rows = 1) {
   const r = (pitch - land) / 2
   /** the profile across x: [x, z, nx, nz] */
   const prof: [number, number, number, number][] = []
@@ -43,7 +37,8 @@ export function flutedFace(w: number, h: number, { pitch, depth, land } = FLUTE,
     // the flat before the rib, then the rib, half round
     prof.push([x0, 0, 0, 1])
     for (let k = -seg; k <= seg; k++) {
-      const u = (k / seg) * 0.999
+      // (by angle round the rib: closest together down its sides, where it curves most)
+      const u = Math.sin((k / seg) * Math.PI * 0.495)
       const x = c + u * r
       const s = Math.sqrt(1 - u * u)
       const z = depth * s
@@ -58,23 +53,40 @@ export function flutedFace(w: number, h: number, { pitch, depth, land } = FLUTE,
   const pos: number[] = []
   const nor: number[] = []
   const uv: number[] = []
+  const col: number[] = []
+  const lit = (z: number) => {
+    const k = Math.min(1, Math.max(0, z / (depth * 0.92)))
+    return SHADE.foot + (SHADE.crown - SHADE.foot) * Math.pow(k, 0.85)
+  }
+  const shade = (...zs: number[]) => {
+    for (const z of zs) {
+      const v = lit(z)
+      col.push(v, v, v)
+    }
+  }
   const quad = (a: number[], b: number[], c: number[], d: number[], na: number[], nb: number[]) => {
     // a, b at y0; c, d at y1 (a→b across)
     pos.push(...a, ...b, ...d, ...a, ...d, ...c)
     nor.push(...na, ...nb, ...nb, ...na, ...nb, ...na)
     uv.push(a[0], a[1], b[0], b[1], d[0], d[1], a[0], a[1], d[0], d[1], c[0], c[1])
+    shade(a[2], b[2], d[2], a[2], d[2], c[2])
   }
   for (let i = 0; i < prof.length - 1; i++) {
     const [xa, za, nxa, nza] = prof[i]
     const [xb, zb, nxb, nzb] = prof[i + 1]
     if (Math.abs(xb - xa) < 1e-7 && Math.abs(zb - za) < 1e-7) continue
-    quad([xa, 0, za], [xb, 0, zb], [xa, h, za], [xb, h, zb], [nxa, 0, nza], [nxb, 0, nzb])
+    for (let j = 0; j < rows; j++) {
+      const y0 = (h * j) / rows
+      const y1 = (h * (j + 1)) / rows
+      quad([xa, y0, za], [xb, y0, zb], [xa, y1, za], [xb, y1, zb], [nxa, 0, nza], [nxb, 0, nzb])
+    }
   }
   // the ribs' ends, at both ends of the panel: under each piece of a rib's curve, down to its foot
   const tri = (a: number[], b: number[], c: number[], ny: number) => {
     pos.push(...a, ...b, ...c)
     nor.push(0, ny, 0, 0, ny, 0, 0, ny, 0)
     uv.push(a[0], a[2], b[0], b[2], c[0], c[2])
+    shade(depth * 0.7, depth * 0.7, depth * 0.7)
   }
   for (const [y, ny] of [
     [0, -1],
@@ -103,21 +115,97 @@ export function flutedFace(w: number, h: number, { pitch, depth, land } = FLUTE,
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g
 }
 
+/** the ribs' face stops short of the panel's long edges by this much: a flat margin, as the brochure's has */
+export const MARGIN = 22 * MM
+
 /**
- * A brochure panel, standing: `w` wide, `h` long, `thick` mm, from x = 0, y = 0, its inner face at z = 0 and its outer
- * face (before any flutes) at z = thick. Its skins sorted into faces and edges (`[inner, edge, outer]`), its core alone,
- * and, fluted, the ribs on its outer face.
+ * A panel stood up, in its parts, from the middle of its foot: `w` wide, `h` tall, `t` thick, its skins `skin` each; its
+ * inner face at z = 0, its outer at z = t, the decorative finish's ribs standing out of that. The skins sorted into faces
+ * and edges (`[face, edge, face]`), the insulation alone. `rows`: the decorative face cut into that many lengths (flutedFace).
  */
-export function brochurePanel(w: number, h: number, thick: number, fluted: boolean) {
-  const T = thick * MM
-  const skins = slabs([slab(0, w, 0, h, 0, SKIN), slab(0, w, 0, h, T - SKIN, T)])
-  // (the core a hair inside the skins' edges, so the two never fight where they meet)
-  const core = slab(0.0004, w - 0.0004, 0.0004, h - 0.0004, SKIN - 0.0002, T - SKIN + 0.0002)
-  const ribs = fluted ? flutedFace(w, h).translate(0, 0, T) : null
-  return { skins, core, ribs, T }
+export function panelParts(w: number, h: number, t: number, skin: number, seg = 6, rows = 1) {
+  const x = w / 2
+  const d = FLUTE.depth
+  const lengths = Array.from({ length: rows }, (_, j): [number, number] => [(h * j) / rows, (h * (j + 1)) / rows])
+  return {
+    outer: slabs([slab(-x, x, 0, h, t - skin, t)]),
+    /** the decorative face: the ribs, and the flat margin down each long edge */
+    ribs: flutedFace(w - 2 * MARGIN, h, FLUTE, seg, rows).translate(-x + MARGIN, 0, t + 0.0004),
+    margins: slabs(lengths.flatMap(([y0, y1]) => [slab(-x, -x + MARGIN, y0, y1, t, t + d), slab(x - MARGIN, x, y0, y1, t, t + d)])),
+    // (a hair inside the skins' edges, so the two never fight where they meet)
+    core: slab(-x + 0.002, x - 0.002, 0.002, h - 0.002, skin - 0.0004, t - skin + 0.0004),
+    inner: slabs([slab(-x, x, 0, h, 0, skin)]),
+  }
+}
+
+/** the shade a ribbed face comes to from too far off to tell its ribs */
+const FAR_SHADE = 0.86
+/**
+ * The ribs with distance: as rib and groove come down to a few pixels their relief would shimmer, so it settles into the
+ * flat face, and the grooves are drawn on it as soft lines instead, every second one let go each time they would come
+ * closer than the screen can show. A ribbed panel reads as ribbed however far off it is, and never crawls.
+ *
+ * `w`: the width of the panel they are on. `painted`: a plain box stood in for the modelled ribs (a building seen whole),
+ * its faces that look along `up` drawn alone. `up`: the way the ribbed face looks, in the geometry's space (its x across).
+ */
+export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], painted = false }: { w: number; up?: [number, number, number]; painted?: boolean }): M {
+  const flat = `vec3(${up.map((v) => v.toFixed(3)).join(', ')})`
+  const across = w - 2 * MARGIN
+  const pitch = across / Math.max(1, Math.round(across / FLUTE.pitch))
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRibAt;\nvarying vec3 vRibUp;\nvarying float vRibLit;')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vRibAt = position;
+        vRibLit = ${painted ? `step(0.5, dot(normal, ${flat}))` : 'color.r'};
+        vec3 ribUp = ${flat};
+        #ifdef USE_INSTANCING
+          ribUp = mat3(instanceMatrix) * ribUp;
+        #endif
+        vRibUp = normalMatrix * ribUp;`,
+      )
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vRibAt;
+        varying vec3 vRibUp;
+        varying float vRibLit;
+        float ribFar;
+        /** the grooves as soft lines, one every p (m), px to the pixel (m) */
+        float ribLines(float u, float p, float px) {
+          float d = abs(fract(u / p + 0.5) - 0.5) * p;
+          float rim = 0.13 * p;
+          float w = max(px * 0.75, 0.0001);
+          float g = (1.0 - smoothstep(rim - w, rim + w, d)) * min(1.0, 2.0 * rim / (px * 0.75));
+          return mix(0.95, 0.6, g);
+        }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          float px = length(vec2(dFdx(vRibAt.x), dFdy(vRibAt.x)));
+          float s = px / ${pitch.toFixed(5)};
+          ribFar = ${painted ? '1.0' : 'smoothstep(0.1, 0.3, s)'};
+          float u = vRibAt.x + ${(across / 2).toFixed(5)};
+          float lv = max(0.0, log2(s * 4.2));
+          float p0 = ${pitch.toFixed(5)} * exp2(floor(lv));
+          float lines = mix(ribLines(u, p0, px), ribLines(u, p0 * 2.0, px), smoothstep(0.25, 0.95, fract(lv)));
+          lines = mix(lines, ${FAR_SHADE.toFixed(2)}, smoothstep(0.2, 0.36, px / 0.3));
+          ${painted ? 'diffuseColor.rgb *= mix(1.0, lines, step(0.5, vRibLit));' : 'diffuseColor.rgb *= mix(1.0, lines / max(vRibLit, 0.05), ribFar);'}
+        }`,
+      )
+    if (!painted) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vRibUp), ribFar));')
+  }
+  m.customProgramCacheKey = () => `far-ribs-${flat}-${w}-${painted}`
+  return m
 }

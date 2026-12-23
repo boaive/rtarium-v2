@@ -576,3 +576,34 @@ Owner's nine points. Branch `Changes`.
 | Removed | Performance at a glance, Factory precision, Fixed from behind, Solid wall panels (both screens). The data-sheet figures stay in the technical sheet and the four comforts |
 
 The stills for no 3D were taken again. No longer used: the films `wp-precision*`, `wp-panel30*`, `wp-answers*`.
+
+## The brochure's panel, and on site in line (23 December 2026)
+
+Owner's review, with five reference pictures. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The brochure's panel in the opening and wherever a panel is shown | `three/Upright`, `three/kit.ts` (`tex/cast.webp`, a grey cast concrete, vertical ribs and a cream core): the opening, the site, the comforts, the finishes, the tests, the 3-in-1 panel, the case studies' buildings, Home's card |
+| The second section as the Stud Frame's "On site", its animations stitched, a wireframe building, on white | `Site`, `three/SiteScene`, `three/site.ts`: six steps on the page's warm white. On a wide screen one pinned stage (`Opening`) carries the opening's panel into the first step: it closes, and is the one the crane lifts |
+| Hot and cool air, sound, fire and load redrawn | `ComfortScene`; drawn again in the second review below |
+| Plain or decorative with the reference's panels | `three/FinishPanel`: the two side by side, the one chosen forward and lit |
+| Removed | "Slim insulated walls" (`Sizes`, `three/SizesScene`), and what the section before `Site` was made of: `Answers`, `three/CurtainScene`, `three/Grown`, `three/hubSite`, with their pictures and films (`approach-*`, `answer-step-*`, `wp-answers*`) |
+
+The stills for no 3D, Home's card film and the `wp-` films still in use were recorded again.
+
+### Second review, the same day
+
+| Asked | Here |
+|---|---|
+| The second section's building simpler, as the reference photograph | `three/site.ts`: one low, long hall, 18 by 7.2 m, of plain 5.8 m panels from kerb to coping, dark sealed joints, a louvre high on a few, one grey door with a lamp; its middle bay ribbed. A light steel frame in line first. The opening's panel grows to 5.8 m as it goes over to it |
+| Hot and cool air as soft, thin lines | `ComfortScene` (`Strokes`): fine warm lines drift to the outer face, turn up it and fade; cool ones go round the room and stay in it |
+| A speaker as the sound's source | The speaker symbol at the left; fine waves leave it, are sent back faint, and hardly pass |
+| The fire from a shorted wire | A broken cable: current runs to the break, it arcs and sparks, and the fire starts there as the page scrolls |
+| These sections in the Stud Frame's layout | `Comforts` now uses `facade/Listings` (`Listing.labels` is new: words on a listing's 3D). A phone: `ListingScreen` with `ComfortDrawings`, in line, so the page stays within a phone's canvases |
+| The statement screens as text that flows in | `components/Say`: the words come in each time the screen is come to, once it is mostly in view, the small line above them too |
+| The footer | `shell.css`, every page's: the name is the full width at any window size, and on a laptop's height the footer is one screen, so the header no longer covers its headline |
+| Sections arriving without a pause | `three/Asleep`: on a wide screen a scene is drawn only within a screen or so of its section, each frame sent to the graphics card at once. The finishes used to stop the page for some 0.9 s as they arrived, and no longer do; the longest left on a whole walk of the page is about 0.2 s. `Listings` rests while it is off the screen |
+| No 3D, on a wide screen | The building's six steps are pictures now (`site-wide-*`), changing with the bar |
+| Plain or decorative: one panel, changing from the bottom | `FinishPanel` is one panel now. Its ribs rise out of the smooth concrete from its foot to its head, or sink back the same way (`three/grow.ts`: the relief itself grows, with its shade and its shadow); changed back half way, it goes back down. With no 3D, the two stills change over the same way |
+
+`comfort-*`, `site-*` stills taken again. Data sheet figures and copy unchanged.

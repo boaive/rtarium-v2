@@ -1,67 +1,86 @@
 import { useEffect, useMemo, useRef } from 'react'
-import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { prefersReducedMotion } from '../../lib/motion'
-import { flutedFace, FLUTE } from './brochure'
-import { slab, useWallTextures } from './kit'
+import { farRibs, panelParts } from './brochure'
+import { growing, growingDepth, makeGrow } from './grow'
+import { castKit, useWallTextures } from './kit'
 
 /**
- * The insulated panel itself, whole and upright, its layers read on its edge: two concrete skins round the core. Its
- * outer face takes the finish chosen: the ribs rise out of the flat face, or go back into it.
+ * The brochure's panel, one of it, standing (owner, 23 Dec 2026: "only one panel must be displayed"): its two skins and the
+ * cream insulation between read on its right edge. Its outer face is plain or decorative, and turns from the one to the
+ * other from its foot up (grow.ts), whichever way it is changed. Changed back before it is done, it goes back down.
  */
 
-/** the piece: its width, its height; its skins and its core, drawn thicker than they are, so they read */
-const W = 1.2
-const H = 1.9
-const SKIN = 0.032
-const CORE = 0.12
-const T = 2 * SKIN + CORE
-export const FINISH_SIZE: [number, number] = [1.5, 2.1]
-export const FINISH_TARGET: [number, number, number] = [0, H / 2, 0]
+/** the panel's width, height and thickness, each skin's; how many lengths its ribs rise in */
+const W = 1.18
+const H = 3.1
+const T = 0.21
+const SKIN = 0.028
+const ROWS = 56
+export const FINISH_SIZE: [number, number] = [1.5, 3.24]
+export const FINISH_TARGET: [number, number, number] = [0, H / 2, 0.1]
+/** seconds for the whole of a change */
+const TURN = 1.7
+
+const ease = (t: number) => t * t * (3 - 2 * t)
 
 export function FinishPanel({ decorative }: { decorative: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
-  const reduced = useMemo(() => prefersReducedMotion(), [])
+  const still = useMemo(() => prefersReducedMotion(), [])
   const tex = useWallTextures()
-  const m = useMemo(
-    () => ({
-      face: new THREE.MeshStandardMaterial({ color: '#fbf8f0', roughness: 0.92, map: tex.face, normalMap: tex.faceN }),
-      core: new THREE.MeshStandardMaterial({ color: '#e6dcc4', roughness: 1, map: tex.edge, normalMap: tex.edgeN, normalScale: new THREE.Vector2(1.6, 1.6) }),
-    }),
-    [tex],
-  )
-  const g = useMemo(
-    () => ({
-      outer: slab(-W / 2, W / 2, 0, H, T / 2 - SKIN, T / 2),
-      inner: slab(-W / 2, W / 2, 0, H, -T / 2, -T / 2 + SKIN),
-      core: slab(-W / 2 + 0.003, W / 2 - 0.003, 0.003, H - 0.003, -CORE / 2, CORE / 2),
-      ribs: flutedFace(W, H, { pitch: FLUTE.pitch, depth: 0.018, land: FLUTE.land }).translate(-W / 2, 0, 0),
-    }),
-    [],
-  )
-  useEffect(() => () => [...Object.values(g), ...Object.values(m)].forEach((x) => x.dispose()), [g, m])
-
-  const ribs = useRef<THREE.Mesh>(null)
-  /** how far out the ribs stand (0..1) */
-  const out = useRef(decorative ? 1 : 0)
-  useEffect(() => invalidate(), [decorative, invalidate])
-  useFrame((_, delta) => {
-    const to = decorative ? 1 : 0
-    const v = out.current
-    out.current = reduced || Math.abs(to - v) < 1e-3 ? to : v + (to - v) * (1 - Math.exp(-5 * Math.min(delta, 1 / 20)))
-    if (ribs.current) {
-      ribs.current.visible = out.current > 0.004
-      ribs.current.scale.z = Math.max(0.002, out.current)
+  // (the finish it is made with; each one after is a change)
+  const first = useRef(decorative)
+  const grow = useMemo(() => makeGrow(first.current ? 1 : 0), [])
+  const m = useMemo(() => {
+    const at = { w: W, h: H, z: T }
+    const k = castKit(tex)
+    const own = castKit(tex)
+    own.core.dispose()
+    return {
+      ...k,
+      ribs: growing(farRibs(k.ribs, { w: W }), grow, { ...at, ribs: true }),
+      margin: growing(own.face, grow, at),
+      marginEdge: growing(own.edge, grow, at),
+      depth: growingDepth(grow, at),
     }
-    if (out.current !== to) invalidate()
-  }, -2)
+  }, [tex, grow])
+  const g = useMemo(() => panelParts(W, H, T, SKIN, 6, ROWS), [])
+  useEffect(() => () => Object.values(g).forEach((x) => x.dispose()), [g])
+  useEffect(() => () => Object.values(m).forEach((x) => x.dispose()), [m])
 
+  /** how far the change is, evenly in time, and which way it is going */
+  const at = useRef(1)
+  const way = useRef(1)
+  const now = useRef(decorative)
+  useEffect(() => {
+    if (now.current === decorative) return
+    now.current = decorative
+    if (at.current > 0 && at.current < 1) way.current *= -1
+    else {
+      // (from the finish it has settled on)
+      grow.uFrom.value = decorative ? 0 : 1
+      grow.uTo.value = decorative ? 1 : 0
+      grow.uGrow.value = at.current = 0
+      way.current = 1
+    }
+    invalidate()
+  }, [decorative, grow, invalidate])
+  useFrame((_, delta) => {
+    const end = way.current > 0 ? 1 : 0
+    if (at.current === end) return
+    at.current = still ? end : Math.min(1, Math.max(0, at.current + (way.current * Math.min(delta, 1 / 20)) / TURN))
+    grow.uGrow.value = ease(at.current)
+    if (at.current !== end) invalidate()
+  }, -3)
+
+  const skins = [m.face, m.edge, m.face]
   return (
     <group>
-      <mesh geometry={g.outer} material={m.face} castShadow receiveShadow />
-      <mesh ref={ribs} geometry={g.ribs} material={m.face} position={[0, 0, T / 2 + 0.0006]} castShadow receiveShadow />
+      <mesh geometry={g.outer} material={skins} castShadow receiveShadow />
+      <mesh geometry={g.ribs} material={m.ribs} customDepthMaterial={m.depth} castShadow receiveShadow />
+      <mesh geometry={g.margins} material={[m.margin, m.marginEdge, m.margin]} customDepthMaterial={m.depth} castShadow receiveShadow />
       <mesh geometry={g.core} material={m.core} castShadow receiveShadow />
-      <mesh geometry={g.inner} material={m.face} castShadow receiveShadow />
+      <mesh geometry={g.inner} material={skins} castShadow receiveShadow />
     </group>
   )
 }

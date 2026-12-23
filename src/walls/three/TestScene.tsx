@@ -6,7 +6,7 @@ import type { Progress } from '../../facade/progress'
 import { prefersReducedMotion } from '../../lib/motion'
 import { Lines } from '../../flooring/data/three/dc'
 import { ink, useDrawing, useInkResolution } from '../../flooring/data/three/draw'
-import { slab, slabs, useWallTextures } from './kit'
+import { castKit, slab, slabs, useWallTextures } from './kit'
 import type { Test } from '../content'
 
 /**
@@ -178,12 +178,11 @@ export function TestScene({ kind, t, live }: { kind: Test['id']; t: Progress; li
   const tex = useWallTextures()
   const m = useMemo(() => {
     const std = (color: string, p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, ...p })
-    const face = (color: string) => std(color, { map: tex.face, normalMap: tex.faceN, roughness: 0.92 })
+    const cast = castKit(tex)
     return {
-      concrete: face('#fbf8f0'),
-      edge: std('#d9d4c8', { map: tex.edge, normalMap: tex.edgeN, roughness: 0.96 }),
-      outer: face('#ece8de'),
-      core: std('#e6dcc4', { map: tex.edge, normalMap: tex.edgeN, normalScale: new THREE.Vector2(1.6, 1.6), roughness: 1 }),
+      concrete: cast.face,
+      edge: cast.edge,
+      core: cast.core,
       steel: std('#6a7178', { metalness: 0.55, roughness: 0.42 }),
       bright: std('#d3d8dc', { metalness: 0.95, roughness: 0.16 }),
       bag: std('#b79a6e', { roughness: 0.95 }),
@@ -348,7 +347,7 @@ export function TestScene({ kind, t, live }: { kind: Test['id']; t: Progress; li
   const bar = (a: V3, b: V3, key: string) => (
     <mesh key={key} geometry={g.box} material={m.steel} position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} scale={[b[0] - a[0], b[1] - a[1], b[2] - a[2]]} castShadow receiveShadow />
   )
-  const concrete = [m.concrete, m.edge, m.outer]
+  const concrete = [m.concrete, m.edge, m.concrete]
   const hangs = kind === 'bag' ? BAG_X : BALL_X
   /** the bag on its cable's end; a trace of it, all one shade */
   const bag = (trace: THREE.Material | null) => (

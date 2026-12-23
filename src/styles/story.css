@@ -1066,6 +1066,10 @@
   animation: word-in 0.62s var(--ease-out) both;
   animation-delay: calc(0.2s + var(--w, 0) * 95ms);
 }
+/* (what it is about rises first, then the sentence) */
+.say__in.is-in .say__kicker + .statement .word__in {
+  animation-delay: calc(0.45s + var(--w, 0) * 95ms);
+}
 /* a sentence with an answer: the screen held, the sentence whole, then fallen, the answer popping up in its place */
 .say--answer {
   display: block;

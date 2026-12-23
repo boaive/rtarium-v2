@@ -86,31 +86,21 @@ export const PAIRED = {
 } as const
 
 /**
- * A smarter approach to wall systems: the client's paragraph, told in the scene's two steps (outside, the fixing), a
- * name and its own sentences each.
+ * A smarter approach to wall systems: the client's paragraph, over the panel going onto a building (Site.tsx), and that
+ * told in steps: a name for the bar, and the line a phone sets over each.
  */
-export interface Answer {
-  id: 'outside' | 'behind'
-  /** the name as it is set, in two lines (each short enough for the words' column) */
-  head: [string, string]
-  /** its cell in the bar */
-  bar: string
-  line: string
-}
-export const ANSWERS: Answer[] = [
-  {
-    id: 'outside',
-    head: ['One wall,', 'many jobs.'],
-    bar: 'Outside',
-    line: 'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it.',
-  },
-  {
-    id: 'behind',
-    head: ['Fixed from', 'behind.'],
-    bar: 'Fixed from behind',
-    line: 'Insulated curtain walls do all three in one panel. They are fixed from behind, so the façade stays clean.',
-  },
-]
+export const SITE = {
+  title: 'A smarter approach to wall systems.',
+  lede: 'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel.',
+  steps: [
+    { name: 'Rails', line: 'Two steel rails run past the slot, with L-brackets for the panel.' },
+    { name: 'Lifted on', line: 'The crane lifts one panel: outside, insulation and inside together.' },
+    { name: 'Fixed from behind', line: 'Screwed into cast-in ferrules, so the façade stays clean.' },
+    { name: 'Sealed', line: 'The joint with the next panel is sealed.' },
+    { name: 'Onto the building', line: 'Panel by panel, they go round the building.' },
+    { name: 'Finished', line: 'The façade, the insulation and the inner wall, all up.' },
+  ],
+} as const
 export type Comfort = 'load' | 'thermal' | 'sound' | 'fire'
 
 /**
@@ -120,20 +110,20 @@ export type Comfort = 'load' | 'thermal' | 'sound' | 'fire'
 export interface ComfortStory {
   id: Comfort
   name: string
-  full: string
-  /** what does it, at the foot of the first box */
+  /** the name as it is set, in two lines */
+  head: [string, string]
+  /** what does it, and what you get: the line under the name */
   by: string
-  /** the one large line */
   line: string
   figure: { value: string; unit: string; name: string }
   marks: [string, string, string?]
 }
-export const COMFORT_WORDS = { title: 'What the wall does for the building', rows: 'What the wall does', by: 'What does it', line: 'What you get', figure: 'Data sheet, 100 mm panel' }
+export const COMFORT_WORDS = { title: 'What the wall does for the building', rows: 'What the wall does' }
 export const COMFORT_STORIES: ComfortStory[] = [
   {
     id: 'thermal',
     name: 'Thermal comfort',
-    full: 'Heat stops in the wall',
+    head: ['Thermal', 'comfort'],
     by: 'An insulated core between two concrete skins.',
     line: 'Keeps heat out and cool in.',
     figure: { value: '0.44', unit: 'W/m²·K', name: 'U-value, whole assembly' },
@@ -142,7 +132,7 @@ export const COMFORT_STORIES: ComfortStory[] = [
   {
     id: 'sound',
     name: 'Sound comfort',
-    full: 'Noise turned back',
+    head: ['Sound', 'comfort'],
     by: 'Two concrete skins with a core between them.',
     line: 'Acoustic protection, built into the wall.',
     figure: { value: '44', unit: 'dB', name: 'Sound transmission, STC / Rw' },
@@ -151,16 +141,16 @@ export const COMFORT_STORIES: ComfortStory[] = [
   {
     id: 'fire',
     name: 'Fire safety',
-    full: 'Fire held on one side',
+    head: ['Fire', 'safety'],
     by: 'Concrete on both faces, reinforced with basalt.',
     line: 'Fire protection, built into the wall.',
     figure: { value: '60', unit: 'minutes', name: 'Fire rating, EN 13501' },
-    marks: ['Fire side', 'Concrete skin', 'Room side'],
+    marks: ['Electrical fault', 'Concrete skin', 'Room side'],
   },
   {
     id: 'load',
     name: 'Load on the wall',
-    full: 'A concrete face, ready to mount on',
+    head: ['Load on', 'the wall'],
     by: 'Ferrules cast into the panel. No sub-frame.',
     line: 'Fixtures and services mount straight to the inner face.',
     figure: { value: '1.98', unit: 'kN', name: 'Anchor pull-out, safe working load' },
@@ -219,19 +209,11 @@ export const FINISHES = {
   title: 'Plain or decorative.',
   answer: 'One panel.',
   choose: 'Outer finish',
-  line: 'Slim insulated walls, made to custom sizes. Two concrete skins around an insulation core. Choose a plain or a decorative finish.',
+  line: 'Two concrete skins around an insulation core, made to custom sizes. Choose a plain or a decorative finish.',
   finishes: [
     { id: 'plain', short: 'Plain', name: 'Plain finish', line: 'Smooth concrete, as it leaves the mould.' },
     { id: 'decorative', short: 'Decorative', name: 'Decorative finish', line: 'Relief and grain cast into the concrete, not printed on top.' },
   ],
-}
-
-/** Slim insulated walls: the brochure's three thicknesses, and the panel's size beside a person ("Slim insulated walls. 50, 75 or 100 mm.") */
-export const SIZES = {
-  title: ['Slim insulated walls.', '50, 75 or 100 mm.'] as [string, string],
-  line: 'The same two concrete skins each time; the insulation core between them is what changes.',
-  thicks: PAIRED.thicks,
-  size: { name: 'Length × width', line: `${PAIRED.length} m × ${PAIRED.width} m, next to a 1.8 m person.` },
 }
 
 /** the case studies: each one's building, drawn as the panels go onto it; its card shows a still of that build, finished (owner: our own renders, no stock photographs) */

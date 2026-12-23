@@ -15,30 +15,28 @@ import { Muscle } from './Muscle'
 import { Say } from '../components/Say'
 import { Panels } from './Panels'
 import { Finishes } from './Finishes'
-import { Sizes } from './Sizes'
 import { Streams, SystemRoute } from './Streams'
 import { MUSCLE, STREAMS, THREE_IN_ONE, WALLS } from './content'
 import { useRoute } from '../lib/router'
 
 /**
  * Insulated Curtain Walls (the Wall Panels page): one page, one continuous scroll, after the client's copy (20 Dec
- * 2026) and the owner's review (22 Dec 2026), the grounds taking turns as on the other pages:
+ * 2026) and the owner's reviews (22 and 23 Dec 2026), the grounds taking turns as on the other pages:
  *
- *   the opening        yellow: one panel, upright, its three layers standing off each other and closing again
- *   1 the approach     yellow, pinned: the building grows out of that panel into a box of its own, its last one lifted
- *                      in, the fixing made from behind
- *                      then what the wall does for the building, a screen each: heat, sound, fire, load
+ *   the opening        yellow: one panel, upright, the brochure's, its skins standing off its insulation and closing again
+ *   1 the approach     warm white, one screen, as the Stud Frame page's On site: that panel lifted onto a low concrete hall
+ *                      drawn in line, fixed from behind and sealed, the rest going up round it, and the hall finished
+ *                      then what the wall does for the building, yellow, as the Stud Frame page's "Built to breathe with
+ *                      the heat": heat, sound, fire, load, a listing each (a phone: one held black screen)
  *   2 concrete muscle  black: its line; then the three impact tests, a card each, as the flooring's "Where the screed
  *                      fails" (a phone: yellow to black, one held screen)
  *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; black: the brochure's two
- *                      finishes, plain and decorative, to choose, on the panel; yellow: 50, 75 or 100 mm, and the
- *                      panel's size against a person
+ *                      finishes, plain and decorative, side by side, to choose
  *   4 built with them  warm white: choose a building; it is drawn as the panels go on; its case study
  *
  * Everything on the page moves with the scroll; only the 3D has motion of its own, in time.
  */
-/** the section whose run plays with the scroll itself, left to the scroll: the approach */
-const FREE = ['wall-answers']
+/** no section's run is left to the scroll here: each plays by itself, or a step a scroll */
 const NONE: string[] = []
 
 export default function WallPanels() {
@@ -78,11 +76,9 @@ export default function WallPanels() {
     }
   }, [])
 
-  // one scroll, one step, the whole page through, as the façade pages (usePageSteps), the answers playing with the scroll
-  // (a phone plays its build's steps in a card by themselves, not with the scroll: nothing of it runs free there. Left
-  // free, its one stop and the free run's hold kept pulling the page back to its top)
+  // one scroll, one step, the whole page through, as the façade pages (usePageSteps)
   const compact = useIsCompact()
-  usePageSteps(compact ? NONE : FREE)
+  usePageSteps(NONE)
 
   // a system's own address: on a phone its own page; a wide screen, the page with that system chosen
   if (stream && compact)
@@ -111,9 +107,6 @@ export default function WallPanels() {
       </div>
       <div className="fu" data-ground="black">
         <Finishes />
-      </div>
-      <div className="fu" data-ground="yellow">
-        <Sizes />
       </div>
       <div className="fu" data-ground="light">
         <Streams initial={stream?.id ?? null} />
