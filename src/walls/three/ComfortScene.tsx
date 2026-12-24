@@ -34,8 +34,8 @@ import { castKit, slab, slabs, useWallTextures } from './kit'
  */
 
 /** the piece: its thickness (drawn), its skins', its height and its depth away from the cut */
-const T = 0.36
-const F = 0.062
+const T = 0.28
+const F = 0.052
 const H = 1.5
 const W = 0.8
 const MID = H / 2

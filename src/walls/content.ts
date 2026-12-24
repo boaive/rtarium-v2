@@ -93,10 +93,8 @@ export const SITE = {
   title: 'A smarter approach to wall systems.',
   lede: 'A wall is expected to do many jobs: look good outside, keep the building comfortable, and carry what is mounted on it. Insulated curtain walls do all three in one panel.',
   steps: [
-    { name: 'Rails', line: 'Two steel rails run past the slot, with L-brackets for the panel.' },
     { name: 'Lifted on', line: 'The crane lifts one panel: outside, insulation and inside together.' },
-    { name: 'Fixed from behind', line: 'Screwed into cast-in ferrules, so the façade stays clean.' },
-    { name: 'Sealed', line: 'The joint with the next panel is sealed.' },
+    { name: 'Fixed from behind', line: 'Screwed into cast-in ferrules, so the façade stays clean, and the joint is sealed.' },
     { name: 'Onto the building', line: 'Panel by panel, they go round the building.' },
     { name: 'Finished', line: 'The façade, the insulation and the inner wall, all up.' },
   ],

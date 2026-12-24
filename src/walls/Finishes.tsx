@@ -1,29 +1,41 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useInView } from '../facade/Story'
 import { useLive } from '../facade/unitized/live'
 import { Stage3D } from '../facade/three/Stage3D'
 import { Asleep } from './three/Asleep'
-import { CellRig, type CellShot } from '../facade/three/CellRig'
-import { FinishLight, FinishPanel, FINISH_SIZE, FINISH_TARGET } from './three/FinishPanel'
+import { FinishLight, FinishPanel, FinishView, type Place } from './three/FinishPanel'
 import { usePanelSheet } from './Panels'
+import { prefersReducedMotion } from '../lib/motion'
 import { FINISHES } from './content'
 
 /**
  * Plain or decorative, on black, as Home sets its three elements (TechSpace; owner, 21 Dec 2026): the two halves of the
  * line on a diagonal, each on its yellow slab, the brochure's panel between them, one of it; bottom left, what it is, the
  * finish to choose, and the way to the technical details. The panel turns from the one finish to the other from its foot
- * up (owner, 23 Dec 2026: FinishPanel). A phone: the same, one under another. Where there is no 3D, a still of each finish,
- * the one chosen coming up over the other the same way.
+ * up (owner, 23 Dec 2026: FinishPanel), and is seen close by as it does: its scene is the whole screen, behind the words,
+ * the panel at rest in its own place there (`.wp-two__slot`). A phone: the same, one under another, the scene in its own
+ * box. Where there is no 3D, a still of each finish, the one chosen coming up over the other the same way.
  */
 
-const SHOT: CellShot = { target: FINISH_TARGET, azim: 33, elev: 4, zoom: 1.15, sway: 3 }
-
-/** with no 3D: the panel in each finish, on one spot; a change comes up from its foot (not on arriving: `turned`) */
+/** with no 3D: the panel in each finish, on one spot; a change comes up from its foot (not on arriving: `turned`), seen
+ * close by as it does, as the 3D is: down to its foot, up its face, and back */
 function Stills({ picked }: { picked: string }) {
   const [first] = useState(picked)
   const [turned, setTurned] = useState(false)
   if (!turned && picked !== first) setTurned(true)
-  return FINISHES.finishes.map((f) => <img key={f.id} className={`wp-two__still ${f.id === picked ? 'is-on' : ''} ${turned ? 'is-turned' : ''}`} src={`/img/walls/finish-${f.id}.webp`} alt="" />)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!turned || prefersReducedMotion()) return
+    const close = box.current?.animate([{ transform: 'none' }, { transform: 'translateY(66%) scale(2.6)', offset: 0.27 }, { transform: 'translateY(-66%) scale(2.6)', offset: 0.74 }, { transform: 'none' }].map((k) => ({ ...k, easing: 'ease-in-out' })), 4600)
+    return () => close?.cancel()
+  }, [picked, turned])
+  return (
+    <div ref={box} className="wp-two__slot">
+      {FINISHES.finishes.map((f) => (
+        <img key={f.id} className={`wp-two__still ${f.id === picked ? 'is-on' : ''} ${turned ? 'is-turned' : ''}`} src={`/img/walls/finish-${f.id}.webp`} alt="" />
+      ))}
+    </div>
+  )
 }
 
 export function Finishes() {
@@ -33,7 +45,21 @@ export function Finishes() {
   const [picked, setPicked] = useState('decorative')
   const finish = FINISHES.finishes.find((f) => f.id === picked) ?? FINISHES.finishes[0]
   const label = useId()
-  const shot = useMemo(() => () => SHOT, [])
+  /** how far through a change the panel is (0..1), and where it stands in the scene at rest */
+  const change = useRef(1)
+  const slot = useRef<HTMLDivElement>(null)
+  const place = useRef<Place | null>(null)
+  const dusk = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = slot.current
+    if (!el) return
+    // (a phone: none, the panel stands in the middle of the scene's own box)
+    const read = () => void (place.current = el.offsetWidth ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null)
+    read()
+    const sized = new ResizeObserver(read)
+    sized.observe(el)
+    return () => sized.disconnect()
+  }, [])
   const [sheet, openSheet] = usePanelSheet(100)
   return (
     <section ref={section} id="finishes" className="wp-two on-black" aria-labelledby="wp-two-title">
@@ -43,11 +69,13 @@ export function Finishes() {
         </h2>
         <div className="wp-two__stage" aria-hidden="true">
           <Stage3D keyLight={false} fallback={<Stills picked={picked} />}>
-            <CellRig shotAt={shot} size={FINISH_SIZE} live={live} />
-            <FinishLight live={live} />
-            <FinishPanel decorative={picked === 'decorative'} />
+            <FinishPanel decorative={picked === 'decorative'} change={change} />
+            <FinishView change={change} place={place} dusk={dusk} live={live} />
+            <FinishLight change={change} live={live} />
             <Asleep />
           </Stage3D>
+          <div ref={slot} className="wp-two__slot" />
+          <div ref={dusk} className="wp-two__dusk" />
         </div>
         <p className="wp-two__b">
           <span>{FINISHES.answer}</span>

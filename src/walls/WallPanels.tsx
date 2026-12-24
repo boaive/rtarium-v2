@@ -24,8 +24,10 @@ import { useRoute } from '../lib/router'
  * 2026) and the owner's reviews (22 and 23 Dec 2026), the grounds taking turns as on the other pages:
  *
  *   the opening        yellow: one panel, upright, the brochure's, its skins standing off its insulation and closing again
- *   1 the approach     warm white, one screen, as the Stud Frame page's On site: that panel lifted onto a low concrete hall
- *                      drawn in line, fixed from behind and sealed, the rest going up round it, and the hall finished
+ *   1 the approach     warm white, held still through four steps, a scroll each, as the Stud Frame page's On site: a low
+ *                      concrete hall drawn in line comes out of that panel, which keeps its place, its rails with it; the
+ *                      next is lifted on beside it; fixed from behind and sealed; the rest go up round it; the hall is
+ *                      finished
  *                      then what the wall does for the building, yellow, as the Stud Frame page's "Built to breathe with
  *                      the heat": heat, sound, fire, load, a listing each (a phone: one held black screen)
  *   2 concrete muscle  black: its line; then the three impact tests, a card each, as the flooring's "Where the screed

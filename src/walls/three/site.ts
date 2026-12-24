@@ -9,8 +9,9 @@ import { UPRIGHT } from './Upright'
  * The building the insulated curtain walls go onto (SiteScene), after the owner's photograph (23 Dec 2026): one long, low
  * hall, its walls plain concrete panels from the kerb to the coping, a dark joint between two, a louvre high on a few, one
  * grey door with a lamp over it. Its front is the plane z = 0 from x = 0 to `B.w`, its depth back to -`B.d`. Its panels are
- * the brochure's 5.8 x 1.2 m; its middle bay is ribbed, the decorative finish, as the panel the page opens on is. It is a
- * drawing first (`wires`), and the building itself last (`finished`).
+ * the brochure's 5.8 x 1.2 m; its middle bay is ribbed, the decorative finish, and the first of that bay is the panel the
+ * page opens on: the rest of the hall comes out of it. It is a drawing first (`wires`), and the building itself last
+ * (`finished`).
  */
 
 export const SLOT = 1.2
@@ -21,11 +22,14 @@ export const B = { cols: 15, deep: 6, w: 15 * SLOT, d: 6 * SLOT, h: KERB + TALL 
 const T = UPRIGHT.t
 type V3 = [number, number, number]
 
-/** the panel followed: the first of the front's middle bay; those before it are already up */
-export const I0 = 6
+/** the panel the page opens on, the first of the front's middle bay: the hall comes out of it, those before it with it */
+export const A0 = 6
+export const OX = (A0 + 0.5) * SLOT
+/** the panel followed as it goes up: the next to it */
+export const I0 = A0 + 1
 export const EX = (I0 + 0.5) * SLOT
 export const EY = KERB
-/** the joint it is sealed at: the one with the panel before it */
+/** the joint it is sealed at: the one with the panel the page opens on */
 export const JX = I0 * SLOT
 
 export type Kind = 'ribs' | 'plain' | 'door'
@@ -46,13 +50,14 @@ const DOOR_H = 2.2
 export function slots(): Slot[] {
   const out: Slot[] = []
   // the front first, on from the panel followed; its far end and its back as it does; last the end the view comes round to
-  for (let i = 0; i < B.cols; i++) out.push({ at: [(i + 0.5) * SLOT, KERB, 0], turn: 0, kind: i === DOOR ? 'door' : i >= I0 && i < I0 + 3 ? 'ribs' : 'plain', out: [0, 1], when: i < I0 ? -1 : (0.56 * (i - I0)) / (B.cols - I0), louvre: i === 2 || i === 12 })
+  for (let i = 0; i < B.cols; i++) out.push({ at: [(i + 0.5) * SLOT, KERB, 0], turn: 0, kind: i === DOOR ? 'door' : i >= A0 && i < A0 + 3 ? 'ribs' : 'plain', out: [0, 1], when: i < I0 ? -1 : (0.56 * (i - I0)) / (B.cols - I0), louvre: i === 2 || i === 12 })
   for (let i = 0; i < B.deep; i++) out.push({ at: [B.w, KERB, -(i + 0.5) * SLOT], turn: Math.PI / 2, kind: 'plain', out: [1, 0], when: 0.4 + (0.3 * i) / B.deep, louvre: i === 1 })
   for (let i = 0; i < B.cols; i++) out.push({ at: [B.w - (i + 0.5) * SLOT, KERB, -B.d], turn: Math.PI, kind: 'plain', out: [0, -1], when: 0.3 + (0.6 * i) / B.cols })
   for (let i = 0; i < B.deep; i++) out.push({ at: [0, KERB, -(i + 0.5) * SLOT], turn: -Math.PI / 2, kind: 'plain', out: [-1, 0], when: 0.52 + (0.48 * i) / B.deep, louvre: i === 2 })
   return out
 }
 export const isFollowed = (s: Slot) => s.turn === 0 && s.at[0] === EX
+export const isOpener = (s: Slot) => s.turn === 0 && s.at[0] === OX
 
 /** the corners between two faces, closed by a post the panels' thickness square: where each stands, and when it goes up */
 export const CORNERS: { x: number; z: number; when: number }[] = [

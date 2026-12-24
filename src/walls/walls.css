@@ -12,8 +12,8 @@
 }
 
 /*
- * the opening and the site under one pinned stage (Opening.tsx), clear, over both sections' grounds: the yellow and then
- * the white go up behind the panel, which keeps its place; the words stand over it
+ * the opening and the site under one pinned stage (Opening.tsx), clear, over both sections' grounds: the panel keeps its
+ * place on it, the white opens out from behind the panel over the yellow, and the words go by over it all
  */
 .wp-open {
   position: relative;
@@ -29,6 +29,27 @@
   position: sticky;
   top: 0;
   height: 100lvh;
+  overflow: hidden;
+}
+/* (the opening's own screen, and the run the hall comes out of the panel over) */
+.wp-open__lead {
+  height: 340lvh;
+  background: var(--yellow);
+}
+/* (scrolled freely there, with no glide to carry it: a shorter run, the white still open before the next screen comes) */
+@media (prefers-reduced-motion: reduce) {
+  .wp-open__lead {
+    height: 200lvh;
+  }
+}
+.wp-open__white,
+.wp-open__stage {
+  position: absolute;
+  inset: 0;
+}
+.wp-open__white {
+  background: var(--white);
+  transform: scaleX(0);
 }
 .wp-hero--over > *,
 .wp-open .fu-hang__pin > * {
@@ -37,27 +58,27 @@
 /* (no part of either section makes a layer of its own there, so its words can stand over the stage and its ground under it) */
 .wp-open > .fu,
 .wp-open .wp-hero--over,
-.wp-open .wp-site,
-.wp-open .wp-site .fu-hang__pin {
+.wp-open .wp-site {
   z-index: auto;
 }
-.wp-site {
-  --run: 1;
-}
+/* (held still while the page goes through its steps, over the stage, which is held with it) */
 .wp-open .wp-site .fu-hang__pin {
-  position: relative;
-}
-/* (the words' own ground, soft at its edge: the panels, seen close, go back into it rather than meet a box) */
-.wp-open .wp-site .fu-hang__pin::before {
-  content: '';
-  position: absolute;
   z-index: 2;
+}
+/* (the words' own ground, soft at its edge: the panels, seen close, go back into it rather than meet a box. It is the
+   stage's, not the words': it comes once they have come to rest, and never passes over the wall with them) */
+.wp-open__under {
+  position: absolute;
   left: 0;
   top: 0;
   width: min(48rem, 52vw);
   height: min(30rem, 56vh);
-  pointer-events: none;
   background: radial-gradient(100% 100% at 0% 0%, var(--white) 48%, rgb(242 240 233 / 0.86) 62%, rgb(242 240 233 / 0) 100%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+.wp-open__under.is-on {
+  opacity: 1;
 }
 .wp-site__words {
   position: relative;
@@ -1524,6 +1545,7 @@ html.sheet-open {
 
 .wp-two {
   --pad-t: calc(var(--nav-h) + clamp(20px, 4vh, 44px));
+  --pad-b: clamp(28px, 6vh, 64px);
   position: relative;
   height: 100lvh;
   min-height: 620px;
@@ -1533,11 +1555,40 @@ html.sheet-open {
 }
 .wp-two__in {
   position: absolute;
-  inset: var(--pad-t) var(--gutter) clamp(28px, 6vh, 64px);
+  inset: var(--pad-t) var(--gutter) var(--pad-b);
 }
+/* (the scene is the whole screen, behind the words: the panel comes up close as its finish changes) */
 .wp-two__stage {
   position: absolute;
-  inset: -4% -2% -4% 27%;
+  inset: calc(-1 * var(--pad-t)) calc(-1 * var(--gutter)) calc(-1 * var(--pad-b));
+  pointer-events: none;
+}
+/* (where the panel stands in it at rest: beside the words) */
+.wp-two__slot {
+  --w: calc(100% - 2 * var(--gutter));
+  --h: calc(100% - var(--pad-t) - var(--pad-b));
+  position: absolute;
+  left: calc(var(--gutter) + 0.27 * var(--w));
+  top: calc(var(--pad-t) - 0.04 * var(--h));
+  width: calc(0.75 * var(--w));
+  height: calc(1.08 * var(--h));
+}
+/* (seen close by, the panel goes off into the dark above and below, clear of the header) */
+.wp-two__dusk {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, var(--black) calc(var(--nav-h) * 0.9), rgb(8 8 8 / 0.72) calc(var(--nav-h) + 5vh), transparent calc(var(--nav-h) + 24vh)),
+    linear-gradient(to top, rgb(8 8 8 / 0.92), rgb(8 8 8 / 0.5) 9%, transparent 24%);
+  opacity: 0;
+}
+/* (the header's own strip kept dark all the while: at rest the panel never reaches it) */
+.wp-two__stage::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--pad-t);
+  background: linear-gradient(to bottom, var(--black) 72%, transparent);
 }
 .wp-two__stage .fc-canvas {
   position: absolute;
@@ -1620,7 +1671,7 @@ html.sheet-open {
   mask-position: 0 100%;
 }
 .wp-two__still.is-turned {
-  animation: wp-two-off 2.4s cubic-bezier(0.45, 0, 0.55, 1) both;
+  animation: wp-two-off 3.4s 0.6s cubic-bezier(0.45, 0, 0.55, 1) both;
 }
 .wp-two__still.is-turned.is-on {
   animation-name: wp-two-on;
@@ -1677,6 +1728,20 @@ html.sheet-open {
     aspect-ratio: 1 / 0.92;
     order: 3;
     margin-block: 4px 8px;
+  }
+  .wp-two__stage > .wp-two__slot {
+    display: none;
+  }
+  .fc-canvas .wp-two__slot {
+    inset: 0;
+    width: auto;
+    height: auto;
+  }
+  .wp-two__stage::after {
+    content: none;
+  }
+  .wp-two__dusk {
+    background: linear-gradient(to bottom, var(--black), transparent 22% 78%, var(--black));
   }
   .wp-two__more {
     order: 4;

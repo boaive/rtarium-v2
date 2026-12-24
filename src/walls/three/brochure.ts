@@ -144,6 +144,37 @@ export function panelParts(w: number, h: number, t: number, skin: number, seg = 
   }
 }
 
+/**
+ * The decorative face's own cast (owner, 24 Dec 2026), for a panel looked at for itself (`fine`): a grain in the concrete,
+ * drawn out a little along the ribs, small pores left by the mould, each rib a shade of its own that wanders along it, and
+ * grooves whose edges are not quite straight. All of it is in metres, and what is finer than a pixel is let go, so it is
+ * as still as the panel turns as the ribs are.
+ */
+const CAST = `
+        float castHash(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float castNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(castHash(i), castHash(i + vec2(1.0, 0.0)), f.x), mix(castHash(i + vec2(0.0, 1.0)), castHash(i + vec2(1.0, 1.0)), f.x), f.y) - 0.5;
+        }
+        /** noise, a cell c (m), as long as a pixel (px, m) can show it */
+        float castGrain(vec2 p, vec2 c, float px) {
+          return castNoise(p / c) * (1.0 - smoothstep(0.5, 1.3, px / min(c.x, c.y)));
+        }
+        /** pores, one to some of the cells of c (m), a few millimetres across */
+        float castPores(vec2 p, float c, float some, float px) {
+          vec2 id = floor(p / c);
+          float h = castHash(id + 3.7);
+          vec2 at = 0.25 + 0.5 * vec2(castHash(id + 11.3), castHash(id + 27.1));
+          float r = mix(0.0022, 0.0062, h * h);
+          float w = max(r, px * 0.6);
+          return step(castHash(id + 51.9), some) * (1.0 - smoothstep(w * 0.45, w * 1.3, length((p / c - id - at) * c))) * min(1.0, 2.2 * r * r / (w * w));
+        }`
 /** the shade a ribbed face comes to from too far off to tell its ribs */
 const FAR_SHADE = 0.86
 /**
@@ -154,7 +185,8 @@ const FAR_SHADE = 0.86
  * `w`: the width of the panel they are on. `painted`: a plain box stood in for the modelled ribs (a building seen whole),
  * its faces that look along `up` drawn alone. `up`: the way the ribbed face looks, in the geometry's space (its x across).
  * `fine`: a whole long panel seen at once, its ribs a few pixels each and it turning all the while: the lines come
- * in sooner, and each rib's round is drawn as one soft swell, so the light still has a side of it to catch, and nothing crawls.
+ * in sooner, and each rib's round is drawn as one soft swell, so the light still has a side of it to catch, and nothing
+ * crawls; and its concrete has a cast of its own (CAST).
  */
 export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], painted = false, fine = false }: { w: number; up?: [number, number, number]; painted?: boolean; fine?: boolean }): M {
   const flat = `vec3(${up.map((v) => v.toFixed(3)).join(', ')})`
@@ -185,13 +217,14 @@ export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], pai
         varying vec3 vRibX;
         float ribFar;
         float ribSwell = 0.0;
+${fine ? CAST : ''}
         /** the grooves as soft lines, one every p (m), px to the pixel (m) */
         float ribLines(float u, float p, float px) {
           float d = abs(fract(u / p + 0.5) - 0.5) * p;
           float rim = 0.13 * p;
           float w = max(px * 0.75, 0.0001);
           float g = (1.0 - smoothstep(rim - w, rim + w, d)) * min(1.0, 2.0 * rim / (px * 0.75));
-          return mix(0.95, 0.6, g);
+          return ${fine ? 'mix(1.04, mix(0.34, 0.6, smoothstep(0.18, 0.3, px / p)), g)' : 'mix(0.95, 0.6, g)'};
         }`,
       )
       .replace(
@@ -203,13 +236,22 @@ export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], pai
           ribFar = ${painted ? '1.0' : fine ? 'smoothstep(0.05, 0.15, s)' : 'smoothstep(0.1, 0.3, s)'};
           float u = vRibAt.x + ${(across / 2).toFixed(5)};
 ${fine ? `          float relief = 1.0;
-          ribSwell = -0.62 * relief * sin(6.28318 * u / ${pitch.toFixed(5)}) * (1.0 - smoothstep(0.28, 0.44, s));
+          float pm = max(px, length(vec2(dFdx(vRibAt.y), dFdy(vRibAt.y))));
+          float rib = floor(u / ${pitch.toFixed(5)});
+          // (each rib rounder towards its sides, as it is modelled)
+          float side = 2.0 * fract(u / ${pitch.toFixed(5)}) - 1.0;
+          ribSwell = relief * side * (0.5 + 0.8 * side * side) * (1.0 - smoothstep(0.28, 0.44, s));
+          vec2 castAt = vec2(u + rib * 0.37, vRibAt.y);
+          float tone = 0.2 * castGrain(castAt, vec2(0.011, 0.018), pm) + 0.2 * castGrain(castAt, vec2(0.024, 0.044), pm);
+          tone += 0.07 * castNoise(vec2(rib * 7.3, 2.0)) + 0.13 * castNoise(vec2(rib * 5.1, vRibAt.y * 1.4));
+          tone = (1.0 + relief * tone) * (1.0 - 0.5 * relief * castPores(castAt, 0.05, 0.42, pm));
+          u += relief * 0.005 * castGrain(vec2(rib * 3.0, vRibAt.y), vec2(1.0, 0.03), 0.0);
 ` : ''}          float lv = max(0.0, log2(s * 4.2));
           float p0 = ${pitch.toFixed(5)} * exp2(floor(lv));
           float lines = mix(ribLines(u, p0, px), ribLines(u, p0 * 2.0, px), smoothstep(0.25, 0.95, fract(lv)));
           lines = mix(lines, ${FAR_SHADE.toFixed(2)}, smoothstep(0.2, 0.36, px / 0.3));
           ${painted ? 'diffuseColor.rgb *= mix(1.0, lines, step(0.5, vRibLit));' : 'diffuseColor.rgb *= mix(1.0, lines / max(vRibLit, 0.05), ribFar);'}
-        }`,
+${fine ? '          diffuseColor.rgb *= tone;\n' : ''}        }`,
       )
     if (!painted) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vRibUp), ribFar) + normalize(vRibX) * ribSwell * ribFar);')
   }

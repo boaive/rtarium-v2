@@ -16,8 +16,10 @@ export interface Grow {
 export const makeGrow = (relief: number): Grow => ({ uGrow: { value: 1 }, uFrom: { value: relief }, uTo: { value: relief } })
 
 /** the length of panel over which the relief rises, and how far its middle runs ahead of its edges (shares of the height) */
-const BAND = 0.26
+const BAND = 0.15
 const ARC = 0.07
+/** where the middle of the rise is, as a share of the panel's height, when the change is this far on */
+export const frontAt = (grow: number) => -BAND + (1 + ARC + BAND) * grow + BAND / 2
 
 /**
  * A material of the decorative face, made to rise by `g`: `w`, `h` the panel's, `z` the plain face it stands on. `ribs`:
@@ -45,7 +47,8 @@ export function growing<M extends THREE.Material>(m: M, g: Grow, { w, h, z, ribs
       )
       // (a rib flat in the face carries the face's own cloud, in line with it: it goes without a seam)
       .replace('#include <uv_vertex>', `#include <uv_vertex>\nvGrow = growAt(position);${ribs ? '\n#ifdef USE_MAP\nvMapUv = (mapTransform * vec3(position.xy, 1.0)).xy;\n#endif' : ''}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.z = ${(z + 0.0004).toFixed(5)} + (transformed.z - ${z.toFixed(5)}) * vGrow;`)
+      // (its foot goes a hair into the skin it stands on, so no line of light shows between the two seen close by)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.z = ${z.toFixed(5)} + mix(-0.001, 0.0004, step(0.00005, transformed.z - ${z.toFixed(5)})) + (transformed.z - ${z.toFixed(5)}) * vGrow;`)
     if (ribs)
       sh.vertexShader = sh.vertexShader
         .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix(vec3(1.0), vColor.rgb, vGrow);\n#endif')
