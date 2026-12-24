@@ -56,7 +56,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
         {/* (no 3D: on a phone, the film of it played by the scroll, the piece settling, its cut opening and the look at
             RTARIUM first; a wide screen keeps its still) */}
         <Stage3D shadows keyLight={false} fallback={compact ? <ScrubFilm name="rainscreen-hero" section={sectionRef} open={6} frames={49} /> : <ScrubFilm name="rainscreen-hero-wide" section={sectionRef} open={6} frames={49} />}>
-          <ScrubRig progress={progress} shotAt={shotAt} sway={1.2} live={live} aspect={compact ? 0.56 : 1.6} turn={HERO_TURN} />
+          <ScrubRig progress={progress} shotAt={shotAt} sway={1.2} live={live} aspect={compact ? 0.56 : 1.6} low={compact ? 0.03 : 0} turn={HERO_TURN} />
           <MovingKeyLight focus={HERO_TARGET} reach={7} offset={[-8, 11, 8]} />
           <HeroWall bus={bus} play focus={focus} />
           <FollowScroll progress={progress} />

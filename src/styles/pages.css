@@ -394,6 +394,13 @@
   background: var(--white);
   color: var(--black);
 }
+/* (on a laptop's screen half the page is narrower than the menu, whose plate stuck out over the photograph: the form's
+   half as wide as the menu needs) */
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr) 43.75rem;
+  }
+}
 /* "Or fill in the enquiry…": the form's own heading, quieter than the address it follows */
 .ct-alt {
   max-width: 21em;
@@ -651,7 +658,7 @@
   margin-top: clamp(24px, 4.4vh, 44px);
 }
 /* back: drawn as the way on, its arrow first */
-.ct-btn--back {
+.ct-btn.ct-btn--back {
   width: auto;
 }
 .ct-btn--back .ct-btn__cell {
@@ -851,5 +858,13 @@
   }
   .ct-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* (back and the way on beside each other, the way on taking the room there is) */
+  .ct-foot {
+    column-gap: 12px;
+  }
+  .ct-btn--back + .ct-btn {
+    flex: 1 1 0;
+    max-width: 260px;
   }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { prefersReducedMotion } from '../lib/motion'
+import { scrollToY } from '../lib/scroll'
 import { trackEnquiry, trackForm } from '../lib/analytics'
 import { ENQUIRY_FIELDS, INTERESTS, cleanField, enquiryField, fieldProblem, type Enquiry } from '../content/enquiry'
 import { ENQUIRY_ADDRESS, SITE, TURNSTILE_SITE_KEY } from '../content/site'
@@ -45,6 +46,14 @@ const field = enquiryField
 const stepOf = (k: Key) => STEPS.findIndex((s) => s.keys.includes(k))
 /** every field as it is sent: cleaned the same way the server cleans it */
 const cleaned = (v: Enquiry) => Object.fromEntries(ENQUIRY_FIELDS.map((f) => [f.key, cleanField(f, v[f.key])])) as Enquiry
+
+/** brings a part of the form out from under the header, if the page stands so that it is there; else the page stays */
+function clearOfHeader(el: Element | null | undefined) {
+  const bar = document.querySelector('.nav__bar')?.getBoundingClientRect()
+  if (!el || !bar) return
+  const over = el.getBoundingClientRect().top - (bar.bottom + 14)
+  if (over < 0) scrollToY(Math.max(0, window.scrollY + over))
+}
 
 /** a line revealed by a block of its own colour: the block runs across it, the words come up under it, it runs off */
 function Mask({ k, children }: { k: number; children: ReactNode }) {
@@ -185,7 +194,14 @@ export function Contact({ labelledBy, points }: { labelledBy: string; points?: R
   useEffect(() => {
     if (!moved.current) return
     rows.current?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true })
+    // (a step opened from the foot of a longer one: its name and first field in sight, not up behind the header)
+    clearOfHeader(page.current?.querySelector('.ct-progress'))
   }, [step])
+
+  // (sent: the thanks, shorter than the step it takes the place of, in sight too)
+  useEffect(() => {
+    if (state.kind === 'sent') clearOfHeader(page.current?.querySelector('.ct-done'))
+  }, [state.kind])
 
   const set = (k: Key, val: string) => {
     setV((o) => ({ ...o, [k]: val }))
@@ -208,7 +224,11 @@ export function Contact({ labelledBy, points }: { labelledBy: string; points?: R
     })
     const first = STEPS[s].keys.find((k) => w[k])
     if (first) trackForm('form_error', { field: first, step_name: STEPS[s].name })
-    if (first && s === step) page.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
+    if (first && s === step) {
+      const el = page.current?.querySelector<HTMLElement>(`[name="${first}"]`)
+      el?.focus()
+      clearOfHeader(el?.closest('.ct-row'))
+    }
     return !first
   }
 

@@ -510,7 +510,8 @@
 .copy--tr {
   right: var(--gutter);
   top: var(--top);
-  width: min(36rem, 42vw);
+  /* (wide enough for its heading on one line at its largest: at 36rem "Three-Dimensional" broke at its hyphen from 1700px) */
+  width: min(40rem, 42vw);
 }
 /* a band across the top: heading left, the rest right, the 3D running underneath */
 .copy--band {

@@ -22,7 +22,8 @@
   will-change: transform;
 }
 .falling-text[data-phase='falling'] .falling-text__piece {
-  touch-action: none;
+  /* a finger moving up or down on a word scrolls the page, as anywhere else on it; across, it drags the word */
+  touch-action: pan-y;
 }
 .falling-text[data-phase='falling']:not([data-dragging]) .falling-text__piece {
   cursor: grab;

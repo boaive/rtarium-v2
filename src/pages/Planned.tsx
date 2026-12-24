@@ -44,38 +44,42 @@ export function ApplicationPage({ id }: { id: string }) {
   )
 }
 
-export function ContactPage() {
-  useEffect(() => {
-    document.title = 'Contact · RTARIUM by HEMISPHERE ONE'
-  }, [])
-  // the header takes the ground of whatever is under it, read on every scroll: the form's warm white (the header's words
-  // stand over the form's half), the footer's yellow
+/**
+ * A page of one warm-white section (Contact, whose form stands under the header's words, Privacy, not found): the header
+ * takes the ground of whatever is under it, read on every scroll, the page's warm white or the footer's yellow
+ */
+export function useHeaderGround() {
   useEffect(() => {
     let raf = 0
     const read = () => {
       raf = 0
-      const page = document.querySelector<HTMLElement>('.contact')
       const footer = document.querySelector<HTMLElement>('.footer')
-      let ground: 'light' | 'yellow' = 'light'
-      for (const [el, g] of [[page, 'light'], [footer, 'yellow']] as const) {
-        const r = el?.getBoundingClientRect()
-        if (r && r.top <= 40 && r.bottom > 40) ground = g
-      }
-      setShared({ ground })
+      const r = footer?.getBoundingClientRect()
+      setShared({ ground: r && r.top <= 40 ? 'yellow' : 'light' })
     }
     const on = () => {
       if (!raf) raf = requestAnimationFrame(read)
     }
-    // (after the app's own reset of the header for a new page)
+    // (after the app's own reset of the header for a new page; and the footer leaves the header to this page: it turned the
+    // menu yellow while it still stood on the form's white, Footer)
+    document.documentElement.setAttribute('data-own-ground', '')
     on()
     window.addEventListener('scroll', on, { passive: true })
     window.addEventListener('resize', on)
     return () => {
       cancelAnimationFrame(raf)
+      document.documentElement.removeAttribute('data-own-ground')
       window.removeEventListener('scroll', on)
       window.removeEventListener('resize', on)
     }
   }, [])
+}
+
+export function ContactPage() {
+  useEffect(() => {
+    document.title = 'Contact · RTARIUM by HEMISPHERE ONE'
+  }, [])
+  useHeaderGround()
   // (the email leads the page itself; any phone or address goes under it)
   return (
     <Contact
@@ -93,6 +97,7 @@ export function ContactPage() {
 }
 
 export function NotFound() {
+  useHeaderGround()
   useEffect(() => {
     document.title = 'Page not found · RTARIUM by HEMISPHERE ONE'
     // a visitor who has accepted analytics may answer a moment after the page came up

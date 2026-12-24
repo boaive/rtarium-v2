@@ -5,6 +5,7 @@ import { MeshInset } from '../MeshInset'
 import { Anchor, holdPump } from '../Stage3D'
 import { PITCH_M, type LabelBus } from '../kit'
 import { prefersReducedMotion } from '../../../lib/motion'
+import { compileScene } from '../../../three/compile'
 import { block } from '../unit/parts'
 import { bracketGeometry, colX, D, disposeRainMaterials, G, panelsGeometry, railGeometry, rainMaterials, wallGeometry, windowGeometry, woolGeometry, ZM } from './parts'
 
@@ -89,7 +90,7 @@ export function HeroWall({ bus, play, focus }: { bus: LabelBus; play: boolean; f
   useEffect(() => {
     if (!ready) return
     let live = true
-    gl.compileAsync(scene, camera)
+    compileScene(gl, scene, camera)
       .catch(() => {})
       .then(() => {
         if (live) window.setTimeout(() => live && play && setStarted(true), 250)

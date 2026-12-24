@@ -51,8 +51,8 @@ const BANDS: Band[] = [
     id: 'contractor',
     role: 'General Contractor',
     head: 'Quicker on site.',
-    line: 'A pumpable 800 mm slump-flow mix flows around an easy-to-lay 3D mesh, which can shorten the programme.',
-    short: 'An 800 mm slump-flow mix, pumped round an easy-to-lay mesh.',
+    line: 'A pumpable 800\u00a0mm slump-flow mix flows around an easy-to-lay 3D mesh, which can shorten the programme.',
+    short: 'An 800\u00a0mm slump-flow mix, pumped round an easy-to-lay mesh.',
     media: { kind: 'photo', src: '/img/flooring/dc-site-pump.webp', alt: 'RTARIUM on site: the mixer-pump, its hose across the slab and a crew levelling a strip of the floor', pos: '50% 50%' },
   },
   {
@@ -69,8 +69,8 @@ export const CARBON_BAND = BANDS[BANDS.length - 1]
 
 const LABELS: LabelSpec[] = [
   { id: 'esd', anchor: 'bu-esd', text: 'ESD coating', dx: 56, dy: -70 },
-  { id: 'mesh', anchor: 'bu-mesh', text: 'RTARIUM, 10 mm', dx: -50, dy: -84 },
-  { id: 'screed', anchor: 'bu-screed', text: '20 mm screed', dx: -56, dy: 64 },
+  { id: 'mesh', anchor: 'bu-mesh', text: 'RTARIUM, 10\u00a0mm', dx: -50, dy: -84 },
+  { id: 'screed', anchor: 'bu-screed', text: '20\u00a0mm screed', dx: -56, dy: 64 },
   { id: 'slab', anchor: 'bu-slab', text: 'Hollow-core plank', dx: 50, dy: 64 },
 ]
 

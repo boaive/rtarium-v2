@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useThree } from '@react-three/fiber'
 import { scrollToY, stepScreens } from '../lib/scroll'
+import { opening } from '../lib/builds'
 
 /**
  * How far the page has scrolled through a section, 0 at its top reaching the top of the window
@@ -59,7 +60,8 @@ export function usePlay(ref: RefObject<HTMLElement | null>, seconds: number, sha
   tick.current = (now: number) => {
     const r = run.current
     r.raf = 0
-    const dt = Math.min(0.1, Math.max(0, (now - r.last) / 1000))
+    // (a page opened on the section's own address: it waits for the loading screen to lift, so its start is seen)
+    const dt = opening() ? 0 : Math.min(0.1, Math.max(0, (now - r.last) / 1000))
     r.last = now
     const v = progress.value
     const step = r.rate * dt

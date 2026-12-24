@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import './overview.css'
 import './unitized/more-cards.css'
 import { Link } from '../lib/router'
+import { useLevelNames } from '../lib/levelNames'
 import { prefersReducedMotion } from '../lib/motion'
 import { Arrow } from './Shell'
 import { Words, useInView } from './Story'
@@ -78,6 +79,7 @@ export function WaysCards({ id, sectionRef, lines, overview, label, items, model
     [items.length, live],
   )
   const rail = useRef<HTMLDivElement>(null)
+  useLevelNames(rail)
   const cards = useRef<(HTMLLIElement | null)[]>([])
   const [front, setFront] = useState(0)
   /** where the row stands: the card in front, between two while it moves (it counts on past the last) */
@@ -255,11 +257,13 @@ export function WaysCards({ id, sectionRef, lines, overview, label, items, model
             ))}
           </ol>
         </div>
-        <div className="ways__dots">
-          {items.map((it, i) => (
-            <button key={it.id} type="button" className="ways__dot" aria-label={`Show ${it.title}`} aria-current={front === i} onClick={() => show(i)} />
-          ))}
-        </div>
+        {items.length > 1 && (
+          <div className="ways__dots">
+            {items.map((it, i) => (
+              <button key={it.id} type="button" className="ways__dot" aria-label={`Show ${it.title}`} aria-current={front === i} onClick={() => show(i)} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

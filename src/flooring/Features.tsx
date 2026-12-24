@@ -275,7 +275,7 @@ function FeaturesWide({ sectionRef }: { sectionRef: RefObject<HTMLElement | null
   const shown = FEATURES.find((a) => a.id === lit)?.labels ?? []
 
   return (
-    <section data-done={done} ref={sectionRef} id="features" className="fu-ans on-yellow" aria-labelledby="ffo-features-title" style={{ '--run': RUN } as CSSProperties}>
+    <section data-done={done} data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()} ref={sectionRef} id="features" className="fu-ans on-yellow" aria-labelledby="ffo-features-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
           <Stage3D shadows fallback={<TrackFilm name="flooring-features-wide" t={t} from={0} to={6} frames={193} />}>

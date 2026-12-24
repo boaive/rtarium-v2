@@ -30,8 +30,8 @@ interface Step {
 
 const STEPS: Step[] = [
   { id: 'slab', name: 'Start with the slab', head: ['Start with', 'the slab'], line: 'Prestressed hollow-core planks, with butt joints between planks and slight undulations.', labels: ['joint', 'wave'] },
-  { id: 'anchor', name: 'Prime and anchor', head: ['Prime and', 'anchor'], line: 'Apply a bonding primer, then fix the 10 mm T-stem discs that will carry the mesh.', labels: ['primer', 'button'] },
-  { id: 'mesh', name: 'Lay the mesh', head: ['Lay the', 'mesh'], line: 'Clip the mesh onto the stems, leaving 5 mm of cover below and 5 mm above.', labels: ['mesh', 'gap'] },
+  { id: 'anchor', name: 'Prime and anchor', head: ['Prime and', 'anchor'], line: 'Apply a bonding primer, then fix the 10\u00a0mm T-stem discs that will carry the mesh.', labels: ['primer', 'button'] },
+  { id: 'mesh', name: 'Lay the mesh', head: ['Lay the', 'mesh'], line: 'Clip the mesh onto the stems, leaving 5\u00a0mm of cover below and 5\u00a0mm above.', labels: ['mesh', 'gap'] },
   {
     id: 'pour',
     name: 'Pour the screed',
@@ -56,9 +56,9 @@ const LABELS: LabelSpec[] = [
   { id: 'joint', anchor: 'bd-joint', text: 'Butt joint', dx: 10, dy: 130 },
   { id: 'wave', anchor: 'bd-wave', text: 'Mild undulations', dx: 190, dy: -125 },
   { id: 'primer', anchor: 'bd-primer', text: 'Bonding primer', dx: 100, dy: -115 },
-  { id: 'button', anchor: 'bd-button', text: 'Anchor button', dx: 70, dy: 170 },
-  { id: 'mesh', anchor: 'bd-mesh', text: 'RTARIUM, 10 mm', dx: 60, dy: -115 },
-  { id: 'gap', anchor: 'bd-gap', text: '5 mm off the slab', dx: 60, dy: 155 },
+  { id: 'button', anchor: 'bd-button', text: 'Anchor button', dx: 60, dy: 188 },
+  { id: 'mesh', anchor: 'bd-mesh', text: 'RTARIUM, 10\u00a0mm', dx: 60, dy: -115 },
+  { id: 'gap', anchor: 'bd-gap', text: '5\u00a0mm off the slab', dx: 60, dy: 155 },
   { id: 'pump', anchor: 'bd-pump', text: 'H1-561 mixer-pump', dx: -56, dy: -60 },
   { id: 'flow', anchor: 'bd-flow', text: 'Free-flow concrete', dx: 60, dy: 90 },
   { id: 'trowel', anchor: 'bd-trowel', text: 'Power trowel', dx: 50, dy: -70 },
@@ -286,7 +286,7 @@ function BuildWide() {
   const shown = STEPS.find((s) => s.id === lit)?.labels ?? []
 
   return (
-    <section data-done={done} ref={section} id="build" className="fu-ans on-yellow fdc-build" aria-labelledby="fdc-build-title" style={{ '--run': RUN } as CSSProperties}>
+    <section data-done={done} data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()} ref={section} id="build" className="fu-ans on-yellow fdc-build" aria-labelledby="fdc-build-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
           <Stage3D shadows fallback={<TrackFilm name="dc-build-wide" t={t} from={0} to={6} frames={193} />}>

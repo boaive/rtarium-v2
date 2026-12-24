@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { GA_ID } from '../lib/analytics'
 import { openConsentSettings, useConsent } from '../lib/consent'
 import { SITE } from '../content/site'
+import { useHeaderGround } from './Planned'
 
 /**
  * The privacy notice. It says only what the site does today: the enquiry form, the check that a person is sending it,
@@ -11,6 +12,7 @@ import { SITE } from '../content/site'
  */
 export function PrivacyPage() {
   const { choice } = useConsent()
+  useHeaderGround()
   useEffect(() => {
     document.title = 'Privacy · RTARIUM by HEMISPHERE ONE'
   }, [])

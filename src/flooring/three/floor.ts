@@ -43,7 +43,9 @@ export function floorMaterials(): FloorMaterials {
 }
 
 export function disposeFloorMaterials(m: FloorMaterials) {
-  for (const x of Object.values(m) as THREE.Material[]) {
+  for (const x of Object.values(m) as unknown[]) {
+    // (a scene may keep more with them, a list of its rings: not a material, and its `map` is a list's own)
+    if (!(x instanceof THREE.Material)) continue
     const map = (x as THREE.MeshStandardMaterial).map
     map?.dispose()
     x.dispose()

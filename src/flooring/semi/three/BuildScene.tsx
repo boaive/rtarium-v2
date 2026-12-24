@@ -390,6 +390,8 @@ export function BuildScene({ t, bus, compact, room }: { t: Progress; bus: LabelB
   const pumpGroup = useRef<THREE.Group>(null)
   const grinderGroup = useRef<THREE.Group>(null)
   const headGroup = useRef<THREE.Group>(null)
+  /** how far the lens would pass the room's right end, a share of the screen's width, and the screen it was found for */
+  const over = useRef({ key: '', x: 0 })
   const meshLens = useRef<THREE.Group>(null)
   const poreLens = useRef<THREE.Group>(null)
   const yarnClipped = useRef(false)
@@ -406,8 +408,19 @@ export function BuildScene({ t, bus, compact, room }: { t: Progress; bus: LabelB
 
   useFrame(() => {
     const v = Math.min(N_STEPS - 1e-4, Math.max(0, t.value))
-    const r = compact ? PHONE_ROOM : room.current
-    aim(camera, size, shotAt(VIEWS, v, r, size.width / Math.max(1, size.height)))
+    const all = compact ? PHONE_ROOM : room.current
+    const shape = size.width / Math.max(1, size.height)
+    // the lens beside the floor ends where the room does: on a screen where it would pass it, the floor stands that much
+    // further to the left, in every step alike
+    const key = `${size.width} ${size.height} ${all.x} ${all.w}`
+    if (!compact && over.current.key !== key) {
+      aim(camera, size, shotAt(VIEWS, 2.5, all, shape))
+      camera.updateMatrixWorld()
+      const rim = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(LENS.r).add(new THREE.Vector3(...LENS.c))
+      over.current = { key, x: Math.max(0, (rim.project(camera).x + 1) / 2 - (all.x + all.w)) }
+    }
+    const r = compact ? all : { ...all, x: all.x - over.current.x }
+    aim(camera, size, shotAt(VIEWS, v, r, shape))
 
     // RTARIUM's own material is made inside it: given its cut once it is there
     if (!yarnClipped.current && meshGroup.current) {
@@ -480,11 +493,12 @@ export function BuildScene({ t, bus, compact, room }: { t: Progress; bus: LabelB
     // 2. RTARIUM lowered onto the buttons; the blueprint of its section in the lens beside the floor
     const lower = smooth(2.1, 2.45, v)
     // 3. the pump drawn, the hose, the pour from the back edge to the front; then the clean layer it leaves
-    const pumpOn = smooth(3.24, 3.36, v) * (1 - smooth(3.72, 3.8, v))
+    // (the pump stands whole until the step has come to rest and its words go: its label points at it till then)
+    const pumpOn = smooth(3.24, 3.36, v) * (1 - smooth(3.8, 3.88, v))
     pumpD.show(pumpOn)
     slabD.show(pumpOn > 0.01 ? 1 : 0)
     if (pumpGroup.current) pumpGroup.current.visible = pumpOn > 0.001
-    if (hose.current) hose.current.visible = v > 3.32 && v < 3.8
+    if (hose.current) hose.current.visible = v > 3.32 && v < 3.88
     const pourE = smooth(3.36, 3.74, v)
     const poured = pourE > 0.985
     const front = PZ[0] - 0.04 + (PZ[1] - PZ[0] + 0.1) * pourE

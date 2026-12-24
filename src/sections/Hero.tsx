@@ -349,13 +349,19 @@ function pagedZones(tour: HTMLElement): Zone[] {
   return zones
 }
 
+/**
+ * how far under About's top a page still counts as standing on it, going back up (px): scrolled back to the top by hand it
+ * rests a little under it, and a swipe up from there ran on into the white, then was brought back down to About's top
+ */
+const AT_ABOUT = 60
+
 /** the zone the page stands in at `y` going `dir` (0: either way), if any */
 function zoneAt(zones: Zone[], y: number, dir: number) {
   return zones.find((z) => {
     const first = z.stops[0]
     const last = z.stops[z.stops.length - 1]
     // (the tour's last stop, About's top, belongs to it only going back up: down from there the page is free)
-    if (z.tour && Math.abs(y - last) < 3) return dir < 0
+    if (z.tour && y > last - 3 && y < last + AT_ABOUT) return dir < 0
     return y > first - 3 && y < last + 3
   })
 }
@@ -507,7 +513,7 @@ function useSwipePager(section: RefObject<HTMLElement | null>, phone: boolean, b
       if (!zone.tour) return false
       // (About's top: where the tour hands the page on, else its last stop)
       const top = zone.after ?? zone.stops[zone.stops.length - 1]
-      return from > top + 4 || (dir > 0 && Math.abs(from - top) < 4)
+      return from > top + (dir < 0 ? AT_ABOUT : 4) || (dir > 0 && Math.abs(from - top) < 4)
     }
     /** the finger moving: on its first move, the swipe taken or left to the browser; taken, the page follows it */
     const follow = (e: TouchEvent) => {

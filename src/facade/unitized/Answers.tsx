@@ -57,7 +57,7 @@ const ANSWERS: Answer[] = [
     labels: ['ferrule'],
     review: REVIEW.ferrules,
   },
-  { id: 'tall', name: 'Up to 6 m high', line: 'High, with no extra thickness.', labels: ['thick'], figure: true, review: REVIEW.sixMetres },
+  { id: 'tall', name: 'Up to 6\u00a0m high', line: 'High, with no extra thickness.', labels: ['thick'], figure: true, review: REVIEW.sixMetres },
 ]
 
 const LABELS: LabelSpec[] = [
@@ -69,7 +69,7 @@ const LABELS: LabelSpec[] = [
   { id: 'stitch', anchor: 'a-stitch', text: 'Cut and stitched at 90°', dx: 24, dy: -110 },
   { id: 'face', anchor: 'a-face', text: 'Face coat', dx: -24, dy: 104 },
   { id: 'ferrule', anchor: 'a-ferrule', text: 'Ferrule insert', dx: 24, dy: -104 },
-  { id: 'thick', anchor: 'a-thick', text: 'Single thickness, 20 mm', dx: -56, dy: -40, wide: true },
+  { id: 'thick', anchor: 'a-thick', text: 'Single thickness, 20\u00a0mm', dx: -56, dy: -40, wide: true },
 ]
 
 /** screens of scroll for each answer: the last has the panel to grow and cast (done by 0.78 of it: no dead scroll after) */

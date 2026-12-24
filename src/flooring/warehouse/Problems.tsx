@@ -8,7 +8,7 @@ import { Problems as Table, type Problem } from '../data/Problems'
  */
 const PROBLEMS: Problem[] = [
   { id: 'spall', name: 'Joint spalling', problem: 'Rolling shear spalls and pits every saw-cut joint.', head: 'No joint to spall.', line: 'Monolithic bays: the wheels run on unbroken floor.' },
-  { id: 'crack', name: 'Micro-cracking', problem: 'Micro-cracks open at the joints, then run deeper.', head: '5 + 10 + 5 mm.', line: 'A 10 mm 3D mesh, centred, arrests micro-cracks at the surface.' },
+  { id: 'crack', name: 'Micro-cracking', problem: 'Micro-cracks open at the joints, then run deeper.', head: '5 + 10 + 5\u00a0mm.', line: 'A 10\u00a0mm 3D mesh, centred, arrests micro-cracks at the surface.' },
   { id: 'agv', name: 'Sensor failure', problem: 'A wheel catches, the laser loses alignment, the system stops.', head: 'Flat. Magnetically inert.', line: 'TR34 DM1 flatness for the wheels; non-metallic for the sensors.' },
   { id: 'dust', name: 'Abrasion and dust', problem: 'Constant traffic wears the surface away as dust.', head: 'Polished, then armoured.', line: 'Glass-smooth, under a polyurethane or polyaspartic coat.' },
 ]

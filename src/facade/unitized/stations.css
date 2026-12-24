@@ -266,8 +266,9 @@
 
 /* Approved solution treatment. Keep the other Stations sections and the wide 3D scene unchanged. */
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  /* (its sides the page's own margin, as on the Rainscreen page: with one of its own these sections stood 4px in from
+     the rest of the page) */
   .fu-unit .fst--solution {
-    --gutter: clamp(20px, 5.6vw, 24px);
     /* (RTARIUM's own yellow, as every other yellow ground on the site) */
     --fst-bg: var(--yellow);
     --fst-fg: #0b0b0b;

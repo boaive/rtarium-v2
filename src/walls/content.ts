@@ -15,7 +15,7 @@ export const WALLS = {
   /** (the same text is in scripts/seo-pages.mjs, for the pre-rendered page) */
   description: 'RTARIUM insulated curtain walls: a decorative exterior, an insulated core and a blind-mountable concrete interior in one panel. Made to size up to 5.8 m high.',
   /** the opening's two lines: the client's one, its first words set large */
-  kind: 'Exterior finish, insulation and interior wall in a single factory-made element, up to 5.8 m high.',
+  kind: 'Exterior finish, insulation and interior wall in a single factory-made element, up to 5.8\u00a0m high.',
   mega: 'One panel.',
 } as const
 
@@ -25,7 +25,7 @@ export const SOLID = {
   thick: 30,
   /** kg/m² */
   weight: 70,
-  construction: ['15 mm RTARIUM mesh', '7.5 mm concrete cover, both sides', 'Ferrule inserts at set intervals, for fixing', 'Tie holes, 20 mm, through: to lift by', 'Male / female joint, all four sides'],
+  construction: ['15\u00a0mm RTARIUM mesh', '7.5\u00a0mm concrete cover, both sides', 'Ferrule inserts at set intervals, for fixing', 'Tie holes, 20\u00a0mm, through: to lift by', 'Male / female joint, all four sides'],
   dimensions: [
     ['Thickness', '30', 'mm'],
     ['Width', '600', 'mm'],
@@ -34,7 +34,7 @@ export const SOLID = {
   dynamics: [
     ['Dry density', '2,350', 'kg/m³'],
     ['Panel weight', '70', 'kg/m²'],
-    ['Ferrule', 'M8 / 10 mm', 'insert'],
+    ['Ferrule', 'M8 / 10\u00a0mm', 'insert'],
     ['Load snapping limit', '125', 'kg per point'],
   ],
 } as const
@@ -64,12 +64,12 @@ export const PAIRED = {
     ['Concrete cover', 7],
   ] as [string, number][],
   construction: [
-    '15 mm concrete leaf, both sides',
-    '70 mm EPS/SPS core in the centre, stay-in-place',
+    '15\u00a0mm concrete leaf, both sides',
+    '70\u00a0mm EPS/SPS core in the centre, stay-in-place',
     '7 + 6 RTARIUM + 2 | 70 EPS/SPS | 2 + 6 RTARIUM + 7',
     'GI tie-clips join two meshes with concrete',
-    '3 mm GRP rods: along, 100 mm in, through the clips; across at each clip',
-    '20 mm male / female recess in the core',
+    '3\u00a0mm GRP rods: along, 100\u00a0mm in, through the clips; across at each clip',
+    '20\u00a0mm male / female recess in the core',
   ],
   dimensions: [
     ['Thickness', '50, 75 or 100', 'mm'],
@@ -79,7 +79,7 @@ export const PAIRED = {
   dynamics: [
     ['Dry density', '2,350', 'kg/m³'],
     ['Panel weight', '66–67', 'kg/m²'],
-    ['Ferrule', 'M8 / 10 mm', 'insert'],
+    ['Ferrule', 'M8 / 10\u00a0mm', 'insert'],
     ['Anchor pull-out, mean ultimate', '6.28', 'kN'],
     ['Anchor pull-out, safe working load', '1.98', 'kN'],
   ],
@@ -237,7 +237,7 @@ export const STREAMS: Stream[] = [
     name: 'Industrial building',
     path: '/wall-panels/industrial-building',
     head: ['Industrial', 'building'],
-    line: 'A logistics hub: insulated curtain walls in one piece to 5.8 m, three loading bays.',
+    line: 'A logistics hub: insulated curtain walls in one piece to 5.8\u00a0m, three loading bays.',
     description: 'RTARIUM insulated curtain walls for industrial buildings: a logistics hub clad in 100 mm panels, in one piece to 5.8 m, fixed from behind, with three loading bays.',
     still: { src: '/img/walls/streams/hub.webp', alt: 'The logistics hub built in 3D: ribbed insulated curtain walls in one piece from the ground to the roof, three loading bays and an access door in its front, a shutter in its side' },
   },
@@ -284,37 +284,37 @@ export interface CaseStudy {
 export const CASES: Record<'hub' | 'rc' | 'peb', CaseStudy> = {
   hub: {
     title: 'A logistics hub',
-    brief: 'A 34.8 × 24 m logistics hub on a steel frame: six 5.8 m bays, 5.8 m walls, three loading bays and an access door on its front, a shutter in its side.',
+    brief: 'A 34.8 × 24\u00a0m logistics hub on a steel frame: six 5.8\u00a0m bays, 5.8\u00a0m walls, three loading bays and an access door on its front, a shutter in its side.',
     challenge: 'A comfortable building behind a clean façade, its walls strong enough to mount on, put up fast without masonry, plaster or a sub-frame.',
     wall: [
-      '100 mm insulated curtain walls, vertical, 1.2 m wide, each in one piece from the slab to 5.8 m, slid into a 100 mm U-track at the foot',
+      '100\u00a0mm insulated curtain walls, vertical, 1.2\u00a0m wide, each in one piece from the slab to 5.8\u00a0m, slid into a 100\u00a0mm U-track at the foot',
       'Fixed from behind to the frame’s own steel beams, at mid-height and at the eaves: nothing shows on the outer face',
-      'Over the loading bays (2.4 m), the access door (2.1 m) and the shutter (3.1 m): a steel lintel and panels laid horizontal',
+      'Over the loading bays (2.4\u00a0m), the access door (2.1\u00a0m) and the shutter (3.1\u00a0m): a steel lintel and panels laid horizontal',
       'The roof inside the walls, on the steel frame',
     ],
     sequence: ['The steel frame: columns, beams, rafters, gable posts', 'One bay: the U-track, the panels, each fixed from behind', 'The loading face and the side wall: each opening under its lintel', 'The back and the other side; the doors, the shutter, the dock shelters'],
-    needs: ['Columns or posts at up to 5.8 m centres, a beam at mid-height and at the eaves', 'A levelled base for the U-track', 'A crane or telehandler, lifting by the tie holes', 'M8 bolts and brackets, and a lintel for each opening'],
+    needs: ['Columns or posts at up to 5.8\u00a0m centres, a beam at mid-height and at the eaves', 'A levelled base for the U-track', 'A crane or telehandler, lifting by the tie holes', 'M8 bolts and brackets, and a lintel for each opening'],
     pros: ['Outside finish, insulation and inside wall in one lift', 'Fixed from behind: a clean façade', 'A concrete inner face, ready to mount on', 'Weld-free, bolted assembly', 'Rust-proof, fire-rated, non-magnetic'],
-    limits: ['Walls over 5.8 m need a second panel', 'The panels clad the frame; the frame carries the building', 'Openings are planned before casting', 'Joints are sealed on site'],
+    limits: ['Walls over 5.8\u00a0m need a second panel', 'The panels clad the frame; the frame carries the building', 'Openings are planned before casting', 'Joints are sealed on site'],
   },
   rc: {
     title: 'An RC frame, infilled',
-    brief: 'A G+3 reinforced-concrete frame, four 5.8 m bays by two (23.2 × 11.6 m), 3.45 m storeys: its walls are RTARIUM insulated panels, set within the frame.',
+    brief: 'A G+3 reinforced-concrete frame, four 5.8\u00a0m bays by two (23.2 × 11.6\u00a0m), 3.45\u00a0m storeys: its walls are RTARIUM insulated panels, set within the frame.',
     challenge: 'Infill walls that are thin, light and dry, set storey by storey once the frame is up, with a window in every bay.',
-    wall: ['100 mm insulated panels, vertical, from the slab to the beam’s soffit in a U-track, column face to column face', 'Their outer face on the columns’ face; a window in every bay (1.8 × 1.5 m): a steel lintel over it carries the horizontal panel above, short vertical panels under it', 'Bolted to plates cast in the columns', 'A sealed movement joint under every beam'],
+    wall: ['100\u00a0mm insulated panels, vertical, from the slab to the beam’s soffit in a U-track, column face to column face', 'Their outer face on the columns’ face; a window in every bay (1.8 × 1.5\u00a0m): a steel lintel over it carries the horizontal panel above, short vertical panels under it', 'Bolted to plates cast in the columns', 'A sealed movement joint under every beam'],
     sequence: ['The RC frame: columns, beams, slabs and the stair core', 'One infill: its U-track, the vertical panels slab to beam, the window’s steel lintel and the panel on it', 'The front, floor by floor from the ground', 'The other faces; then the windows set'],
-    needs: ['Up to 5.8 m between column faces', 'Slab edges and beam soffits true to line', 'Plates cast in the columns for the bolts', 'Lifting by the panels’ tie holes'],
+    needs: ['Up to 5.8\u00a0m between column faces', 'Slab edges and beam soffits true to line', 'Plates cast in the columns for the bolts', 'Lifting by the panels’ tie holes'],
     pros: [`Thin, light infill: ${PAIRED.weightText} kg/m²`, 'More floor inside the same frame', 'Dry, bolted, made to the millimetre', 'Rust-proof, fire-rated, non-magnetic'],
     limits: ['Infill only: the frame carries the floors', 'Openings are planned before casting', 'Fire, thermal and acoustic ratings to be confirmed for each project', 'Joints are sealed on site'],
   },
   peb: {
     title: 'A steel portal, clad',
-    brief: 'A pre-engineered steel portal on the same footprint as the RC frame: four 5.8 m bays by an 11.6 m span, 5.4 m to the eaves; tapered columns and rafters, purlins and bracing.',
+    brief: 'A pre-engineered steel portal on the same footprint as the RC frame: four 5.8\u00a0m bays by an 11.6\u00a0m span, 5.4\u00a0m to the eaves; tapered columns and rafters, purlins and bracing.',
     challenge: 'A steel building walled in insulated concrete outside its frame, without a weld on the steel.',
-    wall: ['Insulated curtain walls outside the frame, vertical, each in one piece from the U-track to the eaves', 'Fixed from behind to the frame’s beams, at mid-height and at the eaves', 'A steel lintel and a horizontal panel over the shutter (3.1 m) and the access door (2.1 m)', 'The gables’ panels each cut to the roof’s pitch'],
+    wall: ['Insulated curtain walls outside the frame, vertical, each in one piece from the U-track to the eaves', 'Fixed from behind to the frame’s beams, at mid-height and at the eaves', 'A steel lintel and a horizontal panel over the shutter (3.1\u00a0m) and the access door (2.1\u00a0m)', 'The gables’ panels each cut to the roof’s pitch'],
     sequence: ['The steel portal: tapered columns and rafters, purlins, bracing', 'One bay of the side wall, outside the frame', 'The side wall, bay by bay: its shutter and access door', 'The back and the gables, cut to the pitch; the roof sheeted'],
-    needs: ['Portals at up to 5.8 m centres, a beam at mid-height and at the eaves', 'A crane, lifting by the tie holes', 'M8 bolts, brackets and cleats'],
+    needs: ['Portals at up to 5.8\u00a0m centres, a beam at mid-height and at the eaves', 'A crane, lifting by the tie holes', 'M8 bolts, brackets and cleats'],
     pros: ['A concrete wall on a steel frame, bolted, no welding', 'Panels outside the frame: the steel stays inside, dry', 'Insulated from the ground to the eaves', 'Rust-proof, fire-rated, non-magnetic'],
-    limits: [`The portal is designed for the panels’ weight (${PAIRED.weightText} kg/m²)`, 'Bays over 5.8 m need intermediate posts', 'Openings are planned before casting', 'Joints are sealed on site'],
+    limits: [`The portal is designed for the panels’ weight (${PAIRED.weightText} kg/m²)`, 'Bays over 5.8\u00a0m need intermediate posts', 'Openings are planned before casting', 'Joints are sealed on site'],
   },
 }

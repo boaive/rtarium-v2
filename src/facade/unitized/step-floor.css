@@ -355,6 +355,15 @@
     align-self: end;
   }
 }
+/* (a narrower phone: the longest names, "Connection to the frame", ran off the screen beside the dashes; the name takes the
+   line under both) */
+@media (max-width: 389px) {
+  .fsf__foot {
+    grid-template-areas:
+      'dashes big'
+      'name name';
+  }
+}
 
 /* the live scene (Hang), the whole screen under the words and the foot */
 @media (max-width: 860px), (max-aspect-ratio: 4/5) {
@@ -391,11 +400,17 @@
   /* the skip: the same small line, a button, its arrow pointing on and still */
   .fsf__skip {
     min-height: 32px;
-    padding: 0;
+    /* (on the section's own ground: on an upright tablet the scene's lines ran through its words) */
+    padding: 0 8px;
+    margin-left: -8px;
     border: 0;
-    background: none;
+    background: var(--fsf-bg);
     font-family: inherit;
     cursor: pointer;
+  }
+  /* (no 3D: the film's ground is a shade off the section's, so the word stands on the film itself) */
+  .fsf:has(.fc-film) .fsf__skip {
+    background: none;
   }
   .fsf__skip svg {
     animation: none;

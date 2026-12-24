@@ -44,12 +44,13 @@ const LAYER_LINE: Record<Layer, string> = {
   gasket: 'Seals the joints against wind and rain.',
   vapour: 'Stops indoor moisture from reaching the insulation.',
   insulation: 'The interior temperature stays steady behind the thin panel.',
-  panel: 'RTARIUM textile, cast in 20 mm of concrete.',
+  panel: 'RTARIUM textile, cast in 20\u00a0mm of concrete.',
 }
 
 const LABELS: LabelSpec[] = [
   ...BUILD.map((l) => ({ id: `n-${l}`, anchor: `b-${l}`, text: null, num: NUMBER[l], dx: -18, dy: -30 })),
-  { id: 'mark', anchor: 'b-thick', text: '20 mm', dx: 44, dy: -40 },
+  // (under its point, never over it: over it, the words covered the gasket's number)
+  { id: 'mark', anchor: 'b-thick', text: '20\u00a0mm', dx: 44, dy: 40 },
   // the textile in the cut, marked as the skin is: out into the room left of the unit
   { id: 'rtarium', anchor: 'b-mesh', text: 'RTARIUM', dx: -48, dy: -44 },
 ]
@@ -473,8 +474,6 @@ function LayersWide() {
                 </button>
               </div>
 
-              {/* how to go through them: the scroll, or the arrows */}
-              <HintTag hint={HOW} className="fu-sheet__hint" />
               {/* (a phone, played through: as the wide screen's bar says it, over the track, which ripples; unitized-phone.css) */}
               {/* (a phone, while it plays: the way straight to the unit closed) */}
               {film && compact && !ended && !picked && (
@@ -496,16 +495,20 @@ function LayersWide() {
 
               {/* the six along the foot, in the order they go in (the frame first, on the left): each line fills from
                   the left as its layer comes in, and empties again as the page goes back */}
-              <ol className={`fu-track ${(film && compact && ended && !picked) || closed ? 'is-ended' : ''}`} aria-label="Go to a layer">
-                {BUILD.map((l, k) => (
-                  <li key={l} ref={(el) => void (track.current[k] = el)} className="fu-track__cell" data-state="next" style={{ '--k': k } as CSSProperties}>
-                    <button type="button" className="fu-track__btn" {...point(l)}>
-                      <span className="fu-track__line" aria-hidden="true" />
-                      <span className="fu-track__name">{LAYER_NAME[l]}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <div className="fu-sheet__foot">
+                {/* how to go through them: the scroll, or the arrows (over the track, however many lines its names take) */}
+                <HintTag hint={HOW} className="fu-sheet__hint" />
+                <ol className={`fu-track ${(film && compact && ended && !picked) || closed ? 'is-ended' : ''}`} aria-label="Go to a layer">
+                  {BUILD.map((l, k) => (
+                    <li key={l} ref={(el) => void (track.current[k] = el)} className="fu-track__cell" data-state="next" style={{ '--k': k } as CSSProperties}>
+                      <button type="button" className="fu-track__btn" {...point(l)}>
+                        <span className="fu-track__line" aria-hidden="true" />
+                        <span className="fu-track__name">{LAYER_NAME[l]}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
             <i className="fu-box__dot" aria-hidden="true">
               <span ref={rx} className="fu-box__x num" />

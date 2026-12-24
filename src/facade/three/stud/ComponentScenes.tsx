@@ -49,6 +49,9 @@ const CLOSE: Shot = { target: [0.15, 0.26, 0.26], dist: 6.2, azim: 140, elev: 15
 /** a phone: the element, as a box (x, y, z from and to), and how much of the screen's width it takes on the open view */
 const BOX = [-LEN / 2, -0.14, 0, LEN / 2, 0.6, 0.6] as const
 const PHONE_FIT = 0.74
+/** the same screen where its window is short for its width (an upright tablet, a small phone): the close view stood on the
+ * point's number, cut by the window's foot, so there it is drawn this much smaller and higher (a share of the window) */
+const SHORT = { from: 1.2, full: 0.86, smaller: 0.15, higher: 0.06 }
 
 /** the light, set by a scene every frame: the sun's strength and colour, the sky's */
 interface Mood {
@@ -118,7 +121,8 @@ function Studio({
 
   useFrame(() => {
     // held a moment on the open view, then in, then held there
-    const s = mixShot(open, close, smooth(move[0], move[1], t.value))
+    const come = smooth(move[0], move[1], t.value)
+    const s = mixShot(open, close, come)
     const pull = Math.max(1, ASPECT / (size.width / Math.max(1, size.height))) * (compact ? 1.15 : 1)
     const idle = !reduced && live.current
     const now = performance.now() / 1000
@@ -129,8 +133,10 @@ function Studio({
     camera.position.set(tx + d * Math.cos(el) * Math.sin(az), ty + d * Math.sin(el), tz + d * Math.cos(el) * Math.cos(az))
     camera.lookAt(tx, ty, tz)
     camera.fov = 26
-    camera.zoom = fitFor(camera.aspect)
-    camera.clearViewOffset()
+    const short = compact ? come * Math.min(1, Math.max(0, (SHORT.from - size.height / Math.max(1, size.width)) / (SHORT.from - SHORT.full))) : 0
+    camera.zoom = fitFor(camera.aspect) * (1 - SHORT.smaller * short)
+    if (short > 0) camera.setViewOffset(size.width, size.height, 0, SHORT.higher * short * size.height, size.width, size.height)
+    else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     focus.current.set(tx, ty, tz)
     reach.current = Math.max(1.4, Math.min(4, s.dist * 0.6))

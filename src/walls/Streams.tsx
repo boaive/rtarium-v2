@@ -11,7 +11,7 @@ import { FollowScroll, smooth, usePlay, type Progress } from '../facade/progress
 /** where each of a build's four steps has played out, as points of the section's run */
 const STREAM_ENDS = [0, 1, 2, 3].map((i) => Math.min(1, (i + 0.95) / 4))
 import { REPLAY_HINT, StepBar } from '../facade/unitized/StepBar'
-import { closerAt, StreamScene } from './three/StreamScene'
+import { closerAt, StreamScene, wallAt } from './three/StreamScene'
 import { WallsTrio } from './three/WallsTrio'
 import { useInView } from '../facade/Story'
 import { useLive } from '../facade/unitized/live'
@@ -151,8 +151,8 @@ function Built({
 /** a phone: what each step of a build does, in a line (StepFloor) */
 const LINES: Record<BuildId, [string, string, string, string]> = {
   hub: [
-    'One panel in its place; the steel columns go up round it at 5.8 m.',
-    'One bay: each panel 1.2 m wide, in one piece to 5.8 m, fixed from behind.',
+    'One panel in its place; the steel columns go up round it at 5.8\u00a0m.',
+    'One bay: each panel 1.2\u00a0m wide, in one piece to 5.8\u00a0m, fixed from behind.',
     'The loading face: a lintel over the bay, a shutter in the side.',
     'The walls close round the whole hub.',
   ],
@@ -178,7 +178,7 @@ function BuildPhone({ which, building, title, still }: { which: BuildId; buildin
   const Scene = useMemo(
     () =>
       function Scene({ progress, bus, room }: { progress: Progress; bus: LabelBus; room: { current: unknown } }) {
-        return <StreamScene progress={progress} bus={bus} room={room as { current: Room }} building={building} />
+        return <StreamScene progress={progress} bus={bus} room={room as { current: Room }} building={building} full />
       },
     [building],
   )
@@ -320,7 +320,7 @@ function SystemPage({
 type WhyIcon = 'bolt' | 'warm' | 'shield' | 'thin' | 'dry' | 'floor'
 const WHYS: Record<BuildId, { icon: WhyIcon; name: string; text: string }[]> = {
   hub: [
-    { icon: 'thin', name: 'One panel high', text: 'Outside finish, insulation and inside wall in one lift, up to 5.8 m.' },
+    { icon: 'thin', name: 'One panel high', text: 'Outside finish, insulation and inside wall in one lift, up to 5.8\u00a0m.' },
     { icon: 'bolt', name: 'Fixed from behind', text: 'Bolted back to the frame’s own beams: nothing shows on the façade.' },
     { icon: 'floor', name: 'Ready to mount on', text: 'A concrete inner face for shelves, equipment and services, with no sub-frame.' },
   ],
@@ -332,7 +332,7 @@ const WHYS: Record<BuildId, { icon: WhyIcon; name: string; text: string }[]> = {
   peb: [
     { icon: 'bolt', name: 'No welding', text: 'A concrete wall on a steel frame, bolted and cleated.' },
     { icon: 'dry', name: 'The steel kept dry', text: 'Panels outside the frame: the steel stays inside, out of the weather.' },
-    { icon: 'warm', name: 'Insulated all the way up', text: 'One 100 mm panel from the ground to the eaves. Rust-proof, fire-rated, non-magnetic.' },
+    { icon: 'warm', name: 'Insulated all the way up', text: 'One 100\u00a0mm panel from the ground to the eaves. Rust-proof, fire-rated, non-magnetic.' },
   ],
 }
 const WHY_ICONS: Record<WhyIcon, ReactNode> = {
@@ -405,11 +405,11 @@ function Build({ id, page }: { id: StreamId; /** a phone: the system's own page 
   const q = useMemo(() => quantities(building), [building])
   const totals = { panels: q.n, area: q.area, tonnes: (q.area * PAIRED.weight) / 1000 }
   const figures: [string, string, string][] = [
-    ['Insulated panels, 100 mm', `${q.n}`, ''],
+    ['Insulated panels, 100\u00a0mm', `${q.n}`, ''],
     ['Wall area', q.area.toFixed(0), 'm²'],
     [`Weight at ${PAIRED.weight} kg/m² (the brochure's ${PAIRED.weightText}, at its top)`, totals.tonnes.toFixed(1), 't'],
     ['Ferrule inserts, for fixing', `${q.ferrules}`, ''],
-    ['Tie holes, 20 mm, to lift by', `${q.ties}`, ''],
+    ['Tie holes, 20\u00a0mm, to lift by', `${q.ties}`, ''],
   ]
 
   const sheetEl = (
@@ -551,14 +551,15 @@ function BuildPinned({
     const paint = () => {
       const t = progress.value * 4
       setEnded(progress.value >= 0.995)
-      edge.current?.style.setProperty('--z', closerAt(t).toFixed(3))
+      edge.current?.style.setProperty('--z', Math.max(closerAt(t), building.first ? wallAt(t) : 0).toFixed(3))
       const k = Math.min(3, Math.floor(t))
       setStep(k)
       for (let i = 0; i < 4; i++) {
         const el = cells.current[i]
         if (!el) continue
         el.style.setProperty('--f', smooth(i, i + 0.9, t).toFixed(4))
-        el.style.setProperty('--c', (i < 3 ? smooth(i + 0.92, i + 1, t) : 0).toFixed(4))
+        // (closing only past the step's own end, STREAM_ENDS: a step picked rests there, its name still whole)
+        el.style.setProperty('--c', (i < 3 ? smooth(i + 0.955, i + 1, t) : 0).toFixed(4))
       }
       // each mark while what it names is in view and done
       const on = building.marks.filter((m) => t >= m.show[0] && t < m.show[1]).map((m) => m.id)
@@ -743,12 +744,13 @@ export function Streams({ initial = null }: { /** a wide screen opened on a syst
   const landed = useRef(!initial)
   useEffect(() => {
     if (!chosen || !pending.current) return
-    pending.current = false
     // (the page opened on a building's own address goes straight there, once the smooth scroll has measured the page:
     // asked sooner it went only as far as the page it had measured, its first screen)
     const straight = !landed.current
-    landed.current = true
     const id = window.setTimeout(() => {
+      // (done with only now that it goes: in development React runs this twice, and the first run's was called off)
+      pending.current = false
+      landed.current = true
       const el = document.getElementById('stream-build')
       if (!el) return
       const y = el.getBoundingClientRect().top + window.scrollY

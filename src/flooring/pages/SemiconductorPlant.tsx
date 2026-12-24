@@ -51,7 +51,7 @@ const PROBLEMS: Problem[] = [
     name: 'Micro-vibration',
     problem: 'Building vibration misaligns lithography tools and destroys whole batches of wafers.',
     head: 'Damped at the slab.',
-    line: '80 mm RC and 20 mm RTARIUM bond into one shock absorber, raising the floor’s damping ratio.',
+    line: '80\u00a0mm RC and 20\u00a0mm RTARIUM bond into one shock absorber, raising the floor’s damping ratio.',
   },
   {
     id: 'dust',
@@ -96,17 +96,19 @@ const THREAT_LABELS: LabelSpec[] = [
   { id: 'vapour', anchor: 'tt-vapour', text: 'Moisture vapour', dx: 60, dy: 80 },
   { id: 'dust', anchor: 'tt-dust', text: 'Cement dust', dx: 60, dy: -70 },
 ]
+/** a phone's: the long one under the plant, as there is no room for it beside the topping */
+const THREAT_LABELS_PHONE = THREAT_LABELS.map((l) => (l.id === 'plant' ? { ...l, dx: 24, dy: 92 } : l))
 
 /* The client's scenes 3 to 8, the first two of scene 3's actions taken as one step. */
 const BUILD: Step[] = [
   { id: 'grind', name: 'Prepare the slab', head: ['Prepare', 'the slab'], line: 'Remove the old topping and grind the slab to a clean CSP-4 profile.', labels: ['csp', 'grinder'] },
   { id: 'seal', name: 'Set the barrier and levels.', head: ['Set the barrier', 'and levels.'], line: 'Apply an epoxy vapour barrier, then position the height buttons using a laser grid for millimetre-level accuracy.', labels: ['barrier', 'laser', 'button'] },
-  { id: 'mesh', name: 'Lay the RTARIUM mesh', head: ['Lay the', 'RTARIUM mesh'], line: 'Set the mesh on the height buttons and secure it at the centre, leaving 5 mm of cover below and 5 mm above.', labels: ['mesh', 'low', 'mid', 'up'] },
+  { id: 'mesh', name: 'Lay the RTARIUM mesh', head: ['Lay the', 'RTARIUM mesh'], line: 'Set the mesh on the height buttons and secure it at the centre, leaving 5\u00a0mm of cover below and 5\u00a0mm above.', labels: ['mesh', 'low', 'mid', 'up'] },
   {
     id: 'pour',
     name: 'Pump the self-levelling screed',
     head: ['Pump the self-', 'levelling screed'],
-    line: 'Pump graphene concrete using an enclosed mixer-pump, achieving an 800 mm slump flow for consistent delivery without pockets or seams.',
+    line: 'Pump graphene concrete using an enclosed mixer-pump, achieving an 800\u00a0mm slump flow for consistent delivery without pockets or seams.',
     labels: ['pump', 'flow'],
     clip: { src: '/video/dc-pour.mp4', poster: '/video/dc-pour.jpg', label: 'On site: concrete pumped onto the floor through the hose' },
   },
@@ -117,20 +119,20 @@ const BUILD: Step[] = [
 const BUILD_LABELS: LabelSpec[] = [
   { id: 'csp', anchor: 'sb-csp', text: 'CSP-4 profile', dx: 60, dy: 80 },
   { id: 'grinder', anchor: 'sb-grinder', text: 'Planetary diamond grinder', dx: -50, dy: -70 },
-  { id: 'barrier', anchor: 'sb-barrier', text: 'Epoxy vapour barrier', dx: 60, dy: -96 },
+  { id: 'barrier', anchor: 'sb-barrier', text: 'Epoxy vapour barrier', dx: 100, dy: -72 },
   { id: 'laser', anchor: 'sb-laser', text: 'Laser grid', dx: -50, dy: -80 },
-  { id: 'button', anchor: 'sb-button', text: 'Height button', dx: 56, dy: 96 },
-  { id: 'mesh', anchor: 'sb-mesh', text: 'RTARIUM, 10 mm', dx: -60, dy: -90 },
-  { id: 'low', anchor: 'sb-low', text: '5 mm', dx: 14, dy: 0, wide: true },
-  { id: 'mid', anchor: 'sb-mid', text: '10 mm', dx: 14, dy: 0, wide: true },
-  { id: 'up', anchor: 'sb-up', text: '5 mm', dx: 14, dy: 0, wide: true },
+  { id: 'button', anchor: 'sb-button', text: 'Height button', dx: 56, dy: 114 },
+  { id: 'mesh', anchor: 'sb-mesh', text: 'RTARIUM, 10\u00a0mm', dx: -60, dy: -90 },
+  { id: 'low', anchor: 'sb-low', text: '5\u00a0mm', dx: 14, dy: 0, wide: true },
+  { id: 'mid', anchor: 'sb-mid', text: '10\u00a0mm', dx: 14, dy: 0, wide: true },
+  { id: 'up', anchor: 'sb-up', text: '5\u00a0mm', dx: 14, dy: 0, wide: true },
   { id: 'pump', anchor: 'sb-pump', text: 'Enclosed mixer-pump', dx: -56, dy: -60 },
-  { id: 'flow', anchor: 'sb-flow', text: '800 mm slump flow', dx: 60, dy: 90 },
+  { id: 'flow', anchor: 'sb-flow', text: '800\u00a0mm slump flow', dx: 60, dy: 90 },
   { id: 'pores', anchor: 'sb-pores', text: 'Capillaries sealed', dx: -40, dy: -70, wide: true },
   { id: 'grinder5', anchor: 'sb-grinder', text: 'Planetary grinder', dx: -50, dy: -70 },
-  { id: 'joint', anchor: 'sb-joint', text: 'No joints', dx: 60, dy: 90 },
+  { id: 'joint', anchor: 'sb-joint', text: 'No joints', dx: 60, dy: 104 },
   { id: 'cond', anchor: 'sb-cond', text: 'Conductive primer', dx: -50, dy: 84 },
-  { id: 'tape', anchor: 'sb-tape', text: 'Copper grounding grid', dx: 70, dy: 90 },
+  { id: 'tape', anchor: 'sb-tape', text: 'Copper grounding grid', dx: 78, dy: 120 },
   { id: 'coat', anchor: 'sb-coat', text: 'High-gloss ESD top coat', dx: 60, dy: -90 },
 ]
 
@@ -163,7 +165,7 @@ const BANDS: Band[] = [
     id: 'contractor',
     role: 'Specialized Sub-Contractor',
     head: 'Flawless millimetric execution.',
-    line: 'A high-fluidity 800 mm slump mix that self-levels effortlessly over a lightweight, non-conductive, and non-magnetic 3D basalt mesh, cutting installation windows in half with zero risk of structural cracking.',
+    line: 'A high-fluidity 800\u00a0mm slump mix that self-levels effortlessly over a lightweight, non-conductive, and non-magnetic 3D basalt mesh, cutting installation windows in half with zero risk of structural cracking.',
     short: 'Self-levels over a light, non-magnetic mesh, in half the time.',
     media: { kind: 'photo', src: '/img/flooring/dc-site-pump.webp', alt: 'RTARIUM on site: the mixer-pump, its hose across the slab and a crew levelling a strip of the floor', pos: '50% 50%' },
   },
@@ -172,8 +174,8 @@ const BANDS: Band[] = [
 
 const MODEL_LABELS: LabelSpec[] = [
   { id: 'coat', anchor: 'su-coat', text: 'ESD top coat', dx: 56, dy: -70 },
-  { id: 'mesh', anchor: 'su-mesh', text: 'RTARIUM, 10 mm', dx: -50, dy: -84 },
-  { id: 'slc', anchor: 'su-slc', text: '20 mm graphene SLC', dx: -56, dy: 64 },
+  { id: 'mesh', anchor: 'su-mesh', text: 'RTARIUM, 10\u00a0mm', dx: -50, dy: -84 },
+  { id: 'slc', anchor: 'su-slc', text: '20\u00a0mm graphene SLC', dx: -56, dy: 64 },
   { id: 'slab', anchor: 'su-slab', text: 'Post-tensioned waffle slab', dx: 50, dy: 70 },
 ]
 
@@ -258,7 +260,7 @@ export default function SemiconductorPlant() {
           label="How a fab floor fails"
           reasons={THREAT}
           beats={THREAT_BEATS}
-          labels={THREAT_LABELS}
+          labels={compact ? THREAT_LABELS_PHONE : THREAT_LABELS}
           scene={threatScene}
           fallback={<img className="fu-still" src="/img/flooring/sc-cleanroom.webp" alt="" />}
           film={{ name: 'sc-threat', frames: 240 }}

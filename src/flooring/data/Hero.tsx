@@ -57,7 +57,7 @@ export function Hero({ sectionRef }: { sectionRef: RefObject<HTMLElement | null>
         <h1 id="fdc-title" className="fu-hero__name">
           Data & AI Centres
         </h1>
-        <p className="fu-hero__kind">A 20 mm RTARIUM screed on prestressed hollow-core floors</p>
+        <p className="fu-hero__kind">A 20&nbsp;mm RTARIUM screed on prestressed hollow-core floors</p>
       </header>
 
       <div className="fu-hero__foot">

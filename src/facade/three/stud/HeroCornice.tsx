@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Anchor, holdPump } from '../Stage3D'
 import { setOpacity, type LabelBus } from '../kit'
 import { prefersReducedMotion } from '../../../lib/motion'
+import { compileScene } from '../../../three/compile'
 import { Element, createElementApi } from './Element'
 import { Sun } from './Sun'
 import { BACK, CUTAWAY } from './cornice'
@@ -18,6 +19,8 @@ import { BACK, CUTAWAY } from './cornice'
  */
 
 const HOVER = 0.2
+/** how dark the shadow lies on the ground, and while the view leans in */
+const SHADE = [0.5, 0.3] as const
 export const HERO_TARGET: [number, number, number] = [0.1, 0.22 + HOVER, 0.24]
 /** the window, where RTARIUM shows */
 export const HERO_FOCUS: [number, number, number] = [(CUTAWAY.x0 + CUTAWAY.x1) / 2, (CUTAWAY.v0 + CUTAWAY.v1) / 2 + HOVER, BACK + CUTAWAY.u]
@@ -29,7 +32,7 @@ export function HeroCornice({ bus, play, focus }: { bus: LabelBus; play: boolean
   const camera = useThree((s) => s.camera)
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const api = useMemo(createElementApi, [])
-  const catcher = useMemo(() => new THREE.ShadowMaterial({ color: '#000000', transparent: true, opacity: 0.5, depthWrite: false }), [])
+  const catcher = useMemo(() => new THREE.ShadowMaterial({ color: '#000000', transparent: true, opacity: SHADE[0], depthWrite: false }), [])
   useEffect(() => {
     gl.localClippingEnabled = true
     return () => catcher.dispose()
@@ -55,7 +58,7 @@ export function HeroCornice({ bus, play, focus }: { bus: LabelBus; play: boolean
   useEffect(() => {
     if (!play || started) return
     let live = true
-    gl.compileAsync(scene, camera)
+    compileScene(gl, scene, camera)
       .catch(() => {})
       .then(() => {
         if (live) window.setTimeout(() => live && setStarted(true), 250)
@@ -86,6 +89,8 @@ export function HeroCornice({ bus, play, focus }: { bus: LabelBus; play: boolean
     const open = s.open < 0.5 ? 4 * s.open ** 3 : 1 - Math.pow(-2 * s.open + 2, 3) / 2
     const ease = (x: number) => x * x * (3 - 2 * x)
     focus.current = reduced ? 0 : ease(Math.min(1, s.look / 0.34)) * (1 - ease(Math.max(0, (s.look - 0.62) / 0.38)))
+    // (leaning in brings the shadow under "Scroll to explore": lighter there, so the words can be read on it)
+    catcher.opacity = SHADE[0] + (SHADE[1] - SHADE[0]) * focus.current
     if (piece.current) piece.current.position.y = HOVER - (1 - rise) * 0.28
     // the piece cut out of the window: lifted out and away, gone
     const c = api.cover
@@ -105,7 +110,8 @@ export function HeroCornice({ bus, play, focus }: { bus: LabelBus; play: boolean
 
   return (
     <>
-      <Sun focus={sunAt} reach={reach} offset={[-5, 10, 6.5]} intensity={3.3} />
+      {/* (high enough that the shadow ends short of "Scroll to explore", and of a phone's edge) */}
+      <Sun focus={sunAt} reach={reach} offset={[-4.4, 22, 5.8]} intensity={3.3} />
       <group ref={piece} position={[0, HOVER, 0]}>
         <Element api={api} ends cutaway />
         <Anchor bus={bus} id="hs-mesh" position={[(CUTAWAY.x0 + CUTAWAY.x1) / 2 - 0.08, (CUTAWAY.v0 + CUTAWAY.v1) / 2 + 0.01, BACK + CUTAWAY.u - CUTAWAY.depth + 0.002]} />

@@ -208,9 +208,9 @@ html.sheet-open {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   border-left: 1px solid rgb(8 8 8 / 0.16);
 }
+/* (its blocks reach down to the foot of the one beside them, so the two end on one line) */
 .wp-sheet__side {
   display: grid;
-  align-content: start;
 }
 .wp-sheet__block {
   display: grid;
@@ -884,9 +884,10 @@ html.sheet-open {
   color: var(--on-light-2);
 }
 /* the figures, counted up: a row, each with its name over it, a rule over them all */
+/* (the first figure has no unit after it and needs less room, so the second's keeps clear of the line after it) */
 .wp-built__figs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
   margin: var(--s-3) 0 var(--s-2);
   border-top: 1.5px solid var(--black);
 }

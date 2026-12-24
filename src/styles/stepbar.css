@@ -81,6 +81,19 @@
   text-wrap: balance;
   opacity: calc(1 - var(--c) * 1.8);
 }
+/* a tablet held sideways: a bar of seven steps leaves each name little room, so it is given a little more of its cell,
+   and a third line for a long one */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .fu-bar__face {
+    gap: 7px;
+    padding: 0 8px;
+    line-height: 1.06;
+  }
+  .fu-bar__name {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
 .fu-bar__face--fill {
   position: absolute;
   inset: 0;

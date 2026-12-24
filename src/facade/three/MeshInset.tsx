@@ -1,5 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
+import { compileScene } from '../../three/compile'
 import { MeshField, useCell, useYarnMaterial } from '../../three/mesh/MeshField'
 
 /** basalt: the homepage's bronze-brown rovings and darker connecting fibres */
@@ -24,9 +26,21 @@ export function MeshInset({ nx, ny, visible = true, lod = 0.45, shadows = false 
     u.uWin.value.set(4096, 4096)
     u.uAoStrength.value = 0.9
   }, [yarn])
+  // it often arrives after its scene has been made ready (Stage3D's Warm), and hidden until its moment in the story: its
+  // program and its three pictures were then made the first time it showed, a stall of a quarter of a second mid-scroll
+  // (the Unitized six layers, as the panel is cast). Made ready as soon as it has arrived.
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const group = useRef<THREE.Group>(null)
+  useEffect(() => {
+    if (!group.current) return
+    void compileScene(gl, group.current, camera, scene).catch(() => {})
+    Object.values(yarn.textures).forEach((t) => gl.initTexture(t))
+  }, [gl, scene, camera, cell, yarn])
   return (
     // the sheet is modelled in XZ with its upper face up (+y); turned so that face looks out along +z
-    <group visible={visible} rotation={[Math.PI / 2, 0, 0]}>
+    <group ref={group} visible={visible} rotation={[Math.PI / 2, 0, 0]}>
       <MeshField cell={cell} nx={nx} nz={ny} material={yarn.material} depthMaterial={shadows ? yarn.depthMaterial : undefined} shadows={shadows} chunk={8} lodDistance={lod} culling={false} />
     </group>
   )

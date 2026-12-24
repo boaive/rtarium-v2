@@ -106,7 +106,7 @@ function FooterPhone({ inverse = false }: { inverse?: boolean }) {
           Technical figures describe the tested materials and configurations. The 3D model is a visual reconstruction made to
           explain the product. Applications are subject to project-specific engineering and validation.
         </p>
-        <p className="footm__year">© {new Date().getFullYear()} RTARIUM by HEMISPHERE ONE. All rights reserved.</p>
+        <p className="footm__year">© {new Date().getFullYear()} RTARIUM by HEMISPHERE ONE. <span>All rights reserved.</span></p>
       </div>
     </div>
   )
