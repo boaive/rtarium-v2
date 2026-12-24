@@ -153,18 +153,21 @@ const FAR_SHADE = 0.86
  *
  * `w`: the width of the panel they are on. `painted`: a plain box stood in for the modelled ribs (a building seen whole),
  * its faces that look along `up` drawn alone. `up`: the way the ribbed face looks, in the geometry's space (its x across).
+ * `fine`: a whole long panel seen at once, its ribs a few pixels each and it turning all the while: the lines come
+ * in sooner, and each rib's round is drawn as one soft swell, so the light still has a side of it to catch, and nothing crawls.
  */
-export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], painted = false }: { w: number; up?: [number, number, number]; painted?: boolean }): M {
+export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], painted = false, fine = false }: { w: number; up?: [number, number, number]; painted?: boolean; fine?: boolean }): M {
   const flat = `vec3(${up.map((v) => v.toFixed(3)).join(', ')})`
   const across = w - 2 * MARGIN
   const pitch = across / Math.max(1, Math.round(across / FLUTE.pitch))
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRibAt;\nvarying vec3 vRibUp;\nvarying float vRibLit;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRibAt;\nvarying vec3 vRibUp;\nvarying float vRibLit;\nvarying vec3 vRibX;')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
         vRibAt = position;
+        vRibX = normalMatrix * vec3(1.0, 0.0, 0.0);
         vRibLit = ${painted ? `step(0.5, dot(normal, ${flat}))` : 'color.r'};
         vec3 ribUp = ${flat};
         #ifdef USE_INSTANCING
@@ -179,7 +182,9 @@ export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], pai
         varying vec3 vRibAt;
         varying vec3 vRibUp;
         varying float vRibLit;
+        varying vec3 vRibX;
         float ribFar;
+        float ribSwell = 0.0;
         /** the grooves as soft lines, one every p (m), px to the pixel (m) */
         float ribLines(float u, float p, float px) {
           float d = abs(fract(u / p + 0.5) - 0.5) * p;
@@ -195,17 +200,19 @@ export function farRibs<M extends THREE.Material>(m: M, { w, up = [0, 0, 1], pai
         {
           float px = length(vec2(dFdx(vRibAt.x), dFdy(vRibAt.x)));
           float s = px / ${pitch.toFixed(5)};
-          ribFar = ${painted ? '1.0' : 'smoothstep(0.1, 0.3, s)'};
+          ribFar = ${painted ? '1.0' : fine ? 'smoothstep(0.05, 0.15, s)' : 'smoothstep(0.1, 0.3, s)'};
           float u = vRibAt.x + ${(across / 2).toFixed(5)};
-          float lv = max(0.0, log2(s * 4.2));
+${fine ? `          float relief = 1.0;
+          ribSwell = -0.62 * relief * sin(6.28318 * u / ${pitch.toFixed(5)}) * (1.0 - smoothstep(0.28, 0.44, s));
+` : ''}          float lv = max(0.0, log2(s * 4.2));
           float p0 = ${pitch.toFixed(5)} * exp2(floor(lv));
           float lines = mix(ribLines(u, p0, px), ribLines(u, p0 * 2.0, px), smoothstep(0.25, 0.95, fract(lv)));
           lines = mix(lines, ${FAR_SHADE.toFixed(2)}, smoothstep(0.2, 0.36, px / 0.3));
           ${painted ? 'diffuseColor.rgb *= mix(1.0, lines, step(0.5, vRibLit));' : 'diffuseColor.rgb *= mix(1.0, lines / max(vRibLit, 0.05), ribFar);'}
         }`,
       )
-    if (!painted) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vRibUp), ribFar));')
+    if (!painted) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vRibUp), ribFar) + normalize(vRibX) * ribSwell * ribFar);')
   }
-  m.customProgramCacheKey = () => `far-ribs-${flat}-${w}-${painted}`
+  m.customProgramCacheKey = () => `far-ribs-${flat}-${w}-${painted}-${fine}`
   return m
 }

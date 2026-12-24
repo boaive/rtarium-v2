@@ -1325,6 +1325,19 @@ html.sheet-open {
 .wp-draw .wp-draw__solid--yellow {
   fill: var(--yellow);
 }
+.wp-draw .wp-draw__solid--front {
+  fill: #c9c7c0;
+}
+.wp-draw .wp-draw__driver {
+  fill: #1c1c1c;
+}
+.wp-draw .wp-draw__driver--cap {
+  fill: #55575a;
+}
+.wp-draw .wp-draw__steel.wp-draw__stand {
+  stroke: #83868a;
+  stroke-width: 2.2;
+}
 .wp-draw .wp-draw__wire,
 .wp-draw .wp-draw__steel {
   stroke: #d3d6d9;
@@ -1524,7 +1537,7 @@ html.sheet-open {
 }
 .wp-two__stage {
   position: absolute;
-  inset: -2% -2% 4% 27%;
+  inset: -4% -2% -4% 27%;
 }
 .wp-two__stage .fc-canvas {
   position: absolute;
@@ -1607,7 +1620,7 @@ html.sheet-open {
   mask-position: 0 100%;
 }
 .wp-two__still.is-turned {
-  animation: wp-two-off 1.7s cubic-bezier(0.45, 0, 0.55, 1) both;
+  animation: wp-two-off 2.4s cubic-bezier(0.45, 0, 0.55, 1) both;
 }
 .wp-two__still.is-turned.is-on {
   animation-name: wp-two-on;

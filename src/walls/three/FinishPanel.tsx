@@ -1,28 +1,67 @@
 import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { prefersReducedMotion } from '../../lib/motion'
 import { farRibs, panelParts } from './brochure'
-import { growing, growingDepth, makeGrow } from './grow'
+import { growing, makeGrow } from './grow'
 import { castKit, useWallTextures } from './kit'
 
 /**
  * The brochure's panel, one of it, standing (owner, 23 Dec 2026: "only one panel must be displayed"): its two skins and the
  * cream insulation between read on its right edge. Its outer face is plain or decorative, and turns from the one to the
  * other from its foot up (grow.ts), whichever way it is changed. Changed back before it is done, it goes back down.
+ * It is drawn at its full length, 5.8 m to its 1.2 m, in the brochure's own proportion; its thickness alone is drawn
+ * twice what it is, so its two skins and its insulation read.
  */
 
 /** the panel's width, height and thickness, each skin's; how many lengths its ribs rise in */
-const W = 1.18
-const H = 3.1
-const T = 0.21
-const SKIN = 0.028
-const ROWS = 56
-export const FINISH_SIZE: [number, number] = [1.5, 3.24]
+const W = 1.2
+const H = 5.8
+const T = 0.2
+const SKIN = 0.036
+const ROWS = 72
+export const FINISH_SIZE: [number, number] = [1.6, 5.94]
 export const FINISH_TARGET: [number, number, number] = [0, H / 2, 0.1]
 /** seconds for the whole of a change */
-const TURN = 1.7
+const TURN = 2.4
 
 const ease = (t: number) => t * t * (3 - 2 * t)
+
+const DEG = Math.PI / 180
+/** the light on it: how far round to the side it stands and how high (deg), how far it drifts either way, and how long that takes (s) */
+const RAKE = { side: -46, up: 30, drift: 15, round: 16 }
+
+/**
+ * Its light, low across the ribs from the left, so each has a lit side and a shaded one; it drifts a little, slowly, and the
+ * relief is seen to be relief. A second, faint, from the right, keeps the skins and the insulation on the cut edge clear.
+ * (Neither casts a shadow: there is nothing for one to fall on, and in grooves this fine a shadow map only breaks them up.)
+ */
+export function FinishLight({ live }: { live: { current: boolean } }) {
+  const still = useMemo(() => prefersReducedMotion(), [])
+  const key = useRef<THREE.DirectionalLight>(null)
+  const scene = useThree((s) => s.scene)
+  const clock = useRef(0)
+  const [, y, z] = FINISH_TARGET
+  useEffect(() => {
+    const l = key.current
+    if (!l) return
+    l.target.position.set(0, y, z)
+    scene.add(l.target)
+    return () => void scene.remove(l.target)
+  }, [scene, y, z])
+  useFrame((_, delta) => {
+    if (!still && live.current) clock.current += Math.min(delta, 1 / 20)
+    const a = (RAKE.side + RAKE.drift * Math.sin((clock.current * 2 * Math.PI) / RAKE.round)) * DEG
+    const e = RAKE.up * DEG
+    key.current?.position.set(10 * Math.cos(e) * Math.sin(a), y + 10 * Math.sin(e), z + 10 * Math.cos(e) * Math.cos(a))
+  }, -2)
+  return (
+    <>
+      <directionalLight ref={key} intensity={2.35} color="#fff6e8" />
+      <directionalLight position={[8, y + 2, 1.2]} intensity={0.4} color="#ffffff" />
+    </>
+  )
+}
 
 export function FinishPanel({ decorative }: { decorative: boolean }) {
   const invalidate = useThree((s) => s.invalidate)
@@ -38,10 +77,9 @@ export function FinishPanel({ decorative }: { decorative: boolean }) {
     own.core.dispose()
     return {
       ...k,
-      ribs: growing(farRibs(k.ribs, { w: W }), grow, { ...at, ribs: true }),
+      ribs: growing(farRibs(k.ribs, { w: W, fine: true }), grow, { ...at, ribs: true }),
       margin: growing(own.face, grow, at),
       marginEdge: growing(own.edge, grow, at),
-      depth: growingDepth(grow, at),
     }
   }, [tex, grow])
   const g = useMemo(() => panelParts(W, H, T, SKIN, 6, ROWS), [])
@@ -76,11 +114,11 @@ export function FinishPanel({ decorative }: { decorative: boolean }) {
   const skins = [m.face, m.edge, m.face]
   return (
     <group>
-      <mesh geometry={g.outer} material={skins} castShadow receiveShadow />
-      <mesh geometry={g.ribs} material={m.ribs} customDepthMaterial={m.depth} castShadow receiveShadow />
-      <mesh geometry={g.margins} material={[m.margin, m.marginEdge, m.margin]} customDepthMaterial={m.depth} castShadow receiveShadow />
-      <mesh geometry={g.core} material={m.core} castShadow receiveShadow />
-      <mesh geometry={g.inner} material={skins} castShadow receiveShadow />
+      <mesh geometry={g.outer} material={skins} />
+      <mesh geometry={g.ribs} material={m.ribs} />
+      <mesh geometry={g.margins} material={[m.margin, m.marginEdge, m.margin]} />
+      <mesh geometry={g.core} material={m.core} />
+      <mesh geometry={g.inner} material={skins} />
     </group>
   )
 }

@@ -1,10 +1,10 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { useInView } from '../facade/Story'
 import { useLive } from '../facade/unitized/live'
-import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
+import { Stage3D } from '../facade/three/Stage3D'
 import { Asleep } from './three/Asleep'
 import { CellRig, type CellShot } from '../facade/three/CellRig'
-import { FinishPanel, FINISH_SIZE, FINISH_TARGET } from './three/FinishPanel'
+import { FinishLight, FinishPanel, FINISH_SIZE, FINISH_TARGET } from './three/FinishPanel'
 import { usePanelSheet } from './Panels'
 import { FINISHES } from './content'
 
@@ -16,8 +16,7 @@ import { FINISHES } from './content'
  * the one chosen coming up over the other the same way.
  */
 
-const SHOT: CellShot = { target: FINISH_TARGET, azim: 35, elev: 6, zoom: 1.13, sway: 3 }
-const KEY: [number, number, number] = [3.4, 6.4, 7]
+const SHOT: CellShot = { target: FINISH_TARGET, azim: 33, elev: 4, zoom: 1.15, sway: 3 }
 
 /** with no 3D: the panel in each finish, on one spot; a change comes up from its foot (not on arriving: `turned`) */
 function Stills({ picked }: { picked: string }) {
@@ -43,9 +42,9 @@ export function Finishes() {
           <span>{FINISHES.title}</span>
         </h2>
         <div className="wp-two__stage" aria-hidden="true">
-          <Stage3D shadows keyLight={false} fallback={<Stills picked={picked} />}>
+          <Stage3D keyLight={false} fallback={<Stills picked={picked} />}>
             <CellRig shotAt={shot} size={FINISH_SIZE} live={live} />
-            <MovingKeyLight focus={FINISH_TARGET} reach={2.6} offset={KEY} />
+            <FinishLight live={live} />
             <FinishPanel decorative={picked === 'decorative'} />
             <Asleep />
           </Stage3D>

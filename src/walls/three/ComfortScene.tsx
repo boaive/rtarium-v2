@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Anchor } from '../../facade/three/Stage3D'
 import type { LabelBus, Shot } from '../../facade/three/kit'
 import { mixShot } from '../../facade/three/ScrubRig'
@@ -19,11 +20,12 @@ import { castKit, slab, slabs, useWallTextures } from './kit'
  * face to the right. As the page scrolls (`t`, 0..1) the view comes round to the cut and in, and each makes its one point,
  * drawn in thin quiet lines (owner, 23 Dec 2026: "simple and subtle line like animations, very softly"):
  *
- *   thermal   thin warm lines drift up to the outer face, turn up it and fade; on the other side cool ones go round the
- *             room and stay in it. Nothing crosses the wall
- *   sound     a speaker at the left; fine waves leave it, reach the wall and are sent back, faint; past it, a trace
- *   fire      an electric wire with a break in it: it shorts, sparks, and the fire starts there and climbs the outer face,
- *             which glows; the insulation behind it stays cream, the room's face as it was
+ *   thermal   thin warm lines come to the outer face, turn and go back out; on the other side cool ones do the same in the
+ *             room, and stay in it. Nothing crosses the wall
+ *   sound     a loudspeaker on its stand at the left; fine waves leave it, reach the wall and are sent back, faint; past it, a trace
+ *   fire      an electric wire with a break in it: it shorts, softly, and the fire takes there and stands against the outer
+ *             face, soft and slow (owner, 23 Dec 2026); the skin is warm at its face and cold by its
+ *             mesh, the insulation behind it stays cream, the room's face as it was
  *   load      a steel bracket is bolted into the ferrules cast in the inner skin, and a weight is hung on it
  *
  * The wall is drawn much thicker than it is, so its layers read. The lines move in time too, slowly, while the scene is on
@@ -50,16 +52,41 @@ interface Heat {
   uTime: { value: number }
   /** how far in the warmth reaches before it is a third of what it was (m) */
   uReach: { value: number }
+  /** 1 by a fire at its foot, and how brightly the fire lights what is round it */
+  uFire: { value: number }
+  uGlow: { value: number }
 }
-/** a material of the wall's that glows where it is hot: hottest at the outer face, dying away through its thickness */
+/**
+ * The fire's light on what stands round it, worked out by the wall and the wire themselves. A light of its own in the scene
+ * would have every material there made again to take it (over a second more behind the loading screen).
+ */
+const FIRELIGHT = `
+vec3 fireLight(vec3 at, vec3 n, float glow) {
+  vec3 to = vec3(${f(OUT - 0.26)}, 0.42, ${f(CUT + 0.2)}) - at;
+  float d = length(to);
+  float fade = pow(clamp(1.0 - pow(d / 2.4, 4.0), 0.0, 1.0), 2.0) / max(d * d, 0.01);
+  return vec3(1.0, 0.323, 0.076) * RECIPROCAL_PI * glow * fade * max(0.0, dot(n, normalize(mat3(viewMatrix) * to)));
+}`
+/**
+ * A material of the wall's that glows where it is hot: hottest at the outer face, dying away through its thickness. By a
+ * fire (`uFire`), the concrete is browned by it first, so it warms as concrete does and never turns pink. The four comforts
+ * use the one program, the fire told by a number, so it is made once.
+ */
 function warmed<M extends THREE.MeshStandardMaterial>(m: M, heat: Heat): M {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, heat)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHot;').replace('#include <project_vertex>', '#include <project_vertex>\nvHot = (modelMatrix * vec4(transformed, 1.0)).xyz;')
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHot;\nuniform float uHeat; uniform float uTime; uniform float uReach;').replace(
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHot;\nuniform float uHeat; uniform float uTime; uniform float uReach; uniform float uFire; uniform float uGlow;' + FIRELIGHT).replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-      {
+      if (uFire > 0.5) {
+        float into = max(0.0, vHot.x - (${f(OUT)}));
+        float up = smoothstep(-0.1, 0.22, vHot.y) * (1.0 - smoothstep(0.45, 1.3, vHot.y));
+        float k = uHeat * exp(-into / uReach) * mix(0.12, 1.0, up) * (0.96 + 0.04 * sin(uTime * 1.7));
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.42, 0.24, 0.12), min(1.0, k * 1.3));
+        totalEmissiveRadiance += mix(vec3(0.5, 0.1, 0.0), vec3(1.0, 0.36, 0.04), k) * k * k * 0.7;
+        totalEmissiveRadiance += diffuseColor.rgb * fireLight(vHot, normal, uGlow);
+      } else {
         float into = max(0.0, vHot.x - (${f(OUT)}));
         float up = smoothstep(-0.25, 0.3, vHot.y) * (1.0 - smoothstep(0.9, 1.6, vHot.y));
         float k = uHeat * exp(-into / uReach) * mix(0.3, 1.0, up) * (0.92 + 0.08 * sin(uTime * 2.2 + vHot.y * 5.0));
@@ -262,29 +289,6 @@ void main() {
 
 /* ---- thermal ---- */
 
-/** outside: each line comes in level, a little wave in it, and turns up the outer face */
-const HEAT: Stroke[] = (() => {
-  const n = 7
-  const out: Stroke[] = []
-  for (let i = 0; i < n; i++) {
-    const y = 0.14 + (i * 1.08) / (n - 1)
-    const x = OUT - 0.055 - 0.02 * i
-    const line = curve([
-      [-1.95, y - 0.02],
-      [-1.5, y + 0.025],
-      [-1.05, y - 0.025],
-      [-0.66, y + 0.01],
-      [x - 0.1, y + 0.025],
-      [x - 0.012, y + 0.1],
-      [x, y + 0.24],
-      [x, y + 0.36],
-    ])
-    const seed = (i * 0.618) % 1
-    out.push({ at: line, seed })
-    if (i % 2) out.push({ at: head(line, 0.56, 0.05), seed, mark: true })
-  }
-  return out
-})()
 /** inside: the room's cool air comes to the wall, turns down it and goes back into the room, one round in another */
 const COLD: Stroke[] = [0, 1, 2].flatMap((i) => {
   const half = 0.56 - i * 0.2
@@ -312,13 +316,15 @@ const COLD: Stroke[] = [0, 1, 2].flatMap((i) => {
     { at: head(even, 0.82, 0.05), seed, mark: true },
   ]
 })
+/** outside: the hot air the same, the other way round (owner, 24 Dec 2026): it comes to the outer face, turns and is sent back */
+const HEAT: Stroke[] = COLD.map((l) => ({ ...l, at: l.at.map(([x, y]): V2 => [-x, y]), seed: (l.seed + 0.5) % 1 }))
 
 function Thermal({ drive, bus }: { drive: Drive; bus: LabelBus }) {
   return (
     <>
-      <Strokes drive={drive} lines={HEAT} z={CUT * 0.5} color={WARM} sway={0.022} pace={0.15} from={-0.2} to={0.3} />
+      <Strokes drive={drive} lines={HEAT} z={CUT * 0.5} color={WARM} base={0.45} sway={0.012} pace={0.1} from={-0.25} to={0.35} />
       <Strokes drive={drive} lines={COLD} z={CUT * 0.5} color={COOL} sway={0.012} pace={0.1} from={0.25} to={0.85} />
-      <Marks bus={bus} a={[-1.05, 1.22, CUT * 0.5]} b={[0, 0.3, CUT]} c={[0.95, MID + 0.56, CUT * 0.5]} />
+      <Marks bus={bus} a={[-0.95, MID + 0.56, CUT * 0.5]} b={[0, 0.3, CUT]} c={[0.95, MID + 0.56, CUT * 0.5]} />
     </>
   )
 }
@@ -345,27 +351,101 @@ float crests(vec2 p, vec2 from, float dir, float px) {
   return (1.0 - smoothstep(w, w + 1.3 * px, d)) * body;
 }`
 const HITS = OUT - MOUTH
-function Sound({ drive, bus }: { drive: Drive; bus: LabelBus }) {
-  const g = useMemo(() => {
-    // the speaker as its symbol is drawn everywhere: a box and a horn
-    const s = new THREE.Shape()
-    const [a, b, c, d] = [0.1, 0.27, 0.13, 0.2]
-    s.moveTo(-c - 0.07, -a)
-    s.lineTo(-0.01, -a)
-    s.lineTo(d - 0.01, -b)
-    s.lineTo(d - 0.01, b)
-    s.lineTo(-0.01, a)
-    s.lineTo(-c - 0.07, a)
-    s.closePath()
-    const body = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.018, bevelOffset: -0.004, bevelSegments: 5, curveSegments: 4 })
-    return body.translate(MOUTH - d - 0.05, MID, CUT * 0.5 - 0.05)
+/** the loudspeaker: its width, height and depth, how far off the waves' own point its front stands */
+const BOX = { w: 0.3, h: 0.47, d: 0.25, off: 0.06 }
+/** its two drivers: how far over or under its middle, and each one's radius */
+const WOOFER = { y: -0.072, r: 0.112 }
+const TWEETER = { y: 0.142, r: 0.052 }
+/**
+ * The loudspeaker the wall is tried with (owner, 24 Dec 2026: the sign of one looked odd): a plain two-way cabinet on a stand,
+ * as a façade's sound is measured, facing the wall. Its cone stirs a few millimetres as each wave leaves it.
+ */
+function Speaker({ drive }: { drive: Drive }) {
+  const cone = useRef<THREE.Group>(null)
+  const s = useMemo(() => {
+    const { w, h, d, off } = BOX
+    /** everything is drawn facing +z, its front at 0, then turned to face the wall and set in its place */
+    const set = <G extends THREE.BufferGeometry>(g: G) => g.rotateY(Math.PI / 2).translate(MOUTH - off, MID, CUT * 0.5)
+    const plate = (k: number, r: number) => {
+      const [x, y] = [w / 2 - k, h / 2 - k]
+      const o = new THREE.Shape()
+      o.moveTo(-x + r, -y)
+      o.lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0, false)
+      o.lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2, false)
+      o.lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false)
+      o.lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false)
+      return o
+    }
+    const E = 0.007
+    const solid = (o: THREE.Shape, from: number, to: number) => new THREE.ExtrudeGeometry(o, { depth: to - from - 2 * E, bevelEnabled: true, bevelThickness: E, bevelSize: E, bevelSegments: 4, curveSegments: 40 }).translate(0, 0, from + E)
+    // its front, open where the drivers sit, and the box behind it, a fine line between the two
+    const front = plate(E, 0.02)
+    for (const { y, r } of [WOOFER, TWEETER]) front.holes.push(new THREE.Path().absarc(0, y, r + E, 0, Math.PI * 2, true))
+    /** a round part of a driver, from its rim to its middle: [radius, how far out], turned to face forward */
+    const round = (y: number, pts: V2[]) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), 72).rotateX(Math.PI / 2).translate(0, y, 0)
+    const arc = (n: number, at: (t: number) => V2) => Array.from({ length: n + 1 }, (_, i) => at(i / n))
+    const { r: R } = WOOFER
+    const roll = 0.02
+    const cap = 0.036
+    const deep = -0.036
+    return {
+      shell: [set(solid(front, -0.045, 0)), set(solid(plate(E, 0.02), -d, -0.05))],
+      gap: set(new THREE.BoxGeometry(w - 0.02, h - 0.02, 0.02).translate(0, 0, -0.0475)),
+      rim: [
+        set(round(WOOFER.y, [[R + 0.007, -0.002], [R + 0.006, 0.003], [R - 0.001, 0.003], [R - 0.004, -0.003]])),
+        set(round(TWEETER.y, [[TWEETER.r + 0.006, -0.002], [TWEETER.r + 0.005, 0.0025], [TWEETER.r - 0.001, 0.0025], [TWEETER.r - 0.003, -0.002]])),
+      ],
+      // the roll it moves on, the cone, its cap
+      roll: set(round(WOOFER.y, arc(14, (t) => [R - 0.003 - roll * t, -0.003 + 0.009 * Math.sin(Math.PI * t)]))),
+      cone: set(round(WOOFER.y, arc(16, (t) => [R - 0.003 - roll - (R - 0.003 - roll - cap) * t, -0.003 + (deep + 0.003) * Math.pow(t, 0.8)]))),
+      cap: set(round(WOOFER.y, arc(12, (t) => [cap * Math.cos((t * Math.PI) / 2), deep + 0.017 * Math.sin((t * Math.PI) / 2)]))),
+      // the tweeter: a shallow dish, a small dome in it
+      dish: set(round(TWEETER.y, arc(14, (t) => [TWEETER.r - 0.003 - (TWEETER.r - 0.017) * t, -0.002 - 0.02 * Math.pow(t, 1.6)]))),
+      dome: set(round(TWEETER.y, arc(10, (t) => [0.0145 * Math.cos((t * Math.PI) / 2), -0.022 + 0.011 * Math.sin((t * Math.PI) / 2)]))),
+      stand: [
+        new THREE.CylinderGeometry(0.011, 0.011, MID - h / 2 - 0.016, 24).translate(MOUTH - off - d / 2, (MID - h / 2 + 0.008) / 2, CUT * 0.5),
+        set(new RoundedBoxGeometry(0.2, 0.012, 0.17, 4, 0.005).translate(0, -h / 2 - 0.006, -d / 2)),
+        new THREE.CylinderGeometry(0.128, 0.132, 0.014, 64).translate(MOUTH - off - d / 2, 0.007, CUT * 0.5),
+      ],
+      pale: new THREE.MeshStandardMaterial({ color: '#c4c3be', roughness: 0.55 }),
+      dark: new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.6 }),
+      paper: new THREE.MeshStandardMaterial({ color: '#343537', roughness: 0.62 }),
+      steel: new THREE.MeshStandardMaterial({ color: '#4c4f53', roughness: 0.5, metalness: 0.4 }),
+    }
   }, [])
-  const m = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e9e7e1', roughness: 0.6 }), [])
-  useEffect(() => () => void (g.dispose(), m.dispose()), [g, m])
+  useEffect(() => () => Object.values(s).flat().forEach((x) => x.dispose()), [s])
+  useFrame(() => {
+    // (a wave a turn: WAVES' own beat)
+    if (cone.current) cone.current.position.x = 0.004 * Math.sin(drive.uT.value * 0.62 * Math.PI * 2)
+  }, -1)
+  return (
+    <>
+      {s.shell.map((g, i) => (
+        <mesh key={i} geometry={g} material={s.pale} castShadow receiveShadow />
+      ))}
+      <mesh geometry={s.gap} material={s.dark} />
+      {s.rim.map((g, i) => (
+        <mesh key={i} geometry={g} material={s.steel} />
+      ))}
+      <mesh geometry={s.dish} material={s.dark} />
+      <mesh geometry={s.dome} material={s.paper} />
+      <group ref={cone}>
+        <mesh geometry={s.roll} material={s.dark} />
+        <mesh geometry={s.cone} material={s.paper} />
+        <mesh geometry={s.cap} material={s.dark} />
+      </group>
+      {s.stand.map((g, i) => (
+        <mesh key={i} geometry={g} material={s.steel} castShadow receiveShadow />
+      ))}
+    </>
+  )
+}
+
+function Sound({ drive, bus }: { drive: Drive; bus: LabelBus }) {
   const colors = { uWave: COOL }
   return (
     <>
-      <mesh geometry={g} material={m} castShadow receiveShadow />
+      <Speaker drive={drive} />
       <Sheet
         drive={drive}
         z={CUT * 0.5}
@@ -393,7 +473,7 @@ function Sound({ drive, bus }: { drive: Drive; bus: LabelBus }) {
   a = crests(vP, vec2(${f(MOUTH)}, ${f(MID)}), 1.0, px) * 0.2 * exp(-(vP.x - ${f(IN)}) / 0.24) * smoothstep(0.6, 0.85, uK) * (1.0 - smoothstep(0.2, 0.42, abs(vP.y - ${f(MID)})));`}
         colors={colors}
       />
-      <Marks bus={bus} a={[MOUTH - 0.12, MID + 0.27, CUT * 0.5]} b={[0, 0.3, CUT]} c={[0.6, MID, CUT * 0.5]} />
+      <Marks bus={bus} a={[MOUTH - BOX.off - 0.1, MID + BOX.h / 2, CUT * 0.5]} b={[0, 0.3, CUT]} c={[0.6, MID, CUT * 0.5]} />
     </>
   )
 }
@@ -401,75 +481,143 @@ function Sound({ drive, bus }: { drive: Drive; bus: LabelBus }) {
 /* ---- fire ---- */
 
 /** the break in the wire: its middle, and how far apart its two ends are */
-const BREAK: V2 = [-0.62, 0.17]
-const APART = 0.13
-/** three tongues, each a drop drawn up to a point and swaying, the tallest against the wall: [off the wall, half its width, height] */
-const TONGUES = [
-  [0.17, 0.2, 1.24],
-  [0.4, 0.17, 0.84],
-  [0.6, 0.11, 0.46],
-]
-const FLAME_HEAD = `
-float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-/** how far inside a tongue a point is; k: how much of its size (the tones, one in another); g: how far it has grown */
-float tongue(float d, float y, float t, float at, float wide, float tall, float k, float own, float g) {
-  float u = y / (tall * g * (0.94 + 0.06 * sin(t * 2.1 + own * 1.9)) * mix(0.42, 1.0, k));
-  if (u < 0.0 || u > 1.0) return -0.25;
-  float grown = mix(0.3, 1.0, g);
-  float mid = mix(${f(OUT - BREAK[0])}, at, smoothstep(0.1, 0.9, g));
-  float bend = grown * (0.075 * u * sin(u * 4.4 - t * 2.4 + own * 2.3) - 0.10 * at * u);
-  float drop = 1.62 * pow(u, 0.42) * pow(1.0 - u, 0.86);
-  return grown * wide * mix(0.36, 1.0, k) * drop - abs(d - mid * mix(0.94, 1.0, k) - bend);
-}
-float flame(float d, float y, float t, float k, float g) {
-  float f = -0.25;
-  ${TONGUES.map(([at, wide, tall], i) => `f = max(f, tongue(d, y, t, ${f(at)}, ${f(wide)}, ${f(tall)}, k, ${f(i)}, g));`).join('\n  ')}
-  return f;
-}
-float rim(float v, float px) { return 1.0 - smoothstep(px * 0.8, px * 2.2, abs(v)); }`
-const FLAME = `
-  float d = ${f(OUT - 0.012)} - vP.x;
-  float y = vP.y - ${f(BREAK[1] - 0.05)};
-  float g = smoothstep(0.24, 0.86, uK);
-  if (g > 0.01) {
-    float f0 = flame(d, y, uT, 1.0, g);
-    float f1 = flame(d, y - 0.012, uT, 0.6, g);
-    float f2 = flame(d, y - 0.024, uT, 0.24, g);
-    float s0 = smoothstep(0.0, 0.09, f0);
-    float s1 = smoothstep(0.0, 0.07, f1);
-    float s2 = smoothstep(-px, 0.03, f2);
-    // soft within, a fine line round each tone
-    col = mix(mix(uRed, uOrange, max(s1, rim(f1, px))), uYellow, max(s2, rim(f2, px)));
-    a = max(max(0.5 * s0, 0.74 * s1), 0.95 * s2);
-    a = max(a, max(0.85 * rim(f0, px), max(0.8 * rim(f1, px), rim(f2, px))));
-    vec2 q = (vec2(d, y) - vec2(0.26, 0.42 * g)) / vec2(0.5, 0.55 * g + 0.05);
-    float glow = 0.2 * g * exp(-dot(q, q));
-    col = mix(uRed, col, clamp(a * 4.0, 0.0, 1.0));
-    a = max(a * smoothstep(0.0, 0.05, y), glow);
-  }`
-/** the short: a thin bright line jumping between the wire's ends, a new one many times a second, and gone between */
-const SHORT = `
-  vec2 p = (vP - vec2(${f(BREAK[0])}, ${f(BREAK[1])})) / vec2(${f(APART / 2)}, 1.0);
-  float step_ = floor(uT * 13.0);
-  float lit = step(0.34, hash(step_)) * mix(1.0, 0.75, smoothstep(0.5, 1.0, uK));
-  float env = 1.0 - p.x * p.x;
-  float seg = (p.x * 0.5 + 0.5) * 5.0;
-  float bolt = 0.0;
-  for (int i = 0; i < 2; i++) {
-    float o = float(i) * 17.0 + step_;
-    float j = mix(hash(floor(seg) + o * 3.7), hash(floor(seg) + 1.0 + o * 3.7), fract(seg)) - 0.5;
-    float d = abs(p.y - j * 0.11 * env);
-    bolt = max(bolt, (1.0 - smoothstep(px * 0.8, px * 2.0, d)) + 0.4 * exp(-d / 0.012));
-  }
-  float inside = step(abs(p.x), 1.0);
-  float r = length((vP - vec2(${f(BREAK[0])}, ${f(BREAK[1])})) / vec2(1.0, 0.9));
-  a = lit * max(bolt * inside, 0.42 * exp(-r * r / 0.012));
-  col = mix(uSpark, vec3(1.0), clamp(bolt * inside, 0.0, 1.0) * 0.7);`
+const BREAK: V2 = [-0.62, 0.1]
+const APART = 0.12
+/** the front of the drawing: the wire's own plane, a little behind the cut */
+const FRONT = CUT * 0.75
+/** the flames, one sheet behind another through the wall's width, the furthest first: a fire with a depth of its own */
+const SHEETS = [-0.3, -0.14, 0.02, 0.18, 0.35]
+/** the fire: how far off the wall it reaches, and how high it is drawn (m) */
+const FIRE = { out: 1.15, high: 1.5 }
 
-/** sparks thrown from the break, each a small arc down to the floor */
-function Sparks({ drive }: { drive: Drive }) {
+/**
+ * The fire: flames as they are, soft, no line round them; they lick up slowly out of a low bed that begins at the wire's
+ * break and comes to the wall, where they stand tallest, drawn in to it as they rise. Each sheet is its own flame, and what
+ * stands behind the cut is hidden by the wall, as it would be.
+ */
+function Flames({ drive }: { drive: Drive }) {
   const s = useMemo(() => {
-    const n = 34
+    const g = new THREE.BufferGeometry()
+    const pos: number[] = []
+    const at: number[] = []
+    /** each sheet's own: its seed, its size, whether it is the nearest */
+    const own: number[] = []
+    const index: number[] = []
+    SHEETS.forEach((z, i) => {
+      const k = i * 4
+      for (const [d, y] of [
+        [FIRE.out, 0],
+        [0, 0],
+        [FIRE.out, FIRE.high],
+        [0, FIRE.high],
+      ]) {
+        pos.push(OUT - FLUTE.depth - d, y, z)
+        at.push(d, y)
+        own.push(i * 2.37 + 0.31, 0.78 + 0.22 * (((i * 0.618 + 0.4) % 1)), i === SHEETS.length - 1 ? 1 : 0)
+      }
+      index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
+    })
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('aAt', new THREE.Float32BufferAttribute(at, 2))
+    g.setAttribute('aOwn', new THREE.Float32BufferAttribute(own, 3))
+    g.setIndex(index)
+    const m = new THREE.ShaderMaterial({
+      uniforms: { ...drive },
+      vertexShader: 'attribute vec2 aAt; attribute vec3 aOwn; varying vec2 vAt; flat varying vec3 vOwn; void main() { vAt = aAt; vOwn = aOwn; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT; uniform float uK; varying vec2 vAt; flat varying vec3 vOwn;
+// (in whole numbers: worked out in fractions, a cell and its neighbour did not agree on the corner they share, and the flames tore along it)
+float hash(vec2 p) {
+  uvec2 q = uvec2(ivec2(p) + 32768) * uvec2(1597334677u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334677u;
+  return float((n ^ (n >> 15)) & 0xffffffu) / 16777215.0;
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 q = fract(p);
+  q = q * q * q * (q * (q * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), q.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), q.x), q.y);
+}
+float cloud(vec2 p) { return 0.56 * noise(p) + 0.29 * noise(p * 2.03 + 7.1) + 0.15 * noise(p * 4.07 + 3.7); }
+float bump(float x, float at, float wide) { float q = (x - at) / wide; return exp(-q * q); }
+void main() {
+  float d = vAt.x;
+  float y = vAt.y;
+  float s = vOwn.x;
+  // it takes at the break, then along to the wall, then up it
+  float g = smoothstep(0.24, 0.88, uK);
+  // the air in it: it sways as it rises, and is drawn in to the wall
+  float sway = cloud(vec2(d * 1.5 + s, y * 1.25 - uT * 0.42)) - 0.5;
+  float x = d + 0.1 * y + sway * 0.46 * smoothstep(0.0, 0.8, y);
+  float h = 0.3 * bump(x, ${f(OUT - FLUTE.depth - BREAK[0] - 0.02)}, 0.07) * smoothstep(0.0, 0.3, g)
+    + 0.72 * bump(x, 0.27, 0.1) * smoothstep(0.15, 0.7, g)
+    + 1.5 * bump(x, 0.11, 0.115) * smoothstep(0.35, 1.0, g);
+  // (its tongues: each part of the bed stands higher and lower in its own slow time)
+  h *= vOwn.y * mix(0.5, 1.2, noise(vec2(x * 6.5 + s * 1.7, uT * 0.38 + s)));
+  float u = y / max(h, 0.001);
+  // the licks: the same air, finer, running up through it and eating it away towards its tips
+  float lick = cloud(vec2(x * 8.0 + s * 3.0, y * 2.5 - uT * 0.95));
+  float v = 1.0 - u + (lick - 0.55) * 1.9 * smoothstep(0.0, 0.6, u);
+  float heat = smoothstep(0.0, 0.9, v) * smoothstep(0.0, 0.07, y + 0.02) * smoothstep(0.0, 0.03, d);
+  // (darker veins in it, where the air comes through)
+  heat *= mix(0.62, 1.0, smoothstep(0.3, 0.62, cloud(vec2(x * 13.0 + s, y * 3.4 - uT * 1.15))));
+  // as the screen shows it: a deep red at its edges and tips, through orange, to a warm yellow deep in it
+  vec3 col = mix(vec3(0.5, 0.06, 0.015), vec3(0.9, 0.27, 0.045), smoothstep(0.03, 0.4, heat));
+  col = mix(col, vec3(1.0, 0.56, 0.14), smoothstep(0.36, 0.74, heat));
+  col = mix(col, vec3(1.0, 0.82, 0.46), smoothstep(0.74, 1.0, heat) * 0.85);
+  // (its foot thin, as a flame's is: the light is in its body)
+  float a = smoothstep(0.0, 0.7, heat) * mix(0.2, 0.62, smoothstep(0.02, 0.28, y));
+  vec3 light = col * a;
+  // the air lit round it, once, on the nearest sheet; a grain under what the screen can show, so it never bands
+  if (vOwn.z > 0.5) {
+    vec2 q = (vec2(d, y) - vec2(0.16, 0.36 * g + 0.05)) / vec2(0.36, 0.4 * g + 0.08);
+    float rim = smoothstep(0.0, 0.3, ${f(FIRE.out)} - d) * smoothstep(0.0, 0.3, ${f(FIRE.high)} - y);
+    light += vec3(0.9, 0.26, 0.07) * 0.15 * g * exp(-dot(q, q)) * rim * (1.0 + 0.07 * sin(uT * 1.7));
+    light += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  }
+  light = max(light, 0.0);
+  if (light.r < 0.002) discard;
+  // (light laid over what is behind it, the thick of the flame hiding a little of it)
+  gl_FragColor = vec4(light, a * 0.94);
+}`,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    })
+    return { g, m }
+  }, [drive])
+  useEffect(() => () => Object.values(s).forEach((x) => x.dispose()), [s])
+  return <mesh geometry={s.g} material={s.m} frustumCulled={false} renderOrder={2} />
+}
+
+/** the short: how long from one to the next (s). Under once a second: a soft crackle, never a flicker */
+const SHORT_EVERY = 1.9
+const SHORT = `
+  float hash(float n) { return fract(sin(n * 91.345) * 47453.5453); }`
+/** a fine bright thread between the wire's ends, a new one each time, that comes up and dies away with a small glow */
+const SHORT_DRAW = `
+  vec2 p = (vP - vec2(${f(BREAK[0])}, ${f(BREAK[1])})) / vec2(${f(APART / 2)}, 1.0);
+  float n = floor(uT / ${f(SHORT_EVERY)});
+  float at = fract(uT / ${f(SHORT_EVERY)});
+  float lit = smoothstep(0.0, 0.07, at) * (1.0 - smoothstep(0.1, 0.5, at)) * mix(0.6, 1.0, hash(n)) * smoothstep(0.02, 0.12, uK);
+  float env = 1.0 - p.x * p.x;
+  float seg = (p.x * 0.5 + 0.5) * 6.0;
+  float j = mix(hash(floor(seg) + n * 3.7), hash(floor(seg) + 1.0 + n * 3.7), smoothstep(0.0, 1.0, fract(seg))) - 0.5;
+  float d = abs(p.y - j * 0.055 * env);
+  float bolt = (1.0 - smoothstep(px * 0.5, px * 1.5, d)) * step(abs(p.x), 1.0);
+  float r = length(vP - vec2(${f(BREAK[0])}, ${f(BREAK[1])}));
+  a = lit * max(bolt, 0.3 * exp(-r * r / 0.006));
+  col = mix(uSpark, vec3(1.0), bolt * 0.6);`
+
+/** a few embers, carried up slowly off the fire and gone before its top */
+function Embers({ drive }: { drive: Drive }) {
+  const s = useMemo(() => {
+    const n = 14
     const seed = new Float32Array(n * 3).map((_, i) => {
       const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453
       return v - Math.floor(v)
@@ -478,24 +626,23 @@ function Sparks({ drive }: { drive: Drive }) {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
     g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3))
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...drive, uColor: { value: new THREE.Color('#ffd56a') } },
-      vertexShader: `attribute vec3 aSeed; uniform float uT; uniform float uPx; varying float vA;
+      uniforms: { ...drive, uColor: { value: new THREE.Color('#ff9d4a') } },
+      vertexShader: `attribute vec3 aSeed; uniform float uT; uniform float uK; varying float vA;
 void main() {
-  float round_ = uT * mix(0.55, 0.95, aSeed.x) + aSeed.y;
+  float round_ = uT * mix(0.16, 0.26, aSeed.x) + aSeed.y;
   float n = floor(round_);
   float p = fract(round_);
   float a = fract(sin((aSeed.z + n) * 78.233) * 43758.5453);
-  float dir = mix(0.35, 2.8, a);
-  float speed = mix(0.35, 0.95, fract(a * 7.3));
-  vec2 at = vec2(${f(BREAK[0])}, ${f(BREAK[1])}) + p * speed * vec2(cos(dir), 1.25 * sin(dir)) - vec2(0.0, 1.35 * p * p);
-  at.y = max(at.y, 0.008);
-  vA = (1.0 - smoothstep(0.35, 0.85, p)) * step(0.4, fract(a * 13.7));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(at, ${f(CUT * 0.75)} + 0.3 * (aSeed.x - 0.5), 1.0);
-  gl_PointSize = mix(3.4, 1.6, p) * ${f(Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1))};
+  float rise = 1.0 - (1.0 - p) * (1.0 - p);
+  float off = mix(0.5, 0.1, a) * (1.0 - 0.55 * rise) + 0.035 * sin(uT * 1.1 + aSeed.x * 6.28 + p * 5.0);
+  vec3 at = vec3(${f(OUT - FLUTE.depth)} - max(0.02, off), 0.12 + rise * mix(0.55, 1.15, aSeed.z), mix(-0.2, ${f(FRONT)}, aSeed.x));
+  vA = smoothstep(0.0, 0.12, p) * (1.0 - smoothstep(0.45, 1.0, p)) * smoothstep(0.7, 0.95, uK) * 0.85;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+  gl_PointSize = mix(2.6, 1.3, p) * ${f(Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1))};
 }`,
       fragmentShader: `uniform vec3 uColor; varying float vA;
 void main() {
-  float a = vA * (1.0 - smoothstep(0.3, 0.5, length(gl_PointCoord - 0.5)));
+  float a = vA * (1.0 - smoothstep(0.15, 0.5, length(gl_PointCoord - 0.5)));
   if (a < 0.01) discard;
   gl_FragColor = vec4(uColor, a);
   #include <colorspace_fragment>
@@ -509,66 +656,132 @@ void main() {
   return <points geometry={s.g} material={s.m} frustumCulled={false} renderOrder={5} />
 }
 
-/** the wire, from the left along the floor to a box on the wall's outer face, broken on its way; the current runs to the break */
-function Wire({ drive }: { drive: Drive }) {
+/** how brightly the fire lights what is round it: as it grows, and a slow small stir in it */
+const glowing = (drive: Drive) => {
+  const t = drive.uT.value
+  return 0.42 * smooth(0.24, 0.88, drive.uK.value) * (1 + 0.07 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 2.9 + 1))
+}
+
+/** the fire's light on the floor under it (on the wall and the wire: `FIRELIGHT`) */
+function FloorGlow({ drive }: { drive: Drive }) {
+  const s = useMemo(
+    () => ({
+      g: new THREE.PlaneGeometry(2.6, 1.8).rotateX(-Math.PI / 2).translate(OUT - 0.32, 0.002, 0.12),
+      m: new THREE.ShaderMaterial({
+        uniforms: { ...drive },
+        vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float uT; uniform float uK; varying vec2 vP;
+void main() {
+  vec2 q = (vP - vec2(${f(OUT - 0.3)}, 0.12)) / vec2(0.52, 0.4);
+  float a = 0.24 * smoothstep(0.24, 0.88, uK) * exp(-dot(q, q)) * (1.0 + 0.07 * sin(uT * 1.7));
+  if (a < 0.003) discard;
+  gl_FragColor = vec4(vec3(0.95, 0.24, 0.05), a);
+  #include <colorspace_fragment>
+}`,
+        transparent: true,
+        depthWrite: false,
+      }),
+    }),
+    [drive],
+  )
+  useEffect(() => () => Object.values(s).forEach((x) => x.dispose()), [s])
+  return <mesh geometry={s.g} material={s.m} renderOrder={1} />
+}
+
+/** the wire, from the left along the floor to a socket on the wall's outer face, broken on its way: its sheath singed at the break, its cores bare */
+function Wire({ drive, heat }: { drive: Drive; heat: Heat }) {
   const s = useMemo(() => {
-    const z = CUT * 0.75
+    const z = FRONT
     const [bx, by] = BREAK
     const v = (x: number, y: number, dz = 0) => new THREE.Vector3(x, y, z + dz)
-    const live = new THREE.CatmullRomCurve3([v(-2.5, 0.62, 0.1), v(-1.95, 0.3, 0.05), v(-1.5, 0.07), v(-1.12, 0.03), v(-0.86, 0.07), v(bx - APART / 2 - 0.035, by - 0.012)])
-    const dead = new THREE.CatmullRomCurve3([v(bx + APART / 2 + 0.035, by - 0.016), v(-0.42, 0.13), v(-0.33, 0.2), v(OUT - 0.07, 0.3)])
-    const r = 0.016
-    const sheath = new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.5 })
-    sheath.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, drive)
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = uv.x;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlong; uniform float uT;').replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float dRun = fract(uT * 0.55) * 1.35 - vAlong;
-        totalEmissiveRadiance += vec3(1.0, 0.72, 0.16) * 0.95 * smoothstep(-0.02, 0.0, dRun) * (1.0 - smoothstep(0.0, 0.3, dRun));`,
-      )
+    const live = new THREE.CatmullRomCurve3([v(-2.6, 0.03, 0.34), v(-2.1, 0.018, 0.12), v(-1.65, 0.018, -0.02), v(-1.25, 0.018, 0.02), v(-0.92, 0.024, 0.01), v(bx - APART / 2 - 0.05, by - 0.018)])
+    const dead = new THREE.CatmullRomCurve3([v(bx + APART / 2 + 0.05, by - 0.02), v(-0.45, 0.032), v(-0.36, 0.045), v(-0.3, 0.17), v(OUT - 0.078, 0.29)])
+    const r = 0.0145
+    /**
+     * Every part of it is one kind of material, told apart by numbers alone, so the graphics chip makes one program for
+     * them all (a program each held the loading screen most of a second longer). `singe`: how far along it is singed, and
+     * from which end (`end`: 1 its far one); `runs`: the current shown running along it.
+     */
+    const part = (q: THREE.MeshStandardMaterialParameters, { singe = 0, end = 0, runs = 0 } = {}) => {
+      const m = new THREE.MeshStandardMaterial({ roughness: 0.6, ...q })
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, drive, { uGlow: heat.uGlow, uWire: { value: new THREE.Vector3(singe, end, runs) } })
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong; varying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = uv.x; vAt = position;')
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vAlong; varying vec3 vAt; uniform float uT; uniform float uGlow; uniform vec3 uWire;' + FIRELIGHT)
+          .replace('#include <color_fragment>', '#include <color_fragment>\nif (uWire.x > 0.0) diffuseColor.rgb *= mix(0.1, 1.0, smoothstep(0.0, uWire.x, mix(vAlong, 1.0 - vAlong, uWire.y)));')
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+        float dRun = fract(uT / ${f(SHORT_EVERY * 2)}) * 1.5 - vAlong;
+        totalEmissiveRadiance += uWire.z * vec3(1.0, 0.68, 0.14) * 0.3 * smoothstep(-0.05, 0.0, dRun) * (1.0 - smoothstep(0.0, 0.34, dRun));
+        totalEmissiveRadiance += diffuseColor.rgb * fireLight(vAt, normal, uGlow);`,
+          )
+      }
+      m.customProgramCacheKey = () => 'comfort-wire'
+      return m
     }
-    sheath.customProgramCacheKey = () => 'comfort-wire'
-    // the bare copper at each end: a few strands, splayed
-    const strands = [-1, 1].flatMap((side) =>
-      [-0.5, 0, 0.5].map((a) => {
-        const x = bx + side * (APART / 2 + 0.036)
-        return new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v(x, by - 0.014), v(x - side * 0.02, by - 0.012), v(x - side * 0.042, by + a * 0.05, a * 0.03)), 8, 0.0032, 6)
-      }),
-    )
+    // out of the sheath at each end: its two cores, coloured, then their bare copper, splayed
+    const cores: [THREE.BufferGeometry, number][] = []
+    const copper: THREE.BufferGeometry[] = []
+    for (const side of [-1, 1])
+      [-1, 1].forEach((k, i) => {
+        const x = bx + side * (APART / 2 + 0.052)
+        const mid = v(x - side * 0.03, by - 0.012 + k * 0.011, k * 0.004)
+        cores.push([new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v(x, by - 0.019, k * 0.004), v(x - side * 0.014, by - 0.018 + k * 0.006, k * 0.004), mid), 8, 0.0058, 10), i])
+        for (const a of [-0.6, 0, 0.6]) copper.push(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(mid, v(x - side * 0.04, by - 0.006 + k * 0.013), v(x - side * 0.052, by + k * 0.016 + a * 0.012, a * 0.012)), 6, 0.0016, 5))
+      })
+    // the socket: a rounded box, its lid a hair proud, and the gland the wire goes in by
+    const [cy, bw] = [0.36, 0.15]
     return {
-      live: new THREE.TubeGeometry(live, 120, r, 14),
-      dead: new THREE.TubeGeometry(dead, 40, r, 14),
-      box: slab(OUT - 0.075, OUT, 0.24, 0.42, z - 0.07, z + 0.07),
-      strands,
-      sheath,
-      plain: new THREE.MeshStandardMaterial({ color: '#c9ccd0', roughness: 0.5 }),
-      grey: new THREE.MeshStandardMaterial({ color: '#8b8f94', roughness: 0.6 }),
-      copper: new THREE.MeshStandardMaterial({ color: '#e08a4a', roughness: 0.35, metalness: 0.5, emissive: '#ff8a2a', emissiveIntensity: 0.5 }),
+      live: new THREE.TubeGeometry(live, 140, r, 16),
+      dead: new THREE.TubeGeometry(dead, 60, r, 16),
+      socket: [new RoundedBoxGeometry(0.052, bw, bw, 5, 0.014).translate(OUT - FLUTE.depth - 0.026, cy, z - 0.03), new RoundedBoxGeometry(0.02, bw - 0.012, bw - 0.012, 5, 0.008).translate(OUT - FLUTE.depth - 0.058, cy, z - 0.03)],
+      gland: new THREE.CylinderGeometry(0.021, 0.021, 0.034, 20).rotateZ(0.5).translate(OUT - 0.082, 0.288, z),
+      cores,
+      copper,
+      sheathIn: part({ color: '#74787c' }, { singe: 0.07, end: 1, runs: 1 }),
+      sheathOut: part({ color: '#74787c' }, { singe: 0.2 }),
+      white: part({ color: '#63676b', roughness: 0.5 }),
+      dark: part({ color: '#4a4d50' }),
+      insulation: [part({ color: '#7b4526' }), part({ color: '#2f5f95' })],
+      metal: part({ color: '#d98a50', roughness: 0.32, metalness: 0.6 }),
     }
-  }, [drive])
-  useEffect(() => () => Object.values(s).flat().forEach((x) => x.dispose()), [s])
+  }, [drive, heat])
+  useEffect(
+    () => () => {
+      const { cores, copper, socket, insulation, ...one } = s
+      ;[...cores.map(([g]) => g), ...copper, ...socket, ...insulation, ...Object.values(one)].forEach((x) => x.dispose())
+    },
+    [s],
+  )
   return (
     <>
-      <mesh geometry={s.live} material={s.sheath} castShadow />
-      <mesh geometry={s.dead} material={s.plain} castShadow />
-      <mesh geometry={s.box} material={s.grey} castShadow receiveShadow />
-      {s.strands.map((g, i) => (
-        <mesh key={i} geometry={g} material={s.copper} />
+      <mesh geometry={s.live} material={s.sheathIn} castShadow />
+      <mesh geometry={s.dead} material={s.sheathOut} castShadow />
+      {s.socket.map((g, i) => (
+        <mesh key={i} geometry={g} material={s.white} castShadow receiveShadow />
+      ))}
+      <mesh geometry={s.gland} material={s.dark} castShadow />
+      {s.cores.map(([g, i], k) => (
+        <mesh key={k} geometry={g} material={s.insulation[i]} />
+      ))}
+      {s.copper.map((g, i) => (
+        <mesh key={i} geometry={g} material={s.metal} />
       ))}
     </>
   )
 }
 
-function Fire({ drive, bus }: { drive: Drive; bus: LabelBus }) {
+function Fire({ drive, heat, bus }: { drive: Drive; heat: Heat; bus: LabelBus }) {
   return (
     <>
-      <Wire drive={drive} />
-      <Sheet drive={drive} z={CUT * 0.72} box={[-1.5, OUT - 0.012, 0, H + 0.2]} head={FLAME_HEAD} draw={FLAME} colors={{ uRed: '#f0532d', uOrange: '#ff9a3c', uYellow: '#ffe08a' }} />
-      <Sheet drive={drive} z={CUT * 0.76} box={[BREAK[0] - 0.4, BREAK[0] + 0.4, -0.05, BREAK[1] + 0.4]} head={FLAME_HEAD} draw={SHORT} colors={{ uSpark: '#ffe7a0' }} />
-      <Sparks drive={drive} />
-      <Marks bus={bus} a={[BREAK[0] - APART / 2 - 0.05, BREAK[1] - 0.012, CUT * 0.75]} b={[OUT + F / 2, 1.02, CUT]} c={[IN, 0.66, 0]} />
+      <FloorGlow drive={drive} />
+      <Wire drive={drive} heat={heat} />
+      <Flames drive={drive} />
+      <Sheet drive={drive} z={FRONT + 0.004} box={[BREAK[0] - 0.3, BREAK[0] + 0.3, -0.05, BREAK[1] + 0.3]} head={SHORT} draw={SHORT_DRAW} colors={{ uSpark: '#ffdf9a' }} />
+      <Embers drive={drive} />
+      <Marks bus={bus} a={[BREAK[0] - APART / 2 - 0.05, BREAK[1] - 0.012, FRONT]} b={[OUT + F / 2, 1.02, CUT]} c={[IN, 0.66, 0]} />
     </>
   )
 }
@@ -709,7 +922,7 @@ const VIEWS: Record<Comfort, [Shot, Shot]> = {
 /** where each stands still, under reduced motion (s) */
 const STILL: Record<Comfort, number> = { thermal: 1.2, sound: 1, fire: 3.05, load: 1 }
 /** how warm the outer face comes to be, and how far in it reaches (m) */
-const WARMTH: Record<Comfort, [number, number]> = { thermal: [0.16, 0.04], sound: [0, 0.05], fire: [0.95, 0.05], load: [0, 0.05] }
+const WARMTH: Record<Comfort, [number, number]> = { thermal: [0.16, 0.04], sound: [0, 0.05], fire: [1, 0.034], load: [0, 0.05] }
 /** when the words on the drawing come in (of the scene's scroll) */
 const NAMED = 0.62
 
@@ -719,7 +932,7 @@ export function ComfortScene({ kind, t, live, bus, compact, children }: { kind: 
   const invalidate = useThree((s) => s.invalidate)
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const drive = useMemo<Drive>(() => ({ uT: { value: reduced ? STILL[kind] : 0 }, uK: { value: 0 }, uPx: { value: 0.003 } }), [kind, reduced])
-  const heat = useMemo<Heat>(() => ({ uHeat: { value: 0 }, uTime: drive.uT, uReach: { value: WARMTH[kind][1] } }), [kind, drive])
+  const heat = useMemo<Heat>(() => ({ uHeat: { value: 0 }, uTime: drive.uT, uReach: { value: WARMTH[kind][1] }, uFire: { value: kind === 'fire' ? 1 : 0 }, uGlow: { value: 0 } }), [kind, drive])
   const focus = useRef(new THREE.Vector3())
   const reach = useRef(2)
   const catcher = useMemo(() => new THREE.ShadowMaterial({ color: '#000000', transparent: true, opacity: 0.42, depthWrite: false }), [])
@@ -736,6 +949,7 @@ export function ComfortScene({ kind, t, live, bus, compact, children }: { kind: 
     if (run) drive.uT.value += Math.min(delta, 1 / 20)
     drive.uK.value = k
     heat.uHeat.value = WARMTH[kind][0] * (kind === 'fire' ? smooth(0.35, 0.95, k) : smooth(0.05, 0.5, k))
+    if (kind === 'fire') heat.uGlow.value = glowing(drive)
     const [open, close] = VIEWS[kind]
     const s = mixShot(open, close, smooth(0.04, 0.74, k))
     const pull = Math.max(1, ASPECT / (size.width / Math.max(1, size.height)))
@@ -766,7 +980,7 @@ export function ComfortScene({ kind, t, live, bus, compact, children }: { kind: 
       <Wall heat={heat} />
       {kind === 'thermal' && <Thermal drive={drive} bus={bus} />}
       {kind === 'sound' && <Sound drive={drive} bus={bus} />}
-      {kind === 'fire' && <Fire drive={drive} bus={bus} />}
+      {kind === 'fire' && <Fire drive={drive} heat={heat} bus={bus} />}
       {kind === 'load' && <Load drive={drive} bus={bus} />}
       {children}
       {!compact && <gridHelper args={[14, 56, '#2e2e2e', '#232323']} position={[0, -0.002, 0]} />}

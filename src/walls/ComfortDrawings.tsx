@@ -33,16 +33,18 @@ function Flow({ d, tone, k }: { d: string; tone: 'warm' | 'cool'; k: number }) {
   )
 }
 
-const HEAT = Array.from({ length: 6 }, (_, i) => {
-  const y = 66 + i * 26
-  const x = L - 7 - i * 2.4
-  return `M0 ${y + 3}C18 ${y - 7} 34 ${y - 5} 52 ${y + 1}S84 ${y + 5} ${x - 14} ${y}Q${x} ${y - 2} ${x} ${y - 16}V${y - 38}`
-})
 const COLD = [0, 1, 2].map((i) => {
   const half = 74 - i * 27
   const x = R + 14 + i * 12
   const r = Math.min(half, 30)
   return `M300 ${C - half + 2}C270 ${C - half - 5} 250 ${C - half + 3} ${x + r} ${C - half}A${r} ${r} 0 0 0 ${x} ${C - half + r}V${C + half - r}A${r} ${r} 0 0 0 ${x + r} ${C + half}C250 ${C + half - 3} 270 ${C + half + 5} 300 ${C + half - 2}`
+})
+/** the hot air outside, the same the other way round: it comes to the outer face, turns and is sent back */
+const HEAT = [0, 1, 2].map((i) => {
+  const half = 74 - i * 27
+  const x = L - 14 - i * 12
+  const r = Math.min(half, 30)
+  return `M0 ${C - half + 2}C30 ${C - half - 5} 50 ${C - half + 3} ${x - r} ${C - half}A${r} ${r} 0 0 1 ${x} ${C - half + r}V${C + half - r}A${r} ${r} 0 0 1 ${x - r} ${C + half}C50 ${C + half - 3} 30 ${C + half + 5} 0 ${C + half - 2}`
 })
 
 /** a crest: an arc about (x, C), `r` from it, opening to the right (`way` 1) or the left */
@@ -56,7 +58,7 @@ const FIG: Record<Comfort, ReactNode> = {
   thermal: (
     <>
       {HEAT.map((d, i) => (
-        <Flow key={d} d={d} tone="warm" k={(i * 0.618) % 1} />
+        <Flow key={d} d={d} tone="warm" k={(i * 0.381 + 0.7) % 1} />
       ))}
       <g className="wp-draw__late">
         {COLD.map((d, i) => (
@@ -68,7 +70,13 @@ const FIG: Record<Comfort, ReactNode> = {
   ),
   sound: (
     <>
-      <path className="wp-draw__solid" d="M24 108h13l17-17v58l-17-17H24z" />
+      {/* the loudspeaker on its stand, seen a little from its front */}
+      <path className="wp-draw__steel wp-draw__stand" d="M37 150V212M26 213H48" />
+      <path className="wp-draw__solid" d="M38 88H25Q22 88 22 91V149Q22 152 25 152H38z" />
+      <path className="wp-draw__solid wp-draw__solid--front" d="M38 88H51Q54 88 54 91V149Q54 152 51 152H38z" />
+      <ellipse className="wp-draw__driver" cx="46" cy="101" rx="3" ry="6" />
+      <ellipse className="wp-draw__driver" cx="46" cy="130" rx="5.6" ry="13" />
+      <ellipse className="wp-draw__driver wp-draw__driver--cap" cx="45.4" cy="130" rx="2" ry="4.6" />
       <g clipPath="url(#draw-out)" className="wp-draw__cool">
         {[0, 1, 2, 3, 4].map((i) => (
           <path key={i} className="wp-draw__wave" d={crest(MOUTH, 92, 1)} style={{ animationDelay: `${(-i * 0.8).toFixed(2)}s` }} />

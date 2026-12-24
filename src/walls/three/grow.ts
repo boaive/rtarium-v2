@@ -55,11 +55,9 @@ export function growing<M extends THREE.Material>(m: M, g: Grow, { w, h, z, ribs
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGrow;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vGrow < 0.002) discard;')
+      .replace('float relief = 1.0;', 'float relief = vGrow;')
       .replace('diffuseColor.rgb *= mix(1.0, lines / max(vRibLit', 'lines = mix(1.0, lines, vGrow);\ndiffuseColor.rgb *= mix(1.0, lines / max(vRibLit')
   }
   m.customProgramCacheKey = () => `${key}-grow-${w}-${h}-${z}-${ribs}`
   return m
 }
-
-/** the shadow it casts, which rises with it */
-export const growingDepth = (g: Grow, at: { w: number; h: number; z: number }) => growing(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), g, at)
