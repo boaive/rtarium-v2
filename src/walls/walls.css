@@ -1545,7 +1545,6 @@ html.sheet-open {
 
 .wp-two {
   --pad-t: calc(var(--nav-h) + clamp(20px, 4vh, 44px));
-  --pad-b: clamp(28px, 6vh, 64px);
   position: relative;
   height: 100lvh;
   min-height: 620px;
@@ -1555,40 +1554,19 @@ html.sheet-open {
 }
 .wp-two__in {
   position: absolute;
-  inset: var(--pad-t) var(--gutter) var(--pad-b);
+  inset: var(--pad-t) var(--gutter) clamp(28px, 6vh, 64px);
 }
-/* (the scene is the whole screen, behind the words: the panel comes up close as its finish changes) */
 .wp-two__stage {
   position: absolute;
-  inset: calc(-1 * var(--pad-t)) calc(-1 * var(--gutter)) calc(-1 * var(--pad-b));
-  pointer-events: none;
+  inset: -4% -2% -4% 27%;
 }
-/* (where the panel stands in it at rest: beside the words) */
-.wp-two__slot {
-  --w: calc(100% - 2 * var(--gutter));
-  --h: calc(100% - var(--pad-t) - var(--pad-b));
-  position: absolute;
-  left: calc(var(--gutter) + 0.27 * var(--w));
-  top: calc(var(--pad-t) - 0.04 * var(--h));
-  width: calc(0.75 * var(--w));
-  height: calc(1.08 * var(--h));
-}
-/* (seen close by, the panel goes off into the dark above and below, clear of the header) */
-.wp-two__dusk {
+/* (the light that goes up the panel as its finish changes, on the dark behind it: moved by the change, FinishPanel) */
+.wp-two__glow {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(to bottom, var(--black) calc(var(--nav-h) * 0.9), rgb(8 8 8 / 0.72) calc(var(--nav-h) + 5vh), transparent calc(var(--nav-h) + 24vh)),
-    linear-gradient(to top, rgb(8 8 8 / 0.92), rgb(8 8 8 / 0.5) 9%, transparent 24%);
+  background: radial-gradient(34% 24% at 50% 50%, rgb(253 208 1 / 0.34), rgb(253 208 1 / 0.1) 45%, transparent);
   opacity: 0;
-}
-/* (the header's own strip kept dark all the while: at rest the panel never reaches it) */
-.wp-two__stage::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--pad-t);
-  background: linear-gradient(to bottom, var(--black) 72%, transparent);
+  pointer-events: none;
 }
 .wp-two__stage .fc-canvas {
   position: absolute;
@@ -1671,7 +1649,7 @@ html.sheet-open {
   mask-position: 0 100%;
 }
 .wp-two__still.is-turned {
-  animation: wp-two-off 3.4s 0.6s cubic-bezier(0.45, 0, 0.55, 1) both;
+  animation: wp-two-off 1.3s cubic-bezier(0.35, 0.1, 0.5, 1) both;
 }
 .wp-two__still.is-turned.is-on {
   animation-name: wp-two-on;
@@ -1728,20 +1706,6 @@ html.sheet-open {
     aspect-ratio: 1 / 0.92;
     order: 3;
     margin-block: 4px 8px;
-  }
-  .wp-two__stage > .wp-two__slot {
-    display: none;
-  }
-  .fc-canvas .wp-two__slot {
-    inset: 0;
-    width: auto;
-    height: auto;
-  }
-  .wp-two__stage::after {
-    content: none;
-  }
-  .wp-two__dusk {
-    background: linear-gradient(to bottom, var(--black), transparent 22% 78%, var(--black));
   }
   .wp-two__more {
     order: 4;

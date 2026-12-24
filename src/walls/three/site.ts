@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Lines } from '../../facade/three/rain/building'
-import { FLUTE, panelParts } from './brochure'
+import { panelParts } from './brochure'
 import { slab, slabs } from './kit'
 import { UPRIGHT } from './Upright'
 
@@ -9,9 +9,9 @@ import { UPRIGHT } from './Upright'
  * The building the insulated curtain walls go onto (SiteScene), after the owner's photograph (23 Dec 2026): one long, low
  * hall, its walls plain concrete panels from the kerb to the coping, a dark joint between two, a louvre high on a few, one
  * grey door with a lamp over it. Its front is the plane z = 0 from x = 0 to `B.w`, its depth back to -`B.d`. Its panels are
- * the brochure's 5.8 x 1.2 m; its middle bay is ribbed, the decorative finish, and the first of that bay is the panel the
- * page opens on: the rest of the hall comes out of it. It is a drawing first (`wires`), and the building itself last
- * (`finished`).
+ * the brochure's 5.8 x 1.2 m, every one of them plain (owner, 24 Dec 2026); one in the middle of its front is the panel the
+ * page opens on, whose ribs go smooth as the rest of the hall comes out of it (SiteScene). It is a drawing first (`wires`),
+ * and the building itself last (`finished`).
  */
 
 export const SLOT = 1.2
@@ -22,7 +22,7 @@ export const B = { cols: 15, deep: 6, w: 15 * SLOT, d: 6 * SLOT, h: KERB + TALL 
 const T = UPRIGHT.t
 type V3 = [number, number, number]
 
-/** the panel the page opens on, the first of the front's middle bay: the hall comes out of it, those before it with it */
+/** the panel the page opens on, in the middle of the front: the hall comes out of it, those before it with it */
 export const A0 = 6
 export const OX = (A0 + 0.5) * SLOT
 /** the panel followed as it goes up: the next to it */
@@ -32,7 +32,7 @@ export const EY = KERB
 /** the joint it is sealed at: the one with the panel the page opens on */
 export const JX = I0 * SLOT
 
-export type Kind = 'ribs' | 'plain' | 'door'
+export type Kind = 'plain' | 'door'
 export interface Slot {
   at: V3
   turn: number
@@ -50,7 +50,7 @@ const DOOR_H = 2.2
 export function slots(): Slot[] {
   const out: Slot[] = []
   // the front first, on from the panel followed; its far end and its back as it does; last the end the view comes round to
-  for (let i = 0; i < B.cols; i++) out.push({ at: [(i + 0.5) * SLOT, KERB, 0], turn: 0, kind: i === DOOR ? 'door' : i >= A0 && i < A0 + 3 ? 'ribs' : 'plain', out: [0, 1], when: i < I0 ? -1 : (0.56 * (i - I0)) / (B.cols - I0), louvre: i === 2 || i === 12 })
+  for (let i = 0; i < B.cols; i++) out.push({ at: [(i + 0.5) * SLOT, KERB, 0], turn: 0, kind: i === DOOR ? 'door' : 'plain', out: [0, 1], when: i < I0 ? -1 : (0.56 * (i - I0)) / (B.cols - I0), louvre: i === 2 || i === 12 })
   for (let i = 0; i < B.deep; i++) out.push({ at: [B.w, KERB, -(i + 0.5) * SLOT], turn: Math.PI / 2, kind: 'plain', out: [1, 0], when: 0.4 + (0.3 * i) / B.deep, louvre: i === 1 })
   for (let i = 0; i < B.cols; i++) out.push({ at: [B.w - (i + 0.5) * SLOT, KERB, -B.d], turn: Math.PI, kind: 'plain', out: [0, -1], when: 0.3 + (0.6 * i) / B.cols })
   for (let i = 0; i < B.deep; i++) out.push({ at: [0, KERB, -(i + 0.5) * SLOT], turn: -Math.PI / 2, kind: 'plain', out: [-1, 0], when: 0.52 + (0.48 * i) / B.deep, louvre: i === 2 })
@@ -91,27 +91,19 @@ function gather(list: [THREE.BufferGeometry, number][]) {
   list.forEach(([g]) => g.dispose())
   return out
 }
-/**
- * a whole panel in one geometry, its materials `[face, edge, core, ribs]`, `h` tall, its foot at `y0`; `far`: a ribbed one
- * as a plain box, as far out as its ribs, which are drawn on it instead (brochure.ts: farRibs)
- */
-export function panelGeometry(kind: 'ribs' | 'plain' | 'far', seg: number, h: number = TALL, y0 = 0) {
-  if (kind === 'far') return gather([[slab(-UPRIGHT.w / 2, UPRIGHT.w / 2, y0, y0 + h, 0, UPRIGHT.t + FLUTE.depth), 3]])
-  const p = panelParts(UPRIGHT.w, h, UPRIGHT.t, UPRIGHT.skin, seg)
-  const list: [THREE.BufferGeometry, number][] = [
+/** a whole plain panel in one geometry, its materials `[face, edge, core]`, `h` tall, its foot at `y0` */
+export function panelGeometry(h: number = TALL, y0 = 0) {
+  const p = panelParts(UPRIGHT.w, h, UPRIGHT.t, UPRIGHT.skin, 1)
+  p.ribs.dispose()
+  p.margins.dispose()
+  return gather([
     [p.outer, -1],
     [p.inner, -1],
     [p.core, 2],
-  ]
-  if (kind === 'ribs') list.push([p.ribs, 3], [p.margins, -1])
-  else {
-    p.ribs.dispose()
-    p.margins.dispose()
-  }
-  return gather(list).translate(0, y0, 0)
+  ]).translate(0, y0, 0)
 }
 /** the panel over the door */
-export const lintelGeometry = (seg: number) => panelGeometry('plain', seg, TALL - DOOR_H, DOOR_H)
+export const lintelGeometry = () => panelGeometry(TALL - DOOR_H, DOOR_H)
 
 /* ---- the frame, a drawing --------------------------------------------------------------------- */
 

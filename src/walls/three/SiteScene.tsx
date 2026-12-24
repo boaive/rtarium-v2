@@ -7,7 +7,7 @@ import { craneLines } from '../../facade/three/rain/building'
 import { FatLines, fatMaterial } from '../../facade/three/rain/lines'
 import { prefersReducedMotion, useIsCompact } from '../../lib/motion'
 import { WIRE } from '../../three/wire'
-import { farRibs } from './brochure'
+import { makeGrow } from './grow'
 import { castKit, useWallTextures } from './kit'
 import { B, bracketGeometry, cornerGeometry, CORNERS, EX, EY, finished, groundwork, I0, isFollowed, isOpener, JX, KERB, lintelGeometry, OX, panelGeometry, railGeometry, RAILS, scanLine, screwGeometry, SCREW_Y, SCREWS_X, SLOT, slots, TALL, wires, type Kind } from './site'
 import { Upright, UPRIGHT } from './Upright'
@@ -21,7 +21,8 @@ import { Upright, UPRIGHT } from './Upright'
  *           0..1  it keeps its place on the screen, its middle where it was, and the white opens out from behind it
  *                 (Opening.tsx). It closes and grows to the 5.8 m it is made to; the panels before it slide out of its
  *                 one side, the hall's steel, drawn, runs out of the other, and then back, to the hall's whole depth; last,
- *                 the rails and their brackets run on from it to the next bay
+ *                 the rails and their brackets run on from it to the next bay. Its ribs go smooth, from its foot up, before
+ *                 the rest are out: every panel of the hall is plain (owner, 24 Dec 2026)
  *   `t`     0..1  1  the tower crane swings the next panel in, and lowers it against its brackets
  *                 2  round its edge, past its insulation, to behind it: a screw through each bracket into the ferrules cast
  *                    in it; and back outside, where the joint between the two is sealed
@@ -86,6 +87,8 @@ function between(a: View, b: View, k: number): View {
  */
 const held = (open: number) => smooth(0.08, 0.7, open)
 const along = (open: number) => smooth(0.2, 0.9, open)
+/** and how far up the panel its ribs have gone smooth */
+const plain = (open: number) => smooth(0.03, 0.42, open)
 const deep = (open: number) => smooth(0.42, 1, open)
 /** the rails to the next bay, run on from the hall's own as it settles: there before the first step (owner, 24 Dec 2026) */
 const rails = (open: number) => smooth(0.8, 1, open)
@@ -151,7 +154,6 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
   const m = useMemo(() => {
     const std = (color: string, p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...p })
     const cast = castKit(tex)
-    farRibs(cast.ribs, { w: UPRIGHT.w })
     // (each panel its own stretch of the cast's cloud, by where it stands: no two alike)
     cast.face.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#if defined(USE_INSTANCING) && defined(USE_MAP)\n vMapUv += fract(vec2(instanceMatrix[3].x * 0.731 + instanceMatrix[3].z * 0.417, instanceMatrix[3].x * 0.293 + instanceMatrix[3].z * 0.853));\n#endif')
@@ -160,9 +162,6 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
     const steel = { metalness: 0.25, roughness: 0.5 }
     return {
       ...cast,
-      far: farRibs(cast.face.clone(), { w: UPRIGHT.w, painted: true }),
-      // (the same, for the two panels that stand alone: one material drawn both ways would be looked up twice a frame)
-      farOne: farRibs(cast.face.clone(), { w: UPRIGHT.w, painted: true }),
       rail: std('#8b9096', steel),
       next: std('#8b9096', { ...steel, clippingPlanes: [cut.run] }),
       bracket: std('#c9cdd0', { metalness: 0.3, roughness: 0.42 }),
@@ -193,13 +192,9 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
   }, [cut])
 
   const g = useMemo(() => {
-    const seg = compact ? 2 : 4
     return {
-      ribs: panelGeometry('ribs', seg),
-      plain: panelGeometry('plain', seg),
-      far: panelGeometry('far', seg),
-      hero: panelGeometry('far', seg),
-      lintel: lintelGeometry(seg),
+      plain: panelGeometry(),
+      lintel: lintelGeometry(),
       kerb: groundwork(),
       corner: cornerGeometry(),
       wires: wires(),
@@ -216,7 +211,7 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
       floor: new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
       rig: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 2 * 4), 3)),
     }
-  }, [compact])
+  }, [])
   const crane = useMemo(() => craneLines(MAST_H, HEAD, JIB, 6), [])
   const whole = useMemo(finished, [])
   useEffect(() => () => Object.values(g).forEach((x) => x.dispose()), [g])
@@ -242,7 +237,7 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
   const lots = useMemo(() => {
     const all = slots().filter((s) => !isFollowed(s) && !isOpener(s))
     const of = (kind: Kind) => all.filter((s) => s.kind === kind)
-    return { ribs: of('ribs'), plain: of('plain'), door: of('door') }
+    return { plain: of('plain'), door: of('door') }
   }, [])
 
   /** the panel the page opens on, and its height, from the opening's to the hall's */
@@ -253,11 +248,12 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
   /** the hall's own drawing and steel, drawn out of the panel the page opens on */
   const hall = useRef<THREE.Group>(null)
   const apart = useRef(0)
-  const ribsMesh = useRef<THREE.InstancedMesh>(null)
-  const farMesh = useRef<THREE.InstancedMesh>(null)
-  /** the two panels, modelled near and drawn far: the one the page opens on, the one the crane brings */
-  const near = useRef<(THREE.Group | null)[]>([])
-  const afar = useRef<(THREE.Mesh | null)[]>([])
+  /** its ribs, going smooth */
+  const ribs = useMemo(() => {
+    const r = makeGrow(1)
+    r.uTo.value = 0
+    return r
+  }, [])
   const plainMesh = useRef<THREE.InstancedMesh>(null)
   const doorMesh = useRef<THREE.InstancedMesh>(null)
   const cornerMesh = useRef<THREE.InstancedMesh>(null)
@@ -289,8 +285,6 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
       }
       if (el.instanceColor) el.instanceColor.needsUpdate = true
     }
-    shade(ribsMesh.current, lots.ribs.length, 1)
-    shade(farMesh.current, lots.ribs.length, 1)
     shade(plainMesh.current, lots.plain.length, 401)
     shade(doorMesh.current, lots.door.length, 701)
     shade(cornerMesh.current, CORNERS.length, 801)
@@ -343,7 +337,7 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
     const high = (UPRIGHT.h + (TALL - UPRIGHT.h) * tall) / TALL
     first.current?.position.set(OX, KERB * tall, 0)
     grown.current?.scale.set(1, (high * TALL) / UPRIGHT.h, 1)
-    afar.current[0]?.scale.set(1, high, 1)
+    ribs.uGrow.value = plain(o)
     // the hall's kerb, steel and lines drawn out of it, along the front and then back
     if (site.current) site.current.visible = out > 0.002
     hall.current?.scale.set(Math.max(0.002, out), high, Math.max(0.02, depth))
@@ -435,8 +429,6 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
       const LAND = 0.12
       const seat = (when: number) => (when < 0 ? 1 : smooth(0, LAND, fill - when * (1 - LAND)))
       for (const [mesh, list] of [
-        [ribsMesh.current, lots.ribs],
-        [farMesh.current, lots.ribs],
         [plainMesh.current, lots.plain],
         [doorMesh.current, lots.door],
       ] as const) {
@@ -494,12 +486,6 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
     camera.updateProjectionMatrix()
     // the drawing goes back a little when it is seen close, so what is being done stands out
     draw.frame.opacity = WIRE.opacity * (0.32 + 0.6 * smooth(9, 30, dist))
-    // the ribs modelled near, drawn far
-    const off = (2 * dist * Math.tan((fov / 2) * DEG)) / Math.max(1, size.height) > 0.0165
-    if (ribsMesh.current) ribsMesh.current.visible = !off
-    if (farMesh.current) farMesh.current.visible = off
-    for (const x of near.current) if (x) x.visible = !off
-    for (const x of afar.current) if (x) x.visible = off
 
     // the sun, high on the right in front; its shadows reach as far as is seen
     const lamp = sun.current
@@ -529,9 +515,7 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
   }, -1)
 
   // (kept from one render to the next: a new list would have the instanced panels made again, with nowhere to stand)
-  const group4 = useMemo(() => [m.face, m.edge, m.core, m.ribs], [m])
-  const groupFar = useMemo(() => [m.face, m.edge, m.core, m.far], [m])
-  const farOne = useMemo(() => [m.face, m.edge, m.core, m.farOne], [m])
+  const skins = useMemo(() => [m.face, m.edge, m.core], [m])
   return (
     <group>
       <directionalLight ref={sun} intensity={2.3} color="#fff6e8" castShadow shadow-mapSize={compact ? [1024, 1024] : [2048, 2048]} shadow-bias={-0.0003} shadow-camera-near={10} shadow-camera-far={130} />
@@ -540,12 +524,9 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
 
       {/* the panel the page opens on, which the hall comes out of */}
       <group ref={first} position={[OX, 0, 0]}>
-        <group ref={(el) => void (near.current[0] = el)}>
-          <group ref={grown}>
-            <Upright apart={apart} />
-          </group>
+        <group ref={grown}>
+          <Upright apart={apart} turn={ribs} />
         </group>
-        <mesh ref={(el) => void (afar.current[0] = el)} geometry={g.hero} material={farOne} visible={false} castShadow receiveShadow />
       </group>
 
       <group ref={site} visible={false}>
@@ -560,16 +541,11 @@ export function SiteScene({ t = NEVER, open = OPENED, live }: { t?: Progress; op
         </group>
         {/* the next panel, the crane's */}
         <group ref={panel} position={[EX, EY, 0]} visible={false}>
-          <group ref={(el) => void (near.current[1] = el)}>
-            <Upright h={TALL} />
-            {RAILS.flatMap((y) => SCREWS_X.map((x) => <mesh key={`${x}${y}`} geometry={g.ferrule} material={m.ferrule} position={[x, y + SCREW_Y, -0.0016]} />))}
-          </group>
-          <mesh ref={(el) => void (afar.current[1] = el)} geometry={g.hero} material={farOne} visible={false} castShadow receiveShadow />
+          <Upright h={TALL} plain />
+          {RAILS.flatMap((y) => SCREWS_X.map((x) => <mesh key={`${x}${y}`} geometry={g.ferrule} material={m.ferrule} position={[x, y + SCREW_Y, -0.0016]} />))}
         </group>
-        <instancedMesh key={`r${compact}`} ref={ribsMesh} args={[g.ribs, group4, lots.ribs.length]} frustumCulled={false} castShadow receiveShadow />
-        <instancedMesh key={`f${compact}`} ref={farMesh} args={[g.far, groupFar, lots.ribs.length]} frustumCulled={false} castShadow receiveShadow visible={false} />
-        <instancedMesh key={`p${compact}`} ref={plainMesh} args={[g.plain, group4, lots.plain.length]} frustumCulled={false} castShadow receiveShadow />
-        <instancedMesh key={`d${compact}`} ref={doorMesh} args={[g.lintel, group4, lots.door.length]} frustumCulled={false} castShadow receiveShadow />
+        <instancedMesh ref={plainMesh} args={[g.plain, skins, lots.plain.length]} frustumCulled={false} castShadow receiveShadow />
+        <instancedMesh ref={doorMesh} args={[g.lintel, skins, lots.door.length]} frustumCulled={false} castShadow receiveShadow />
         <instancedMesh ref={cornerMesh} args={[g.corner, m.face, CORNERS.length]} frustumCulled={false} castShadow receiveShadow />
         {/* the rails and their brackets run on, and the scan that runs them (no shadow: it would run ahead of them) */}
         <mesh geometry={g.next} material={m.next} receiveShadow />
