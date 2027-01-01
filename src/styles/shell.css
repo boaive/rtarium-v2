@@ -758,7 +758,7 @@ html[data-ground='black'] .pin__text {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 12rem)) minmax(0, 1fr);
   gap: var(--s-5);
-  align-content: end;
+  align-content: start;
   padding-top: var(--s-5);
   border-top: 1.5px solid var(--black);
 }
@@ -800,17 +800,21 @@ html[data-ground='black'] .pin__text {
 }
 .footer__name {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-2);
+  container-type: inline-size;
 }
-/* the name at full width, in the same wide cut as the opening's */
+/* the name at full width, in the same wide cut as the opening's: its letters, 6.94 em from the R's edge to the M's, fill
+   the width between the page's margins at any size of window */
 .footer__word {
   font-family: var(--font-name);
-  font-size: clamp(2.4rem, 12.6vw, 14.4rem);
+  font-size: 12.6vw;
+  font-size: 14.4cqw;
   font-weight: 860;
   font-stretch: 150%;
   letter-spacing: -0.01em;
   line-height: 0.8;
-  margin-left: -0.03em;
+  margin-left: -0.069em;
   white-space: nowrap;
 }
 .footer__base {
@@ -833,5 +837,32 @@ html[data-ground='black'] .pin__text {
   .footer__legal {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+}
+/* a wide window: the way to reach us stays beside the line, never dropped under it */
+@media (min-width: 961px) {
+  .footer__top {
+    flex-wrap: nowrap;
+  }
+  .footer__reach {
+    flex: none;
+  }
+}
+/* a laptop's low window: drawn in, so the whole footer is one screen and its top is never under the header */
+@media (min-width: 961px) and (max-height: 820px) {
+  .footer__body {
+    gap: clamp(14px, 3.4vh, var(--s-6));
+    padding-top: calc(var(--nav-h) + 2.4vh);
+    padding-bottom: var(--s-4);
+  }
+  .footer__line {
+    font-size: clamp(1.4rem, min(3vw, 5.2vh), 3.4rem);
+  }
+  .footer__map {
+    padding-top: clamp(10px, 2.2vh, var(--s-5));
+  }
+  .footer__map a,
+  .footer__link {
+    padding: clamp(0px, 0.3vh, 4px) 0;
   }
 }

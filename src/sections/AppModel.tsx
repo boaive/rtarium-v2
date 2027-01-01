@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
 import { createBus, type Shot } from '../facade/three/kit'
@@ -6,11 +6,11 @@ import { HERO_TURN, ScrubRig } from '../facade/three/ScrubRig'
 import type { Progress } from '../facade/progress'
 import { HeroPanel as FacadePanel } from '../facade/three/HeroPanel'
 import { FloorHero } from '../flooring/three/FloorHero'
-import { HERO_TARGET, HeroPanel as WallPanel } from '../walls/three/HeroPanel'
+import { STAND_TARGET, StandingPanel } from '../walls/three/StandingPanel'
 
 /**
  * A phone's Home: the chosen application's model, the one its own page opens on (the façade's panel cast over its mesh,
- * the flooring's floor laid, the wall panel dividing round its core), in one canvas that stays put while the model in it
+ * the flooring's floor laid, the insulated wall panel standing, its skins off its core and back), in one canvas that stays put while the model in it
  * changes, the camera gliding from one to the next and turning slowly either side as every page's opening does
  * (HERO_TURN). Its own chunk: Home loads it only once the applications come near.
  */
@@ -22,10 +22,8 @@ const SHOTS: Record<string, Shot> = {
   // (each whole in the middle of its card's window, its shadow included: none cut by the window's edge)
   facade: { target: [0.02, -0.02, 0], dist: 1.72 * 1.7 * FIT * 1.3, azim: 42, elev: 16, frame: [0.47, 0.52] },
   flooring: { target: [0.02, -0.02, 0], dist: 2.6 * 1.7 * FIT * 0.78, azim: 36, elev: 28, frame: [0.5, 0.54] },
-  // (drawn back a touch and left of middle: the long panel stays inside the window all through its turn, in the card's film)
-  walls: { target: HERO_TARGET, dist: 10.4 * FIT * 1.38 * 1.2, azim: 44, elev: 24, frame: [0.44, 0.54] },
+  walls: { target: STAND_TARGET, dist: 11.6, azim: 34, elev: 13, frame: [0.45, 0.52] },
 }
-const noPhase = () => {}
 
 /** how long after the model is in that its picture is taken (ms): its opening has played out and its camera settled */
 const SHOT_AFTER = 3000
@@ -52,7 +50,6 @@ function Snapshot({ onShot }: { onShot: (url: string) => void }) {
 export default function AppModel({ id, play, live, still, onShot, film = false }: { id: string; play: boolean; live: { current: boolean }; still: string; onShot?: (url: string) => void; /** drawn a frame at a time for the card's film (src/dev/FilmCard.tsx) */ film?: boolean }) {
   const bus = useMemo(createBus, [])
   const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
-  const zoom = useRef(0)
   const shot = SHOTS[id] ?? SHOTS.facade
   return (
     <Stage3D shadows keyLight={false} film={film} fallback={<img className="apps__still" src={still} alt="" />}>
@@ -64,8 +61,9 @@ export default function AppModel({ id, play, live, still, onShot, film = false }
       {onShot && <Snapshot onShot={onShot} />}
       {id === 'walls' ? (
         <>
-          <MovingKeyLight focus={HERO_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-          <WallPanel key="walls" bus={bus} live={live} onPhase={noPhase} zoom={zoom} />
+          {/* (high, so the panel's shadow stays short, inside the card's window) */}
+          <MovingKeyLight focus={STAND_TARGET} reach={3.2} offset={[-1.5, 9, 4.2]} />
+          <StandingPanel key="walls" live={live} />
         </>
       ) : id === 'flooring' ? (
         <>

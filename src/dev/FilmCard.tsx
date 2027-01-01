@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { advance } from '@react-three/fiber'
 import AppModel from '../sections/AppModel'
 import { HERO_TURN } from '../facade/three/ScrubRig'
+import { STAND_LOOP } from '../walls/three/StandingPanel'
 
 /**
  * Development only (`/__film-card?id=facade|flooring|walls`): a phone's Home card model (AppModel, as the card draws it)
@@ -11,7 +12,7 @@ import { HERO_TURN } from '../facade/three/ScrubRig'
  *
  * The opening plays first, out of the film (as it does on a phone, behind the loading screen); the film is the turn after
  * it, one whole loop, so the video loops without a seam: the turn's one period (HERO_TURN), and for the wall panel its
- * own loop (16.6 s) twice with the turn slowed to that length.
+ * own loop (13 s) twice, the same length.
  *
  * Everything that moves is on the film's clock: R3F's `advance(seconds)` for the scene, `window.__turnAt` for the turn,
  * and performance.now (the panels' slight bob) while it records.
@@ -25,9 +26,11 @@ declare global {
 }
 
 /** each film's length (s): a whole number of every loop in it */
-const LENGTH: Record<string, number> = { facade: HERO_TURN.period, flooring: HERO_TURN.period, walls: 16.6 * 2 }
+const LENGTH: Record<string, number> = { facade: HERO_TURN.period, flooring: HERO_TURN.period, walls: STAND_LOOP * 2 }
 /** how long the opening runs before the film starts (s): it has played out and the camera has settled */
 const WARM = 9
+/** (the wall panel: until its skins stand off its core, so the film's first frame, its poster, shows its three layers) */
+const WARM_OF: Record<string, number> = { walls: STAND_LOOP + 5 }
 
 /** the card window's ground (more-cards.css `.ways__model`: radial-gradient(90% 70% at 50% 28%, #fff 0%, #f2f1ee 72%)) */
 function ground(g: CanvasRenderingContext2D, w: number, h: number) {
@@ -51,6 +54,7 @@ export default function FilmCard() {
   const id = new URLSearchParams(window.location.search).get('id') ?? 'facade'
   const live = useMemo(() => ({ current: true }), [])
   const length = LENGTH[id] ?? LENGTH.facade
+  const warm = WARM_OF[id] ?? WARM
 
   useEffect(() => {
     const real = performance.now.bind(performance)
@@ -60,14 +64,14 @@ export default function FilmCard() {
     window.__turnAt = 0
     window.__cardFilm = {
       length,
-      warm: WARM,
+      warm,
       ready: () => !!document.querySelector('.fc-canvas canvas'),
       /** the frame `seconds` from the opening's start */
       /** (`take`: the frame as a PNG data URL, the window's ground under the scene, read in the same task it is drawn in) */
       frame: async (seconds: number, take = false) => {
         // (a far-off start for the bob's clock, so it is no different from a visit's)
         virt = 1e6 + seconds * 1000
-        const s = Math.max(0, seconds - WARM)
+        const s = Math.max(0, seconds - warm)
         window.__turnAt = (s * HERO_TURN.period) / length
         await raf()
         advance(seconds)
@@ -88,7 +92,7 @@ export default function FilmCard() {
       delete window.__cardFilm
       delete window.__turnAt
     }
-  }, [length])
+  }, [length, warm])
 
   return (
     <div

@@ -246,28 +246,6 @@ export function ferruleGeometry(len: number) {
   return standOnZ(g, h)
 }
 
-/** the basalt yarn tying a ferrule's foot to the mesh: three crossed loops round the sleeve, two tails along the mesh (as the shoot) */
-export function ferruleTieGeometry(len: number) {
-  const parts: THREE.BufferGeometry[] = []
-  for (let k = 0; k < 3; k++) {
-    const t = new THREE.TorusGeometry(0.0089 + k * 0.0004, 0.0007, 6, 32)
-    t.rotateX(Math.PI / 2 + (k - 1) * 0.18)
-    t.rotateZ((k - 1) * 0.22)
-    t.translate(0, 0.0028 + k * 0.0013, 0)
-    parts.push(t.toNonIndexed())
-    t.dispose()
-  }
-  for (const sgn of [1, -1]) {
-    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(sgn * 0.0089, 0.0028, 0), new THREE.Vector3(sgn * 0.016, 0.0016, sgn * 0.004), new THREE.Vector3(sgn * 0.026, 0.0008, sgn * 0.003)])
-    const tube = new THREE.TubeGeometry(c, 12, 0.0006, 5)
-    parts.push(tube.toNonIndexed())
-    tube.dispose()
-  }
-  const g = mergeGeometries(parts)!
-  parts.forEach((x) => x.dispose())
-  return standOnZ(g, len)
-}
-
 /** the threaded mouth of a ferrule, or a tie hole, seen in the face: a dark disc */
 export function mouthGeometry(r: number) {
   return new THREE.CircleGeometry(r, 24)
@@ -276,28 +254,6 @@ export function mouthGeometry(r: number) {
 /** a lifting hole's sleeve (20 mm across) through a layer, `t` thick, centred */
 export function sleeveGeometry(t: number) {
   const g = new THREE.CylinderGeometry(10 * MM, 10 * MM, t, 20, 1, true)
-  g.rotateX(Math.PI / 2)
-  return g
-}
-
-/**
- * A forged eye bolt for lifting, as the shoot and the promo film have it: a ring on a neck and collar, a threaded shank
- * below. Its collar's underside is at the origin (it sits on the panel's face), the ring standing along +z, the shank
- * reaching 20 mm back into the ferrule.
- */
-export function eyeBoltGeometry() {
-  const ring = new THREE.TorusGeometry(0.016, 0.0046, 12, 36)
-  ring.translate(0, 0.016 + 0.0046 + 0.006, 0)
-  const neck = new THREE.CylinderGeometry(0.0062, 0.0075, 0.009, 20)
-  neck.translate(0, 0.0045 + 0.0012, 0)
-  const collar = new THREE.CylinderGeometry(0.011, 0.011, 0.0024, 28)
-  collar.translate(0, 0.0012, 0)
-  const shank = new THREE.CylinderGeometry(0.0047, 0.0047, 0.02, 14)
-  shank.translate(0, -0.01, 0)
-  const parts = [ring, neck, collar, shank]
-  const g = mergeGeometries(parts.map((x) => x.toNonIndexed()))!
-  parts.forEach((x) => x.dispose())
-  // standing along +z, the collar's underside at z = 0
   g.rotateX(Math.PI / 2)
   return g
 }

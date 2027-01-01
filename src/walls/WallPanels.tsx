@@ -1,51 +1,53 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import '../facade/facade.css'
 import '../facade/unitized.css'
 import '../facade/overview.css'
 import '../facade/overview-mobile.css'
+import '../facade/rainscreen.css'
 import './walls.css'
 import { setShared, type Ground } from '../three/stageStore'
 import { FacadePage, usePageMeta } from '../facade/Shell'
 import { usePageSteps } from '../facade/pageSteps'
 import { useIsCompact } from '../lib/motion'
-import { Hero } from './Hero'
-import { Story } from './Story'
-import { Answers } from './Answers'
+import { Opening } from './Opening'
+import { Comforts } from './Comforts'
+import { Muscle } from './Muscle'
 import { Say } from '../components/Say'
 import { Panels } from './Panels'
+import { Finishes } from './Finishes'
 import { Streams, SystemRoute } from './Streams'
-import { PAIRED, SOLID, STREAMS } from './content'
+import { MUSCLE, STREAMS, THREE_IN_ONE, WALLS } from './content'
 import { useRoute } from '../lib/router'
 
 /**
- * Wall Panels: one page, one continuous scroll, the grounds taking turns as on the other pages:
+ * Insulated Curtain Walls (the Wall Panels page): one page, one continuous scroll, after the client's copy (20 Dec
+ * 2026) and the owner's reviews (22 and 23 Dec 2026), the grounds taking turns as on the other pages:
  *
- *   the opening    yellow: one panel, a storey high, going from 30 mm solid to 100 mm SIP and back
- *   two walls      the Façade overview's story: the precast concrete wall and the insulated metal
- *                  panel, each struck as it goes, then RTARIUM's own layout (concrete muscle, cladding speed)
- *   the answers    yellow, pinned: the client's six points over one scene of panels between two columns
- *   solid panel    black: its promise, the site's statement
- *   solid parts    yellow, pinned, in a studio box: the solid panel opening, its parts a step each on the bar
- *   SIP panel      black: its promise
- *   SIP parts      yellow, pinned: the solid panel taking its core and opening as the SIP panel, its parts the same way
- *   streams        warm white: choose a stream; its building drawn as the panels go on; its case study
+ *   the opening        yellow: one panel, upright, the brochure's, its skins standing off its insulation and closing again
+ *   1 the approach     warm white, held still through four steps, a scroll each, as the Stud Frame page's On site: a low
+ *                      concrete hall drawn in line comes out of that panel, which keeps its place, its rails with it; the
+ *                      next is lifted on beside it; fixed from behind and sealed; the rest go up round it; the hall is
+ *                      finished
+ *                      then what the wall does for the building, yellow, as the Stud Frame page's "Built to breathe with
+ *                      the heat": heat, sound, fire, load, a listing each (a phone: one held black screen)
+ *   2 concrete muscle  black: its line; then the three impact tests, a card each, as the flooring's "Where the screed
+ *                      fails" (a phone: yellow to black, one held screen)
+ *   3 3-in-1           black: its line; yellow, pinned: the panel opened as its three layers; black: the brochure's two
+ *                      finishes, plain and decorative, side by side, to choose
+ *   4 built with them  warm white: choose a building; it is drawn as the panels go on; its case study
  *
  * Everything on the page moves with the scroll; only the 3D has motion of its own, in time.
  */
-/** the section whose run plays with the scroll itself, left to the scroll: the answers */
-const FREE = ['wall-answers']
+/** no section's run is left to the scroll here: each plays by itself, or a step a scroll */
 const NONE: string[] = []
 
 export default function WallPanels() {
   const { path } = useRoute()
   const stream = STREAMS.find((s) => s.path === path) ?? null
   usePageMeta(
-    stream ? `${stream.name} · Wall Panels` : 'Wall Panels',
-    stream?.description ??
-      'RTARIUM wall panels: 30 mm solid and 100 mm SIP insulated panels with 3D basalt mesh. Non-magnetic, fire-rated, interlocking on four sides, bolted not welded.',
+    stream ? `${stream.name} · ${WALLS.title}` : WALLS.title,
+    stream?.description ?? WALLS.description,
   )
-  const hero = useRef<HTMLElement>(null)
-  const story = useRef<HTMLElement>(null)
 
   // the header takes the ground of whatever is under it, the footer included
   useEffect(() => {
@@ -76,11 +78,9 @@ export default function WallPanels() {
     }
   }, [])
 
-  // one scroll, one step, the whole page through, as the façade pages (usePageSteps), the answers playing with the scroll
-  // (a phone plays its build's steps in a card by themselves, not with the scroll: nothing of it runs free there. Left
-  // free, its one stop and the free run's hold kept pulling the page back to its top)
+  // one scroll, one step, the whole page through, as the façade pages (usePageSteps)
   const compact = useIsCompact()
-  usePageSteps(compact ? NONE : FREE)
+  usePageSteps(NONE)
 
   // a system's own address: on a phone its own page; a wide screen, the page with that system chosen
   if (stream && compact)
@@ -91,26 +91,24 @@ export default function WallPanels() {
     )
   return (
     <FacadePage>
+      <Opening />
       <div className="fu" data-ground="yellow">
-        <Hero sectionRef={hero} />
-      </div>
-      <div className="fu" data-ground="yellow">
-        <Story sectionRef={story} />
-      </div>
-      <div className="fu" data-ground="yellow">
-        <Answers />
+        <Comforts />
       </div>
       <div className="fu" data-ground="black">
-        <Say kicker={SOLID.name} label={SOLID.name} text={SOLID.usp} />
+        <Say kicker={MUSCLE.title.replace('.', '')} label={MUSCLE.title} text={MUSCLE.line} />
       </div>
-      <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
-        <Panels which={30} />
+      <div className="fu" data-ground={compact ? 'yellow' : 'black'}>
+        <Muscle />
       </div>
       <div className="fu" data-ground="black">
-        <Say kicker={PAIRED.name} label={PAIRED.name} text={PAIRED.usp} />
+        <Say kicker={THREE_IN_ONE.kicker} label={THREE_IN_ONE.kicker} text={THREE_IN_ONE.text} />
       </div>
       <div className="fu" data-ground={compact ? 'light' : 'yellow'}>
         <Panels which={100} />
+      </div>
+      <div className="fu" data-ground="black">
+        <Finishes />
       </div>
       <div className="fu" data-ground="light">
         <Streams initial={stream?.id ?? null} />

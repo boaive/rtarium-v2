@@ -490,3 +490,120 @@ leaves a burst until its panel has closed (or, going back, opened): `data-busy` 
 A part picked while the burst stood still was not drawn until something else moved (the canvas draws only when asked):
 it now asks, so the part lights and its number comes up at once, every time. The black statement screens (`Say`) hold the
 page, the same way, until their words have arrived (0.2 s, then 95 ms a word, 0.62 s each).
+
+## Wall Panels becomes Insulated Curtain Walls (20 December 2026)
+
+Source: the client's two PDFs of 20 December 2026, "Changes to the WALL PANELS page" (copy, six sections, page meta) and
+"Insulated Wall Panel - Curtain Wall - Data Sheet" (figures). Branch `rtarium-corrections`. The menu label, the address
+(`/wall-panels`) and the enquiry form's "Wall Panels" stay: the page still covers the solid panels, and the ad platforms'
+area name is built on it.
+
+| Section | Here |
+|---|---|
+| Opening | `Hero`, `HeroPanel insulated`: the insulated panel alone, its decorative face to the front, its layers standing off each other and closing |
+| 1 A smarter approach | `Answers` with `three/CurtainScene`: the hub's last panels lifted in, fixed from behind, then through the wall to the concrete inside and the four icons. The old six slides and the story's three blocks are gone |
+| 2 The concrete muscle | `Muscle`, `three/TestsTrio`: the three tests, each shown as it is made |
+| 3 3-in-1 | `Say`, `Panels which={100}` as three layers (it turns about for its inner face), `Performance` |
+| 4 Factory precision | `Precision`, `three/CaliperScene`: 100.0 mm |
+| 5 Solid wall panels | `Partitions`, then `Panels which={30}` |
+| 6 Built with insulated curtain walls | `Streams`: two tiles. The hub (6 m) and the steel portal (5.4 m eaves) clad in insulated panels one high, fixed back to the frame's beams; affordable housing retired, its address redirected (`RETIRED` in `scripts/seo-pages.mjs`) |
+
+**Owner's decisions (20 December 2026):** the impact results are held until there is a laboratory report on the RTARIUM
+panel (`Test.result` in `walls/content.ts` is where they go); the panel is 100 mm; the exploded views stay; the scene is
+live 3D.
+
+**To confirm with the client** (shown under `?review`): the R-value, STC or Rw, the fire class, the anchor figures and the
+weight for this panel, 6 m and the width, the solid panel's fire and sound. **Stand-ins:** the fluted finish
+(`three/finish.ts`) and the bracket in the scene.
+
+## The brochures' models and figures (21 December 2026)
+
+Source: the RTARIUM brochures (detailed, 28 pages, and lean, 18 pages, FINAL, December 2026), with the two PDFs of
+20 December. Branch `Changes`, built on `rtarium-corrections` with `main` merged in.
+
+**Owner's decisions (21 December 2026):** the brochure's figures throughout where they and the data sheet differ: panels
+up to 5.8 m long and 1.2 m wide, in 50, 75 or 100 mm, about 66–67 kg/m² (the thermal, sound, fire and anchor figures stay
+the data sheet's, for the 100 mm panel); the impact results stay held; two case studies, as before.
+
+| What | Here |
+|---|---|
+| Figures | `walls/content.ts` (PAIRED, PERFORMANCE, PRECISION, SIZES), `scripts/seo-pages.mjs`; in 3D, panels 1.2 m wide (`buildings.ts`: PANEL_W) and the hub's walls 5.8 m |
+| Plain or decorative (brochure "Wall panels"; made again on 21 December, below) | `Finishes`, built from `three/brochure.ts` (two 15 mm skins, a cream core, the fluted face modelled: 50 mm rib, 8 mm proud) |
+| The fluted face, modelled | the opening's panel (`HeroPanel`) and the 3-in-1 outer layer (`PanelPiece`); buildings seen whole keep the shader, at the same rib |
+| Flushed mounting (brochure "Slim insulated walls") | `three/CurtainScene`: galvanised Z purlins all round, stainless L-brackets on their top flange, an M8 cap screw from behind into the cast-in ferrule |
+| 50, 75 or 100 mm; 5.8 × 1.2 m beside a person | `Sizes`, `three/SizesScene`, its scale drawn in SVG |
+| Cast in, lift, bolt from behind (brochure "Fixed from behind") | `Fixing`, `three/FixingTrio`: one canvas over three yellow discs |
+
+Where there is no 3D, the three new sections show stills (`public/img/walls/sizes.webp`, `fixing.webp`),
+made with `scripts/still-record.mjs` (Edge's own WebP; no ffmpeg).
+
+**Still to do:** the fallback films recorded before this round (`public/video/fallback/wp-*`, and the stills
+`public/img/walls/streams/*.webp`) show the 600 mm panels, the 6 m hub and the old bracket. They are recorded with
+`scripts/film-record.mjs`, which needs ffmpeg, not installed on the machine this round was made on.
+
+## The building out of the panel, the comforts, the tests, the finishes (21 and 22 December 2026)
+
+Owner's review of the page, with screenshots. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The opening's panel upright, its middle layer like concrete | `Hero`, `three/StandingPanel` (a phone's); a wide screen's is the building's own first panel |
+| The next section's building to grow out of it, stitched to it; and to look real | `Opening`: one pinned stage under the opening and the approach; `three/CurtainScene` (`open`, the growth's clock), `three/Grown` (each part's way in), `three/hubSite` (coping, docks, roof, lorry, slab), `three/finish.ts` `wallSkin` (joints, tone by panel, weathering) |
+| Heat, sound, fire and load told as the Façade's "1 steel bar, 2 GFRC", all in the first's colours, all as quiet as its hot and cool air | `Comforts` on `Lineage` (`steady`), `three/ComfortScene`: streams of light along fine lines |
+| The impact tests as the Stud Frame's "Built to breathe with the heat" | `Muscle` on `facade/Listings` (the Stud Frame's own section, now shared), `three/TestScene`, its move played by the scroll. No result is drawn |
+| Plain or decorative as Home's three elements, with buttons | `Finishes`, `three/FinishStack` |
+
+**Canvases.** A phone's browser keeps eight live 3D contexts, a computer's sixteen. A story's boxes are let go once far
+behind (`Stage3D release`). On a phone the page has eight: the tests are drawn in lines, `Sizes` and `Fixing` are pictures.
+
+**With no 3D** the new sections show pictures (`public/img/walls/approach-*`, `comfort-*`, `test-*`, `finish-*`,
+`panel-upright`). The films `wp-hero*`, `wp-answers*` and `wp-tests-wide` are no longer used; the other `wp-` films still show
+the panels as they were before this round (they need ffmpeg to record again).
+
+## The Wall Panels page, reviewed again (22 December 2026, evening)
+
+Owner's nine points. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The building in a box | `Opening`/`.wp-box`: closes round it as it grows out of the panel; `CurtainScene` is cropped to it (`boxAt`), its whole yard inside (`BOXED`) |
+| The shelves inside, picture and words, gone | `ANSWERS` is two steps; the way through the wall and the inner face are out of `CurtainScene` |
+| Hot, cool and fire as the Stud Frame's breeze, in their own colours | `ComfortScene`: `Air` (fine straight streaks) |
+| Sound as blue convex lines passing | `ComfortScene`: `Sound` |
+| The load, minimal | `ComfortScene`: `Load`, one weight on one bolt in its ferrule |
+| The impacts in "Where the screed fails" layout | `Muscle` on `FailGrid` (flooring/FailCards); a phone keeps its held screen in that style |
+| The two finishes as just the panel | `three/FinishPanel` (was `FinishStack`) |
+| Removed | Performance at a glance, Factory precision, Fixed from behind, Solid wall panels (both screens). The data-sheet figures stay in the technical sheet and the four comforts |
+
+The stills for no 3D were taken again. No longer used: the films `wp-precision*`, `wp-panel30*`, `wp-answers*`.
+
+## The brochure's panel, and on site in line (23 December 2026)
+
+Owner's review, with five reference pictures. Branch `Changes`.
+
+| Asked | Here |
+|---|---|
+| The brochure's panel in the opening and wherever a panel is shown | `three/Upright`, `three/kit.ts` (`tex/cast.webp`, a grey cast concrete, vertical ribs and a cream core): the opening, the site, the comforts, the finishes, the tests, the 3-in-1 panel, the case studies' buildings, Home's card |
+| The second section as the Stud Frame's "On site", its animations stitched, a wireframe building, on white | `Site`, `three/SiteScene`, `three/site.ts`: six steps on the page's warm white. On a wide screen one pinned stage (`Opening`) carries the opening's panel into the first step: it closes, and is the one the crane lifts |
+| Hot and cool air, sound, fire and load redrawn | `ComfortScene`; drawn again in the second review below |
+| Plain or decorative with the reference's panels | `three/FinishPanel`: the two side by side, the one chosen forward and lit |
+| Removed | "Slim insulated walls" (`Sizes`, `three/SizesScene`), and what the section before `Site` was made of: `Answers`, `three/CurtainScene`, `three/Grown`, `three/hubSite`, with their pictures and films (`approach-*`, `answer-step-*`, `wp-answers*`) |
+
+The stills for no 3D, Home's card film and the `wp-` films still in use were recorded again.
+
+### Second review, the same day
+
+| Asked | Here |
+|---|---|
+| The second section's building simpler, as the reference photograph | `three/site.ts`: one low, long hall, 18 by 7.2 m, of plain 5.8 m panels from kerb to coping, dark sealed joints, a louvre high on a few, one grey door with a lamp; its middle bay ribbed. A light steel frame in line first. The opening's panel grows to 5.8 m as it goes over to it |
+| Hot and cool air as soft, thin lines | `ComfortScene` (`Strokes`): fine warm lines drift to the outer face, turn up it and fade; cool ones go round the room and stay in it |
+| A speaker as the sound's source | The speaker symbol at the left; fine waves leave it, are sent back faint, and hardly pass |
+| The fire from a shorted wire | A broken cable: current runs to the break, it arcs and sparks, and the fire starts there as the page scrolls |
+| These sections in the Stud Frame's layout | `Comforts` now uses `facade/Listings` (`Listing.labels` is new: words on a listing's 3D). A phone: `ListingScreen` with `ComfortDrawings`, in line, so the page stays within a phone's canvases |
+| The statement screens as text that flows in | `components/Say`: the words come in each time the screen is come to, once it is mostly in view, the small line above them too |
+| The footer | `shell.css`, every page's: the name is the full width at any window size, and on a laptop's height the footer is one screen, so the header no longer covers its headline |
+| Sections arriving without a pause | `three/Asleep`: on a wide screen a scene is drawn only within a screen or so of its section, each frame sent to the graphics card at once. The finishes used to stop the page for some 0.9 s as they arrived, and no longer do; the longest left on a whole walk of the page is about 0.2 s. `Listings` rests while it is off the screen |
+| No 3D, on a wide screen | The building's six steps are pictures now (`site-wide-*`), changing with the bar |
+| Plain or decorative: one panel, changing from the bottom | `FinishPanel` is one panel now. Its ribs rise out of the smooth concrete from its foot to its head, or sink back the same way (`three/grow.ts`: the relief itself grows, with its shade and its shadow); changed back half way, it goes back down. With no 3D, the two stills change over the same way |
+
+`comfort-*`, `site-*` stills taken again. Data sheet figures and copy unchanged.

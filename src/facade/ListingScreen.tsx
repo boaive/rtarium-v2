@@ -28,7 +28,9 @@ export interface ListingPoint {
   head?: string
   /** what it is, small under its number at the foot (the wide screen's row: 'Water damage · Eliminated') */
   tag?: string
-  Scene: ComponentType<{ t: Progress; bus: LabelBus; live: { current: boolean }; compact: boolean }>
+  Scene?: ComponentType<{ t: Progress; bus: LabelBus; live: { current: boolean }; compact: boolean }>
+  /** drawn in lines instead, on no canvas (a page already at the browser's limit of them: Wall Panels' impact tests) */
+  Drawing?: ComponentType<{ t: Progress; on: boolean }>
   labels?: LabelSpec[]
   /**
    * snap: where its scene rests, a swipe each (shares of its move); by default one, played out ([1]). The barrier's first:
@@ -44,7 +46,13 @@ const MOVE: [number, number] = [0.05, 0.75]
 
 function Layer({ point, t, live, on, shadows, fallback }: { point: ListingPoint; t: Progress; live: { current: boolean }; on: boolean; shadows: boolean; fallback?: ReactNode }) {
   const bus = useMemo(createBus, [])
-  const { Scene } = point
+  const { Scene, Drawing } = point
+  if (Drawing || !Scene)
+    return (
+      <div className={`fls__layer ${on ? 'is-on' : ''}`} aria-hidden="true">
+        {Drawing && <Drawing t={t} on={on} />}
+      </div>
+    )
   return (
     <div className={`fls__layer ${on ? 'is-on' : ''}`} aria-hidden="true">
       <Stage3D shadows={shadows} keyLight={false} fallback={fallback}>

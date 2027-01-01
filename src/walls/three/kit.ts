@@ -93,35 +93,50 @@ export function slabs(parts: THREE.BufferGeometry[], axis: 'x' | 'y' | 'z' = 'z'
   return g
 }
 
-/* ---- the panels' own surface: a concrete wall's ------------------------------------------------ */
+/* ---- the panels' own surface: the brochure's cast concrete ---------------------------------------- */
 
 /**
- * Seamless maps of a plain concrete wall's skin (owner, 2 Nov 2026: "how a normal concrete wall's outer layer looks"):
- * a neutral grey with cloudy tone, fine sand, aggregate specks and open bug holes, and the sandier cast edge; each with
- * its relief as a normal map. One set serves both faces (the outer one a little darker and deeper), so they stay light.
+ * The panel as the RTARIUM brochure renders it ("Slim insulated walls"; owner, 23 Dec 2026: "use this type of panel ...
+ * wherever a panel is present"): a smooth cast concrete, a warm grey with a soft cloud in it, no pores and no specks; its
+ * cut edges a shade deeper; the insulation between its skins a clean cream. One small seamless map serves every face (a
+ * light grey, so the colour is the material's own).
  */
-export const TEXTURES = ['/img/walls/tex/face.jpg', '/img/walls/tex/face-n.jpg', '/img/walls/tex/edge.jpg', '/img/walls/tex/edge-n.jpg']
+export const TEXTURES = ['/img/walls/tex/cast.webp']
+/** its colours, under the site's studio light: the faces; the cut edges; the insulation */
+export const CONCRETE = { face: '#cbc6c1', edge: '#aca7a1', core: '#f6e7c6' } as const
 
 export interface WallTextures {
+  /** the faces' cloud, 1.7 m to the tile */
   face: THREE.Texture
-  faceN: THREE.Texture
+  /** the same on the cut edges and the insulation, finer */
   edge: THREE.Texture
-  edgeN: THREE.Texture
 }
 
-/** the face (0.75 m to the tile) and the cast edge (a quarter metre) */
 export function useWallTextures(): WallTextures {
-  const [face, faceN, edge, edgeN] = useTexture(TEXTURES)
+  const [cast] = useTexture(TEXTURES)
   return useMemo(() => {
-    for (const t of [face, faceN, edge, edgeN]) {
+    const at = (t: THREE.Texture, metres: number) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping
       t.anisotropy = 4
+      t.colorSpace = THREE.SRGBColorSpace
+      t.repeat.setScalar(1 / metres)
+      t.needsUpdate = true
+      return t
     }
-    for (const t of [face, edge]) t.colorSpace = THREE.SRGBColorSpace
-    for (const t of [face, faceN]) t.repeat.set(4 / 3, 4 / 3)
-    for (const t of [edge, edgeN]) t.repeat.set(4, 4)
-    return { face, faceN, edge, edgeN }
-  }, [face, faceN, edge, edgeN])
+    return { face: at(cast, 1.7), edge: at(cast.clone(), 0.6) }
+  }, [cast])
+}
+
+/** the three materials a panel is made of: `ribs` is the decorative face's (its grooves shaded: brochure.ts, flutedFace) */
+export function castKit(tex: WallTextures, p: THREE.MeshStandardMaterialParameters = {}) {
+  const std = (q: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.7, ...q, ...p })
+  return {
+    face: std({ color: CONCRETE.face, map: tex.face }),
+    ribs: std({ color: CONCRETE.face, map: tex.face, vertexColors: true }),
+    edge: std({ color: CONCRETE.edge, map: tex.edge, roughness: 0.95 }),
+    // (a little of its cream given off, so it stays cream on the side away from the light, as the brochure's does)
+    core: std({ color: CONCRETE.core, map: tex.edge, roughness: 1, emissive: CONCRETE.core, emissiveIntensity: 0.16 }),
+  }
 }
 
 /** the GI tie-clip: a 2 mm plate, 76 × 20 mm, a lug at each end with its hole; long axis along z, flat in y-z */
@@ -181,18 +196,18 @@ export function ferruleBody(len: number) {
 }
 
 export interface WallKit {
-  /** the cast concrete: a warm grey, smooth from the mould (the inner face) */
+  /** the cast concrete: a warm grey, smooth from the mould */
   concrete: THREE.MeshStandardMaterial
-  /** the cast edges and cuts: rougher, a little darker, with open pores */
+  /** the cast edges and cuts: a shade darker */
   edge: THREE.MeshStandardMaterial
-  /** the outer face: sandy and rough, its pores open */
+  /** the outer face: the same concrete */
   outer: THREE.MeshStandardMaterial
   /** the concrete round the meshes, which turns to a ghost when a panel is opened */
   zone: THREE.MeshStandardMaterial
   /** the rest of the panel beyond the piece, which fades when the piece is opened */
   rest: THREE.MeshStandardMaterial
   restCore: THREE.MeshStandardMaterial
-  /** the EPS/SPS core: white beads */
+  /** the insulation core: the brochure's cream */
   core: THREE.MeshStandardMaterial
   /** galvanised steel (the tie-clips), zinc-plated steel (the ferrules) */
   galv: THREE.MeshStandardMaterial
@@ -203,72 +218,26 @@ export interface WallKit {
   catcher: THREE.ShadowMaterial
 }
 
-/** the lightened copies of the photographs' maps (made once each, shared, never disposed with a kit) */
-const pales = new WeakMap<object, THREE.CanvasTexture>()
-const kept = new WeakSet<THREE.Texture>()
 /**
- * A concrete map taken up towards white, keeping `keep` of its darkness (its pores, specks and cloud stay, fainter): a
- * light-coloured concrete multiplies the map, and the photographs' grey would turn any light tint dull.
+ * The panels' materials. Given the concrete map (`useWallTextures`), the brochure's cast concrete; without it (a scene that
+ * never comes close) a fine grain of the same colour.
  */
-function pale(t: THREE.Texture, keep: number) {
-  const img = t.image as CanvasImageSource & { width: number; height: number }
-  let out = pales.get(img)
-  if (!out) {
-    const c = document.createElement('canvas')
-    c.width = img.width
-    c.height = img.height
-    const g = c.getContext('2d')!
-    g.drawImage(img, 0, 0)
-    const d = g.getImageData(0, 0, c.width, c.height)
-    for (let i = 0; i < d.data.length; i += 4) for (let k = 0; k < 3; k++) d.data[i + k] = 255 - (255 - d.data[i + k]) * keep
-    g.putImageData(d, 0, 0)
-    out = new THREE.CanvasTexture(c)
-    out.colorSpace = THREE.SRGBColorSpace
-    out.wrapS = out.wrapT = THREE.RepeatWrapping
-    out.anisotropy = t.anisotropy
-    out.repeat.copy(t.repeat)
-    pales.set(img, out)
-    kept.add(out)
-  }
-  return out
-}
-
-/**
- * The panels' materials. Given the concrete maps (`useWallTextures`), the faces wear a concrete wall's skin and the
- * edges the cast edge; without them (a scene that never comes close) a fine grain.
- *
- * `finish`: the panel as the page shows it on yellow, in a LIGHT PINK concrete (owner, 3 Nov 2026: graphite was "too
- * dark with yellow"), its maps' pores and specks kept; or the photographs' NATURAL grey, where the panel stands on black
- * (the story's boxes).
- */
-export function wallKit(tex?: WallTextures, finish: 'pink' | 'natural' = 'pink'): WallKit {
-  const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ transparent: true, ...p })
-  const g = finish === 'pink'
-  /** the pink: the maps taken up towards white and tinted, a little of the tint given off so it stays light in shade (the
-   *  edges a shade deeper, so the panel's outline reads) */
-  const tone = g ? { face: '#ffe3de', edge: '#f8d0ca', outer: '#fddcd7', zone: '#ffe6e2' } : { face: '#ffffff', edge: '#ffffff', outer: '#ecebe7', zone: '#f2efe9' }
-  const faceMap = tex && g ? pale(tex.face, 0.38) : tex?.face
-  const edgeMap = tex && g ? pale(tex.edge, 0.45) : tex?.edge
-  const glow = (m: THREE.Texture | undefined, c: string) => (g ? { emissive: c, emissiveMap: m ?? null, emissiveIntensity: 0.3 } : {})
-  const grain = () => (g ? grainTexture('#f9e1dd', 6400, [214, 242], 1) : grainTexture('#dcd6cb', 6400, [160, 224], 1))
-  const face = (p: THREE.MeshStandardMaterialParameters) =>
-    tex
-      ? std({ color: tone.face, map: faceMap, normalMap: tex.faceN, normalScale: new THREE.Vector2(1, 1), roughness: 0.9, ...glow(faceMap, '#fbd3cd'), ...p })
-      : std({ color: '#ffffff', map: grain(), roughness: 0.86, ...p })
+export function wallKit(tex?: WallTextures): WallKit {
+  const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.9, envMapIntensity: 0.7, ...p })
+  const grain = (c: string) => grainTexture(c, 2600, [178, 208], 1)
+  const face = (p: THREE.MeshStandardMaterialParameters = {}) => std(tex ? { color: CONCRETE.face, map: tex.face, ...p } : { color: '#ffffff', map: grain('#c4bfba'), ...p })
+  const edge = () => std({ color: CONCRETE.edge, map: tex?.edge ?? null, roughness: 0.95 })
+  const core = () => std({ color: CONCRETE.core, map: tex?.edge ?? null, roughness: 1, emissive: CONCRETE.core, emissiveIntensity: 0.12 })
   return {
-    concrete: face({}),
-    edge: tex
-      ? std({ color: tone.edge, map: edgeMap, normalMap: tex.edgeN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.95, ...glow(edgeMap, '#f0c3bc') })
-      : std({ color: g ? '#f8dfdb' : '#d2cbbf', map: grain(), roughness: 0.92 }),
-    outer: tex
-      ? std({ color: tone.outer, map: faceMap, normalMap: tex.faceN, normalScale: new THREE.Vector2(1.35, 1.35), roughness: 0.95, ...glow(faceMap, '#f8cdc7') })
-      : std({ color: g ? '#f8dfdb' : '#cfc8bb', map: grain(), roughness: 0.95 }),
-    zone: face({ color: tex ? tone.zone : g ? '#fbe6e2' : '#d3ccc0' }),
-    rest: face({}),
-    restCore: std({ color: '#f1efe8', map: grainTexture('#f1efe8', 9000, [196, 238], 3), roughness: 1 }),
-    core: std({ color: '#f1efe8', map: grainTexture('#f1efe8', 9000, [196, 238], 3), roughness: 1 }),
-    galv: std({ color: '#b4b9bd', metalness: 0.7, roughness: 0.34 }),
-    zinc: std({ color: '#c3c6c4', metalness: 0.75, roughness: 0.3 }),
+    concrete: face(),
+    edge: edge(),
+    outer: face(),
+    zone: face(),
+    rest: face(),
+    restCore: core(),
+    core: core(),
+    galv: std({ color: '#b4b9bd', metalness: 0.7, roughness: 0.34, envMapIntensity: 1 }),
+    zinc: std({ color: '#c3c6c4', metalness: 0.75, roughness: 0.3, envMapIntensity: 1 }),
     bore: new THREE.MeshBasicMaterial({ color: '#121212', transparent: true, toneMapped: false }),
     // 3 mm GRP rod: pale, as in the owner's photograph of the mesh
     grp: std({ color: '#e6d6a4', roughness: 0.45, emissive: '#2a2416' }),
@@ -277,7 +246,7 @@ export function wallKit(tex?: WallTextures, finish: 'pink' | 'natural' = 'pink')
 }
 
 /**
- * Disposes the kit's materials and the grain textures it made (the photographs' textures are shared, and kept). A
+ * Disposes the kit's materials and the grain textures it made (the concrete's own map is shared, and kept). A
  * scene may hand over its own kit with more in it (sets of materials for one mesh): those are walked too, and
  * anything that is not a material is left alone, so a cleanup never throws (a throw there takes the whole stage down).
  */
@@ -291,7 +260,7 @@ export function disposeWallKit(m: WallKit | Record<string, unknown>) {
     done.add(x)
     const map = (x as THREE.MeshStandardMaterial).map
     const url = (map?.image as HTMLImageElement | undefined)?.src ?? ''
-    if (map && !seen.has(map) && !kept.has(map) && ![...shared].some((u) => url.endsWith(u))) {
+    if (map && !seen.has(map) && ![...shared].some((u) => url.endsWith(u))) {
       seen.add(map)
       map.dispose()
     }

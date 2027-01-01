@@ -25,18 +25,16 @@ import { between, fit, type Box, type Room } from './fit'
 
 export const PIECE_LEN = 3.6
 
-/** the run, as fractions: when each thing happens (the marks come one by one over theirs) */
+/** the run, as fractions: when each thing happens */
 export const RUN_AT = {
   burst30: [0.03, 0.13],
   open30: [0.032, 0.07],
-  marks30: [0.15, 0.4],
   close30: [0.42, 0.5],
   divide: [0.51, 0.545],
   core: [0.545, 0.635],
   join: [0.635, 0.67],
   burst100: [0.68, 0.78],
   open100: [0.682, 0.72],
-  marks100: [0.8, 0.95],
   close100: [0.955, 0.995],
 } as const
 
@@ -46,15 +44,15 @@ export const STILL100 = 0.795
 
 /** the parts each panel's list marks, in its order (the list's rows and the model's anchors) */
 export const ORDER30 = ['pp-cover', 'pp-tie', 'pp-ferrule', 'pp-zone', 'pp-grp', 'pp-back']
-export const ORDER100 = ['pp-inner7', 'pp-ferrule100', 'pp-mesh6i', 'pp-rod', 'pp-cover2', 'pp-clip', 'pp-core', 'pp-outer']
-
-/** how far through a run of marks we are: the k-th of n comes up at its share */
-export const markAt = ([a, b]: readonly [number, number], n: number, k: number, p: number) => smooth(a + ((b - a) * k) / n, a + ((b - a) * (k + 0.35)) / n, p)
+export const ORDER100 = ['pp-outer', 'pp-core', 'pp-inner7']
+/** what is lit with a layer of the insulated panel: its inner leaf is its covers, its RTARIUM and the inserts it is mounted to by */
+const WITH: Record<string, string[]> = { 'pp-inner7': ['pp-inner7', 'pp-mesh6i', 'pp-cover2', 'pp-ferrule100'] }
+const IDS = [...new Set([...ORDER30, ...ORDER100, ...Object.values(WITH).flat()])]
 
 /** a straight ramp from a to b (the pose's eases are the layers' own, applied once) */
 const ramp = (a: number, b: number, v: number) => Math.min(1, Math.max(0, (v - a) / (b - a)))
 
-/** the piece's pose at `p` (0..1 of the run) */
+/** the piece's pose at `p` (0..1 of the run); what is lit on it is the stage's own (the part picked) */
 export function piecePoseAt(p: number, out: PiecePose) {
   const A = RUN_AT
   const b30 = ramp(A.burst30[0], A.burst30[1], p) * (1 - ramp(A.close30[0] + 0.02, A.close30[1], p))
@@ -69,17 +67,6 @@ export function piecePoseAt(p: number, out: PiecePose) {
   out.stage = Number.isFinite(st) ? st : stage
   out.burst = out.stage >= 3 ? b100 : b30
   out.open = out.stage >= 3 ? o100 : o30
-  // the marking: each part lit from its mark until the next one's, the last until it closes
-  const sip = out.stage >= 3
-  const order = sip ? ORDER100 : ORDER30
-  const marks = sip ? A.marks100 : A.marks30
-  const close = sip ? A.close100 : A.close30
-  for (const id of [...ORDER30, ...ORDER100]) out.lit[id] = 0
-  order.forEach((id, k) => {
-    const next = k < order.length - 1 ? markAt(marks, order.length, k + 1, p) : 0
-    out.lit[id] = markAt(marks, order.length, k, p) * (1 - next)
-  })
-  out.marking = markAt(marks, order.length, 0, p) * (1 - smooth(close[0], close[0] + 0.02, p))
   return out
 }
 
@@ -114,12 +101,12 @@ function turnedBox(zr: number, xr = 0): Box {
   return [lo.toArray() as [number, number, number], hi.toArray() as [number, number, number]]
 }
 const CENTRE = new THREE.Vector3(W2 / 2, L / 2, 0).applyQuaternion(TURN).toArray() as [number, number, number]
-/** what the camera frames: the panel whole; and burst, its layers' reach (30 mm: three layers and the ferrules; the SIP: seven) */
+/** what the camera frames: the panel whole; and burst, its layers' reach (30 mm: three layers and the ferrules; the insulated panel: seven, in its three) */
 const VIEW = {
   whole: { box: turnedBox(0.16), azim: 0, elev: 16, fill: 0.9 },
   open30: { box: turnedBox(0.78), azim: 0, elev: 16, fill: 0.96 },
   change: { box: turnedBox(0.4, W2 * 0.9), azim: 0, elev: 16, fill: 0.92 },
-  open100: { box: turnedBox(2.3), azim: 0, elev: 16, fill: 0.97 },
+  open100: { box: turnedBox(1.7), azim: 0, elev: 16, fill: 0.97 },
 }
 
 /** the floor, under the foot of the layer that reaches lowest */
@@ -136,6 +123,9 @@ export const PieceStage = memo(function PieceStage({ t, bus, room, focus, live, 
   const cur = useRef<Record<string, number> | null>(null)
   /** how lit each part is, and how far the rest have faded back: eased towards the part chosen */
   const held = useRef<{ lit: Record<string, number>; marking: number }>({ lit: {}, marking: 0 })
+  /** the panel turned about its middle, and how far it is round */
+  const spin = useRef<THREE.Group>(null)
+  const turnTo = useRef<number | null>(null)
 
   useEffect(() => {
     const on = () => invalidate()
@@ -153,6 +143,7 @@ export const PieceStage = memo(function PieceStage({ t, bus, room, focus, live, 
 
   useFrame((_, delta) => {
     const p = Math.max(0, Math.min(1, t.value))
+    const A = RUN_AT
     piecePoseAt(p, pose.current)
     // the part chosen stays whole, the rest fade back
     const on = focus.current
@@ -164,10 +155,21 @@ export const PieceStage = memo(function PieceStage({ t, bus, room, focus, live, 
       return next
     }
     const h = held.current
-    for (const id of [...ORDER30, ...ORDER100]) pose.current.lit[id] = h.lit[id] = toward(h.lit[id] ?? 0, id === on ? 1 : 0)
+    const lit = on ? (WITH[on] ?? [on]) : []
+    for (const id of IDS) pose.current.lit[id] = h.lit[id] = toward(h.lit[id] ?? 0, lit.includes(id) ? 1 : 0)
+    // the insulated panel stands with its outside to the front, its layers outside in; its inner face picked, it turns
+    // about to show it
+    const sp = spin.current
+    if (sp) {
+      const to = p >= A.join[1] && on !== 'pp-inner7' ? Math.PI : 0
+      turnTo.current ??= to
+      const d = to - turnTo.current
+      turnTo.current = reduced || Math.abs(d) < 1e-3 ? to : turnTo.current + d * (1 - Math.exp(-4.2 * Math.min(delta, 1 / 20)))
+      if (turnTo.current !== to && live.current) invalidate()
+      sp.rotation.y = turnTo.current
+    }
     pose.current.marking = h.marking = toward(h.marking, on ? 1 : 0)
     if (fading && live.current) invalidate()
-    const A = RUN_AT
     // the camera: whole → opened → whole → the change → whole → opened → whole, eased between
     const aspect = size.width / Math.max(1, size.height)
     const shotOf = (v: (typeof VIEW)[keyof typeof VIEW]) => fit(v.box, v.azim, v.elev, room.current, aspect, v.fill)
@@ -209,8 +211,10 @@ export const PieceStage = memo(function PieceStage({ t, bus, room, focus, live, 
         <shadowMaterial color="#000000" opacity={0.42} transparent depthWrite={false} />
       </mesh>
       <group quaternion={TURN}>
-        <group scale={[1, 1, THICK]}>
-          <PanelPiece len={L} pose={pose} bus={bus} wide={ACROSS} dark faint={floor === 'light'} />
+        <group ref={spin} position={[W2 / 2, 0, 0]}>
+          <group position={[-W2 / 2, 0, 0]} scale={[1, 1, THICK]}>
+            <PanelPiece len={L} pose={pose} bus={bus} wide={ACROSS} dark faint={floor === 'light'} />
+          </group>
         </group>
       </group>
     </group>

@@ -70,7 +70,7 @@ const LINES: [string, string[]][] = [
   ['/advanced-flooring/automated-warehouse', ['Clearing the aisles', 'Guiding the robots', 'Hardening the surface', 'Running jointless']],
   ['/advanced-flooring/semiconductor-plant', ['Sealing the cleanroom', 'Holding the line still', 'Calming the tremors', 'Guarding the yield']],
   ['/advanced-flooring', ['Laying the 3D mesh', 'Pouring the screed', 'Levelling the floor', 'Closing the joints']],
-  ['/wall-panels', ['Casting 30 mm panels', 'Setting the SIP core', 'Tying the leaves together', 'Raising the walls']],
+  ['/wall-panels', ['Casting thin concrete leaves', 'Setting the insulated core', 'Tying the leaves together', 'Raising the walls']],
   ['/', ['Weaving the basalt mesh', 'Tensioning the fibres', 'Setting the concrete', 'Building in 3D']],
 ]
 const linesFor = (path: string) => (LINES.find(([p]) => (p === '/' ? path === '/' : path === p || path.startsWith(`${p}/`))) ?? LINES[LINES.length - 1])[1]

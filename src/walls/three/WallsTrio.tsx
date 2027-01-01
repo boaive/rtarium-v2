@@ -7,9 +7,10 @@ import { merge } from '../../facade/three/unit/parts'
 import { prefersReducedMotion } from '../../lib/motion'
 import { buildingOf, type BuildId, type Building, type Mat } from './buildings'
 import { material } from './StreamScene'
+import { curtainFinish } from './finish'
 
 /**
- * The three streams' buildings side by side, finished, each above its column, as the other closes stand (the
+ * The streams' buildings side by side, finished, each above its column, as the other closes stand (the
  * flooring's trio: its camera, its light, its rise and its turn on hover). The parts are the builds' own, merged a set
  * for each material; the gable panels keep their cut tops.
  */
@@ -49,7 +50,9 @@ function shapes(b: Building) {
   const list = [...by.entries()].map(([mat, gs]) => {
     const g = merge(gs)
     gs.forEach((x) => x.dispose())
-    return { mat, g, m: material(mat, b.colors[mat] ?? '#cccccc') }
+    const m = material(mat, b.colors[mat] ?? '#cccccc')
+    // (stood about its middle: that is where its outside faces look away from)
+    return { mat, g, m: mat === 'insulated' && b.fluted ? curtainFinish(m, [0, 0]) : m }
   })
   return { list, w: hi[0] - lo[0], h: hi[1] - lo[1], d: hi[2] - lo[2] }
 }

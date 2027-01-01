@@ -57,8 +57,6 @@
 //   sc-threat       where yield is lost on a phone (FailCards: FailScreen), as aw-fail (--size 300x650)
 //   sc-build        how yield is maintained on a phone (semi/Stage: RunStations), as dc-build (--size 300x236)
 //   sc-frame        floor to facility on a phone (semi/FloorFrame: FrameStations), as dc-frame (--size 300x650)
-//   wp-hero         the Wall Panels opening (--size 300x650): the SIP panel held whole, through its height of scroll
-//   wp-answers      the Wall Panels answers' card on a phone (walls/Answers: RunStations), as dc-build (--size 300x236)
 //   wp-panel30, wp-panel100 the panels' cards on a phone (walls/Panels: PanelsPhone), on the grey card (--size 300x226)
 //   wp-<stream>     a stream's building in its card (walls/Streams: StreamsCards), as systems-<id> (--size 300x406)
 //
@@ -130,16 +128,13 @@ import { ThreatScene as ScThreatScene } from '../src/flooring/semi/three/ThreatS
 import { BuildScene as ScBuildScene } from '../src/flooring/semi/three/BuildScene'
 import { PHASES as SC_PHASES, PLAY as SC_PLAY } from '../src/flooring/semi/FloorFrame'
 import { FrameScene as ScFrameScene } from '../src/flooring/semi/three/FrameScene'
-import { shots as wpShots } from '../src/walls/Hero'
-import { HERO_SIP as WP_SIP, HERO_TARGET as WP_TARGET, HeroPanel as WpHeroPanel, LOOP as WP_LOOP } from '../src/walls/three/HeroPanel'
-import { PHONE_ZOOM as WP_ANSWER_ZOOM, STRETCH as WP_ANSWER_STRETCH } from '../src/walls/Answers'
-import { EnvelopeScene } from '../src/walls/three/EnvelopeScene'
-import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun } from '../src/walls/Panels'
+import { CellRig } from '../src/facade/three/CellRig'
+import { CLOSE_S as WP_CLOSE, OPEN_S as WP_OPEN, PARTS100 as WP_PARTS100, PARTS30 as WP_PARTS30, PanelRun as WpPanelRun, tAt as wpTAt } from '../src/walls/Panels'
 import { TRIO as WP_TRIO } from '../src/walls/Streams'
 import { STREAMS as WP_STREAMS } from '../src/walls/content'
 import { WallsTrio } from '../src/walls/three/WallsTrio'
 import { BurstUnit, burstShot } from '../src/facade/three/unit/BurstUnit'
-import { PieceStage, RUN_AT as WP_RUN_AT, STILL100 as WP_STILL100, STILL30 as WP_STILL30 } from '../src/walls/three/PieceStage'
+import { PieceStage } from '../src/walls/three/PieceStage'
 import { StreamScene } from '../src/walls/three/StreamScene'
 import { buildingOf, type BuildId } from '../src/walls/three/buildings'
 
@@ -965,72 +960,6 @@ function ScFrame() {
   )
 }
 
-/** the Wall Panels opening (walls/Hero.tsx): a phone holds the SIP panel whole (HERO_SIP), its float still (the film is
- * played by the scroll), through its height of scroll; it has no opening of its own */
-function WpHero() {
-  const shots = useMemo(() => {
-    const [a, b] = wpShots(!WIDE)
-    return [a, b] as [Shot, Shot]
-  }, [])
-  const still = useMemo(() => ({ current: false }), [])
-  const zoom = useMemo(() => ({ current: 0 }), [])
-  return (
-    <ScrollHero shots={shots} open={0}>
-      {(bus) => (
-        <>
-          <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-          <WpHeroPanel bus={bus} live={still} onPhase={() => {}} zoom={zoom} hold={WP_SIP} />
-        </>
-      )}
-    </ScrollHero>
-  )
-}
-
-/**
- * the Wall Panels opening on a wide screen: its panel's own loop in time (30 mm, in on the far end, the core going in,
- * the SIP panel, back to 30 mm: LOOP s), the camera following it in and out, at the top of the page; one whole loop, so
- * it loops without a seam (recorded at 25 fps, LOOP s being a whole number of frames there)
- */
-function WpHeroLoop() {
-  const [s0, s1, s2] = useMemo(() => wpShots(false), [])
-  const bus = useMemo(createBus, [])
-  const zoom = useMemo(() => ({ current: 0 }), [])
-  const live = useMemo(() => ({ current: true }), [])
-  const still = useMemo(() => ({ current: false }), [])
-  const progress = useMemo<Progress>(() => ({ value: 0, listeners: new Set() }), [])
-  const shotAt = useMemo(() => (p: number) => mixShot(mixShot(s0, s1, p), s2, zoom.current), [s0, s1, s2, zoom])
-  const step = useMemo(() => (seconds: number) => advance(seconds), [])
-  const clockAt = useMemo(() => (s: number) => s, [])
-  useFilm(WP_LOOP, 0, yellow, step, clockAt)
-  return (
-    <Frame background="#fdd001">
-      <Stage3D shadows keyLight={false} film>
-        <ScrubRig progress={progress} shotAt={shotAt} sway={0} live={still} aspect={1.6} />
-        <MovingKeyLight focus={WP_TARGET} reach={3.2} offset={[-4, 9, 6]} />
-        <WpHeroPanel bus={bus} live={live} onPhase={() => {}} zoom={zoom} />
-      </Stage3D>
-    </Frame>
-  )
-}
-
-/** the answers' card on a phone (walls/Answers: RunStations, on the yellow solution card), each slide at its zoom; the water runs in time */
-function WpAnswers() {
-  const bus = useMemo(createBus, [])
-  const room = useMemo(() => ({ current: CARD_ROOM }), [])
-  // (the phone's stretch: the wide screen's, a third shorter, as Answers gives it)
-  const plan = useMemo(() => runPlan(WP_ANSWER_STRETCH.map((x) => x / 1.5)), [])
-  return (
-    <StepRun plan={plan} ground={bridgeCard} background={BRIDGE_CARD} keyLight>
-      {(t, _live, k) => (
-        <>
-          <EnvelopeScene t={t} bus={bus} room={room} />
-          <Zoom by={WP_ANSWER_ZOOM[k]} />
-        </>
-      )}
-    </StepRun>
-  )
-}
-
 /** a panel's card on a phone (walls/Panels: PanelsPhone, RunStations on the grey card): opened, each part alone, closed whole */
 function WpPanel({ which }: { which: 30 | 100 }) {
   const parts = which === 30 ? WP_PARTS30 : WP_PARTS100
@@ -1158,12 +1087,6 @@ function WideRun({ name }: { name: string }) {
     return (
       <Track from={0} to={7} frames={units(7)} ground={yellow} background="#fdd001" settle={24}>
         {(t) => <ScBuildScene t={t} bus={bus} compact={false} room={spaceSc} />}
-      </Track>
-    )
-  if (name === 'wp-answers')
-    return (
-      <Track from={0} to={6} frames={units(6)} ground={yellow} background="#fdd001" keyLight={false} settle={24}>
-        {(t) => <EnvelopeScene t={t} bus={bus} room={walls} />}
       </Track>
     )
   if (name === 'rainscreen-bridge')
@@ -1376,15 +1299,6 @@ function WideLayers() {
   )
 }
 
-/** where a panel's story stands at its clock `s` (walls/Panels: tAt): 0 whole, coming in; 1 opened; 2 closed up whole */
-function wpTAt(which: 30 | 100, s: number) {
-  if (s <= 1) {
-    const a = Math.max(0, s)
-    return which === 30 ? WP_STILL30 * a : WP_RUN_AT.close30[1] + (WP_STILL100 - WP_RUN_AT.close30[1]) * a
-  }
-  const [c0, c1] = which === 30 ? WP_RUN_AT.close30 : WP_RUN_AT.close100
-  return c0 + (c1 - c0) * Math.min(1, s - 1)
-}
 /** PanelsWide's room in its box: clear of the read-out at the top left, its rows of numbers, the hint at the foot */
 const WIDE_PANEL_ROOM = { x: 0.04, y: 0.15, w: 0.92, h: 0.66 }
 
@@ -1455,13 +1369,11 @@ function Film() {
   if (more) return <WideMore kind={more[1] as 'systems' | 'flooring' | 'wp-streams'} current={more[2] ?? null} />
   if (WIDE && scene === 'unitized-layers') return <WideLayers />
   if (WIDE && (scene === 'wp-panel30' || scene === 'wp-panel100')) return <WidePanel which={scene === 'wp-panel30' ? 30 : 100} />
-  const build = WIDE ? /^wp-(housing|hub|rc|peb)-build$/.exec(scene) : null
+  const build = WIDE ? /^wp-(hub|rc|peb)-build$/.exec(scene) : null
   if (build) return <WideStreamBuild id={build[1] as BuildId} />
   const card = WIDE ? /^(unitized-flaw|rainscreen-trade|aw-fail-card|sc-threat-card)-(\d)$/.exec(scene) : null
   if (card) return <WideCard kind={card[1]} k={Number(card[2]) - 1} />
-  if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'wp-answers', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
-  if (scene === 'wp-hero') return WIDE ? <WpHeroLoop /> : <WpHero />
-  if (scene === 'wp-answers') return <WpAnswers />
+  if (WIDE && ['flooring-features', 'dc-build', 'aw-solution', 'sc-build', 'dc-frame', 'aw-frame', 'sc-frame', 'rainscreen-bridge', 'unitized-answers', 'stud-cast', 'rainscreen-install', 'stud-site', 'unitized-hang'].includes(scene)) return <WideRun name={scene} />
   if (scene === 'wp-panel30') return <WpPanel which={30} />
   if (scene === 'wp-panel100') return <WpPanel which={100} />
   if (scene.startsWith('wp-')) return <WpCard id={scene.slice('wp-'.length)} />

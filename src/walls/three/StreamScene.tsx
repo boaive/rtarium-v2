@@ -10,6 +10,7 @@ import { ink, useDrawing, useInkResolution } from '../../flooring/data/three/dra
 import { between, fit, type Box, type Room } from './fit'
 import type { Building, Mat, Part } from './buildings'
 import { WIRE } from '../../three/wire'
+import { curtainFinish } from './finish'
 
 /**
  * A stream's building, on the warm white page, pinned for its run, as the Unitized page's slab to slab: the scroll the
@@ -21,8 +22,7 @@ import { WIRE } from '../../three/wire'
  *                   over the openings, the horizontal panels on them (on a large building the camera goes part of
  *                   the way in on that wall meanwhile)
  *   2  as required  the walls the building needs next
- *   3  the rest     the rest, and the finish: the windows and doors set in from outside (the home's partition first,
- *                   the camera going in on it: one side, the services in the void, the other side)
+ *   3  the rest     the rest, and the finish: the windows and doors set in from outside
  *
  * The panels, their steel and the fittings are solid, each in its standard colour; the structure is a drawing. Every
  * shot is fitted to the room between the title and the bar, so nothing ever leaves it. `progress` runs 0..1.
@@ -157,7 +157,12 @@ export function StreamScene({ progress, bus, room, building }: { progress: Progr
   useEffect(() => () => sets.own.forEach((o) => o.geo.dispose()), [sets])
   const mats = useMemo(() => {
     const out = new Map<Mat, THREE.MeshStandardMaterial>()
-    for (const p of building.parts) if (!out.has(p.mat)) out.set(p.mat, material(p.mat, building.colors[p.mat] ?? '#cccccc'))
+    const [a, b] = building.box
+    for (const p of building.parts) {
+      if (out.has(p.mat)) continue
+      const m = material(p.mat, building.colors[p.mat] ?? '#cccccc')
+      out.set(p.mat, p.mat === 'insulated' && building.fluted ? curtainFinish(m, [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2]) : m)
+    }
     return out
   }, [building])
   useEffect(() => () => mats.forEach((x) => x.dispose()), [mats])
@@ -182,7 +187,7 @@ export function StreamScene({ progress, bus, room, building }: { progress: Progr
   useFrame((_, delta) => {
     const t = progress.value * 4
     // the camera: close on the first panel, drawing back to the whole building as its frame is drawn out; then the whole,
-    // turning a little as the rest goes up (and in on the home's partition while it goes in)
+    // turning a little as the rest goes up
     const aspect = size.width / Math.max(1, size.height)
     const [fa, fe] = building.views.first
     const [wa, we] = building.views.whole
@@ -193,11 +198,6 @@ export function StreamScene({ progress, bus, room, building }: { progress: Progr
     if (building.first) {
       const w = 0.5 * ease(smooth(1.0, 1.22, t) * (1 - smooth(1.86, 2.12, t)))
       if (w > 0) shot = between(shot, fit(building.first, fa, fe + 4, room.current, aspect, 0.86), w)
-    }
-    const cl = building.close
-    if (cl) {
-      const w = ease(smooth(cl.at[0], cl.at[1], t) * (1 - smooth(cl.at[2], cl.at[3], t)))
-      if (w > 0) shot = between(shot, fit(cl.box, cl.view[0], cl.view[1], room.current, aspect, 0.8), w)
     }
     const to = { tx: shot.target[0], ty: shot.target[1], tz: shot.target[2], ld: Math.log(shot.dist), azim: shot.azim, elev: shot.elev, fx: shot.frame![0], fy: shot.frame![1] }
     if (!cur.current || reduced) cur.current = { ...to }

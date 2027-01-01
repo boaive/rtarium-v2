@@ -88,8 +88,8 @@ export const APPLICATIONS: Application[] = [
     title: 'Wall Panels',
     points: ['Thinner', 'Longer', 'Custom size', 'Mountable', 'Weatherproof'],
     intro:
-      'A 30 mm solid panel and a 100 mm SIP insulated panel (15 + 70 mm EPS/SPS core + 15), up to 5.8 m × 600 mm.',
-    pages: ['30 mm solid panel', '100 mm SIP insulated panel'],
+      'Insulated curtain walls: exterior finish, insulation and interior wall in one panel, 50, 75 or 100 mm, up to 5.8 m high.',
+    pages: ['Insulated curtain walls'],
     image: {
       src: '/img/client/h4.webp',
       small: '/img/client/h4-sm.webp',
