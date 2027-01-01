@@ -3,7 +3,7 @@
 Every fix made while debugging the site, newest page pair last. One line per fix: what a visitor saw, what was done, and
 the file it is in. What is still open, and what turned out not to be a bug, is in [CHECKLIST.md](CHECKLIST.md).
 
-**So far: 69 fixes, every page done.** Branch `debugging`, not live yet.
+**So far: 69 fixes, every page done.** Branch `debugging`, merged to `main` on 1 January 2027.
 
 ## 1. Home and Façade & Cladding (24 Dec 2026)
 
