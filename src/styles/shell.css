@@ -661,6 +661,16 @@ html[data-ground='black'] .pin__text {
 .progress.on-light .fu-bar {
   --bar-ground: var(--white);
 }
+/* Skip stands on the bar's own ground, as its cells do, a little past its words each side: on About's Material the
+   mesh runs under it and it could not be read, and so does the drawn building on the pages' On site. On the plain
+   ground it does not show */
+.progress .fu-bar__skip,
+.fu-hang .fu-bar__skip {
+  background: var(--bar-ground);
+  box-shadow:
+    -10px 0 0 var(--bar-ground),
+    10px 0 0 var(--bar-ground);
+}
 
 /* ---- footer: one yellow screen ------------------------------------------------------------ */
 

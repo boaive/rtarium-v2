@@ -62,7 +62,7 @@ export function Hero() {
     <section ref={section} className="fco-hero wp-hero on-yellow" aria-labelledby="wp-title">
       <div className="fco-hero__stage">
         <Stage3D shadows keyLight={false} fallback={<img className="wp-hero__still" src="/img/walls/panel-upright.webp" alt="" />}>
-          <ScrubRig progress={progress} shotAt={shotAt} sway={5} live={live} aspect={compact ? 0.56 : 1.6} />
+          <ScrubRig progress={progress} shotAt={shotAt} sway={5} live={live} aspect={compact ? 0.56 : 1.6} low={compact ? 0.05 : 0} back={compact ? 0.18 : 0} />
           <MovingKeyLight focus={STAND_TARGET} reach={3.4} offset={[-5, 9, 7]} />
           <StandingPanel live={live} />
           <FollowScroll progress={progress} />

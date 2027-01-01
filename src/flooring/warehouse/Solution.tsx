@@ -29,14 +29,14 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { id: 'prep', name: 'Prepare the base', head: ['Prepare', 'the base'], line: 'Shot-blast the surface to ICRI CSP-5, apply the primer and set the anchors at a consistent height.', labels: [['csp', 0.3, 0.6], ['button', 0.84, 0.97]] },
-  { id: 'mesh', name: 'Install the RTARIUM mesh', head: ['Install the', 'RTARIUM mesh'], line: 'Snap the mesh onto the anchors, leaving 5 mm of cover below and 5 mm above.', labels: [['c2', 0.58, 0.8], ['m', 0.58, 0.8], ['c1', 0.58, 0.8]] },
+  { id: 'prep', name: 'Prepare the base', head: ['Prepare', 'the base'], line: 'Shot-blast the surface to ICRI CSP-5, apply the primer and set the anchors at a consistent height.', labels: [['csp', 0.3, 0.6], ['button', 0.72, 0.84]] },
+  { id: 'mesh', name: 'Install the RTARIUM mesh', head: ['Install the', 'RTARIUM mesh'], line: 'Snap the mesh onto the anchors, leaving 5\u00a0mm of cover below and 5\u00a0mm above.', labels: [['c2', 0.58, 0.8], ['m', 0.58, 0.8], ['c1', 0.58, 0.8]] },
   {
     id: 'pour',
     name: 'Pump the screed',
     head: ['Pump', 'the screed'],
     line: 'Pump self-levelling concrete over the mesh using the H1-561 mixer-pump.',
-    labels: [['pump', 0.3, 0.76], ['flow', 0.55, 0.76]],
+    labels: [['pump', 0.3, 0.8], ['flow', 0.55, 0.8]],
     clip: { src: '/video/aw-pour.mp4', poster: '/video/aw-pour.jpg', label: 'On site: self-levelling concrete pumped through a hose onto the mesh' },
   },
   { id: 'bays', name: 'Enable larger monolithic bays', head: ['Enable larger', 'monolithic bays'], line: 'Significantly fewer expansion joints than a standard floor.', labels: [['bay', 0.66, 0.8], ['joint', 0.66, 0.8]] },
@@ -45,16 +45,17 @@ const STEPS: Step[] = [
   { id: 'loop', name: 'Run at full capacity', head: ['Run at', 'full capacity'], line: 'Support continuous 24/7 operations at maximum speed.', labels: [] },
 ]
 
+/** where the words sit, for a screen up to 1366 x 650 (a larger one's are as much further out as its model is larger) */
 const LABELS: LabelSpec[] = [
   { id: 'csp', anchor: 'sv-csp', text: 'ICRI CSP-5 profile', dx: 60, dy: -84 },
   { id: 'button', anchor: 'sv-button', text: 'Anchor buttons', dx: -40, dy: 96 },
-  { id: 'c2', anchor: 'sv-c2', text: '5 mm cover', dx: 96, dy: -70 },
-  { id: 'm', anchor: 'sv-m', text: 'RTARIUM, 10 mm', dx: 120, dy: 0 },
-  { id: 'c1', anchor: 'sv-c1', text: '5 mm cover', dx: 96, dy: 70 },
+  { id: 'c2', anchor: 'sv-c2', text: '5\u00a0mm cover', dx: 96, dy: -70 },
+  { id: 'm', anchor: 'sv-m', text: 'RTARIUM, 10\u00a0mm', dx: 120, dy: 0 },
+  { id: 'c1', anchor: 'sv-c1', text: '5\u00a0mm cover', dx: 96, dy: 70 },
   { id: 'pump', anchor: 'sv-pump', text: 'H1-561 mixer-pump', dx: -56, dy: -60 },
-  { id: 'flow', anchor: 'sv-flow', text: '800 mm slump flow', dx: 60, dy: 90 },
-  { id: 'bay', anchor: 'sv-bay', text: 'Monolithic bay', dx: 60, dy: -80 },
-  { id: 'joint', anchor: 'sv-joint', text: 'Expansion joint', dx: 40, dy: 70 },
+  { id: 'flow', anchor: 'sv-flow', text: '800\u00a0mm slump flow', dx: 60, dy: 100 },
+  { id: 'bay', anchor: 'sv-bay', text: 'Monolithic bay', dx: 60, dy: -114 },
+  { id: 'joint', anchor: 'sv-joint', text: 'Expansion joint', dx: -50, dy: 136 },
   { id: 'trowel', anchor: 'sv-trowel', text: 'Ride-on power trowel', dx: 50, dy: -70 },
   { id: 'coat', anchor: 'sv-coat', text: 'Polyurethane or polyaspartic', dx: 60, dy: -96 },
   { id: 'mesh', anchor: 'sv-mesh', text: 'RTARIUM', dx: -60, dy: 90 },
@@ -83,7 +84,7 @@ function wordsAt(k: number, t: number) {
 function goToStep(k: number) {
   const el = document.getElementById('solution')
   if (!el) return
-  scrollToY(el.getBoundingClientRect().top + window.scrollY + (START[k] + STRETCH[k] * (k === N - 1 ? 0.8 : 0.8)) * window.innerHeight)
+  scrollToY(el.getBoundingClientRect().top + window.scrollY + (START[k] + STRETCH[k] * (k === N - 1 ? 0.8 : 0.76)) * window.innerHeight)
 }
 
 function SolutionWide() {
@@ -101,6 +102,14 @@ function SolutionWide() {
   const [step, setStep] = useState(0)
   const [lit, setLit] = useState('')
   const space = useRef<BuildRoom>({ x: 0.38, y: 0.2, w: 0.58, h: 0.62 })
+  const [fit, setFit] = useState(1)
+  useEffect(() => {
+    const on = () => setFit(Math.max(1, Math.min(window.innerWidth / 1366, window.innerHeight / 650)))
+    on()
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  const labels = useMemo(() => LABELS.map((l) => ({ ...l, dx: l.dx * fit, dy: l.dy * fit })), [fit])
 
   useEffect(() => {
     const measure = () => {
@@ -160,7 +169,7 @@ function SolutionWide() {
         }
         const cell = cells.current[k]
         if (cell) {
-          cell.style.setProperty('--f', Math.min(1, Math.max(0, f / (k === N - 1 ? 0.8 : 0.8))).toFixed(4))
+          cell.style.setProperty('--f', Math.min(1, Math.max(0, f / (k === N - 1 ? 0.8 : 0.76))).toFixed(4))
           cell.style.setProperty('--c', (k < N - 1 ? smooth(0.86, 1, f) : 0).toFixed(4))
         }
       })
@@ -225,7 +234,7 @@ function SolutionWide() {
     }
     const show = (e: Event) => {
       const { k, move } = (e as CustomEvent<{ k: number; move?: boolean }>).detail
-      const s = START[k] + STRETCH[k] * (k === N - 1 ? 0.8 : 0.8)
+      const s = START[k] + STRETCH[k] * (k === N - 1 ? 0.8 : 0.76)
       if (move) scrollToY(el.getBoundingClientRect().top + window.scrollY + s * window.innerHeight, true)
       // (without `move`, the stepper is saying the scroll has played it to its end: it is eased on from where it stands,
       // never played again from its start)
@@ -268,14 +277,14 @@ function SolutionWide() {
   const shown = lit ? lit.split(',') : []
 
   return (
-    <section data-done={done} ref={section} id="solution" className="fu-ans on-yellow fdc-build" aria-labelledby="faw-solve-title" style={{ '--run': RUN } as CSSProperties}>
+    <section data-done={done} data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()} ref={section} id="solution" className="fu-ans on-yellow fdc-build" aria-labelledby="faw-solve-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
           <Stage3D shadows keyLight={false} fallback={<TrackFilm name="aw-solution-wide" t={t} from={0} to={7} frames={225} />}>
             <SolveScene t={t} bus={bus} compact={compact} room={space} live={live} />
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
-          <Labels bus={bus} labels={LABELS} shown={shown} />
+          <Labels bus={bus} labels={labels} shown={shown} />
         </div>
 
         <h2 id="faw-solve-title" className="fu-ans__title">
@@ -309,7 +318,10 @@ function SolutionWide() {
 }
 
 /** a phone: each step's zoom in the card */
-export const PHONE_ZOOM = [1.45, 1.45, 1.45, 1.1, 1.45, 1.45, 1.0]
+export const PHONE_ZOOM = [1.45, 1.45, 1.25, 1.1, 1.45, 1.45, 1.0]
+
+/** a phone: the close look has no room right of its points for the longest words, which lay over them: they go under it */
+const NARROW_LABELS = LABELS.map((l) => (l.id === 'm' ? { ...l, dx: -50, dy: 160 } : l))
 
 /** a phone: the steps as the Unitized page's answers (RunStations: Stations, the solution's card), each played live */
 export function Solution() {
@@ -320,7 +332,7 @@ export function Solution() {
       // (the labels up where a step has played out: those still up at its end)
       steps={STEPS.map((st) => ({ ...st, labels: st.labels.filter((l) => l[2] >= 0.75).map((l) => l[0]) }))}
       stretch={STRETCH}
-      labels={LABELS}
+      labels={window.innerWidth < 480 ? NARROW_LABELS : LABELS}
       scene={(t, bus, room, live) => <SolveScene t={t} bus={bus} compact={false} room={room} live={live} />}
       fallback={(k, turn, ms) => <StepFilm name="aw-solution" k={k} turn={turn} ms={ms} />}
       thumbs="/img/flooring/warehouse/solve-step"

@@ -36,7 +36,7 @@ export const BEATS: [number, number][] = [
 const FAIL_LABELS: LabelSpec[] = [
   { id: 'stress', anchor: 'fl-stress', text: 'Stress paths', dx: 70, dy: 80 },
   { id: 'joint', anchor: 'fl-joint', text: 'Saw-cut joint', dx: 70, dy: 90 },
-  { id: 'crack', anchor: 'fl-crack', text: 'Micro-cracks', dx: 70, dy: 90 },
+  { id: 'crack', anchor: 'fl-crack', text: 'Micro-cracks', dx: 120, dy: 98 },
   { id: 'laser', anchor: 'fl-laser', text: 'Laser sensor', dx: -44, dy: -84 },
 ]
 const failScene: FailSceneOf = (t, bus, compact, room, live) => <FailScene t={t} bus={bus} compact={compact} room={room} live={live} />

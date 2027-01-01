@@ -26,7 +26,7 @@ const FLAWS = [
   { name: 'Direction weakness', line: 'Fibres settle in one direction. Load the panel across them and it cracks first.', fix: 'Reinforced in 3D' },
   { name: 'Clumping', line: 'Loose fibre bunches together. Between the bunches, nothing reinforces the panel.', fix: 'Mesh in textile form' },
   { name: 'Isolated anchorage', line: 'Each fixing holds on a small cone of concrete.', fix: 'In-built ferrule inserts' },
-  { name: 'Length to weight ratio', line: 'A longer panel has to be thicker and heavier.', fix: 'Up to 6 m high, no extra thickness' },
+  { name: 'Length to weight ratio', line: 'A longer panel has to be thicker and heavier.', fix: 'Up to 6\u00a0m high, no extra thickness' },
 ]
 
 const LABELS: LabelSpec[] = [

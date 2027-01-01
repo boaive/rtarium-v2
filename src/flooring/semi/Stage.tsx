@@ -33,6 +33,9 @@ export interface Step {
 /** the stage's scene: its run as steps, the label bus, whether on a phone, the room it keeps to, whether on screen */
 export type SceneOf = (t: Progress, bus: LabelBus, compact: boolean, room: { current: BuildRoom }, live: { current: boolean }) => ReactNode
 
+/** the room (px) the labels' distances are set for: the floor is as large in it by its width as by its height */
+const LABEL_ROOM = { w: 460, h: 448 }
+
 function StageWide({
   id,
   title,
@@ -71,6 +74,9 @@ function StageWide({
   const bus = useMemo(createBus, [])
   const [step, setStep] = useState(0)
   const [lit, setLit] = useState('')
+  /** the labels are set for a room of `LABEL_ROOM`; in a larger one they stand as much further out as the model is larger */
+  const [fit, setFit] = useState(1)
+  const placed = useMemo(() => labels.map((l) => ({ ...l, dx: l.dx * fit, dy: l.dy * fit })), [labels, fit])
   /** the room the scene keeps to, from the layout: right of the words to the bar's end, under the title to over the bar */
   const space = useRef<BuildRoom>({ x: 0.38, y: 0.2, w: 0.58, h: 0.62 })
 
@@ -85,6 +91,7 @@ function StageWide({
       const y0 = head.bottom + 24
       const y1 = bar.top - 28
       space.current = { x: (x0 - p.left) / p.width, y: (y0 - p.top) / p.height, w: (bar.right - x0) / p.width, h: (y1 - y0) / p.height }
+      setFit(Math.max(1, Math.min((bar.right - x0) / LABEL_ROOM.w, (y1 - y0) / LABEL_ROOM.h)))
     }
     measure()
     window.addEventListener('resize', measure)
@@ -263,6 +270,7 @@ function StageWide({
   return (
     <section
       data-done={done}
+      data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()}
       ref={section}
       id={id}
       className="fu-ans fdc-build fsc-build on-yellow"
@@ -277,7 +285,7 @@ function StageWide({
             {scene(t, bus, compact, space, live)}
             <LabelProjector bus={bus} bottom={compact ? 300 : 110} />
           </Stage3D>
-          <Labels bus={bus} labels={labels} shown={shown} />
+          <Labels bus={bus} labels={placed} shown={shown} />
         </div>
 
         <h2 id={`${id}-title`} className="fu-ans__title">

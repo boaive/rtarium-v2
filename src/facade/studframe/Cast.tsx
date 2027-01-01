@@ -232,7 +232,7 @@ function CastWide() {
   }, [progress])
 
   return (
-    <section ref={section} id="casting" className="fu-ans on-yellow" data-done={done} aria-labelledby="fs-cast-title" style={{ '--run': RUN } as CSSProperties}>
+    <section ref={section} id="casting" className="fu-ans on-yellow" data-done={done} data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()} aria-labelledby="fs-cast-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div ref={stage} className="fu-ans__stage" aria-hidden="true">
           <Stage3D shadows keyLight={false} fallback={<TrackFilm name="stud-cast-wide" t={progress} from={0} to={1} frames={161} />}>

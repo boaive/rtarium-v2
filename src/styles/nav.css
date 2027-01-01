@@ -43,7 +43,7 @@
 .nav__menu-text {
   display: block;
   height: 1.25em;
-  max-width: 3.6em;
+  max-width: 4.3em;
   overflow: hidden;
   font-size: 0.82rem;
   font-weight: 700;
@@ -209,6 +209,21 @@
   .nav.is-tucked .nav__ring {
     opacity: 1;
     transform: rotate(-90deg);
+  }
+}
+/* (a tablet held sideways has the phone's three lines too: the outer two meet on the middle one, which goes) */
+@media (min-width: 861px) {
+  .nav__menu-icon .nav__menu-mid {
+    transition: opacity 0.25s var(--ease-out);
+  }
+  .nav__menu[aria-expanded='true'] .nav__menu-icon .nav__menu-mid {
+    opacity: 0;
+  }
+  .nav.nav.is-open .nav__menu-icon i:first-child {
+    transform: translateY(6.5px) rotate(45deg);
+  }
+  .nav.nav.is-open .nav__menu-icon i:last-child {
+    transform: translateY(-6.5px) rotate(-45deg);
   }
 }
 @media (max-width: 1200px) {

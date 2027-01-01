@@ -14,14 +14,14 @@ import { ListingScreen, type ListingPoint } from '../ListingScreen'
 const LISTINGS: Listing[] = [
   {
     id: 'anchor',
-    row: ['Architectural skin', '16–20 mm'],
+    row: ['Architectural skin', '16–20\u00a0mm'],
     head: (
       <>
         <h3 className="fr-name">
           Fixed on <br />
           flex anchors
         </h3>
-        <p className="fr-say">A 16–20 mm concrete skin, held to the steel stud frame by flexible L&#8288;-&#8288;plates.</p>
+        <p className="fr-say">A 16–20&nbsp;mm concrete skin, held to the steel stud frame by flexible L&#8288;-&#8288;plates.</p>
         <ReviewNote>{REVIEW.skin}</ReviewNote>
       </>
     ),
@@ -60,7 +60,7 @@ const LISTINGS: Listing[] = [
 
 /** a phone: the three as the flooring pages' "Where the screed fails" (ListingScreen), each point its own scene */
 const PHONE_POINTS: ListingPoint[] = [
-  { id: 'anchor', head: 'Fixed on flex anchors', stops: [0, 1], tag: LISTINGS[0].row[0], line: 'A 16–20 mm concrete skin, held to the steel stud frame by flexible L⁠-⁠plates.', Scene: AnchorScene },
+  { id: 'anchor', head: 'Fixed on flex anchors', stops: [0, 1], tag: LISTINGS[0].row[0], line: 'A 16–20\u00a0mm concrete skin, held to the steel stud frame by flexible L⁠-⁠plates.', Scene: AnchorScene },
   { id: 'day', head: 'Expands in the heat', stops: [0, 1], tag: LISTINGS[1].row[0], line: 'The façade expands in the heat. Flexible L⁠-⁠plates accommodate the shift.', Scene: DayScene },
   { id: 'night', head: 'Cools at night', stops: [0, 1], tag: LISTINGS[2].row[0], line: 'As temperatures fall, the façade contracts and the flexible plates move with it, maintaining a stable, even surface.', Scene: NightScene },
 ]

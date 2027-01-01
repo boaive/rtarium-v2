@@ -132,9 +132,6 @@ function behind(nav: HTMLElement): { ground: Ground | null; under: boolean } {
   return { ground, under }
 }
 
-/** pages that set the header's ground themselves, screen by screen (the rest sit on warm white) */
-const OWN_GROUND = new Set(['/', '/advanced-flooring', '/advanced-flooring/data-ai-centres', '/advanced-flooring/automated-warehouse', '/advanced-flooring/semiconductor-plant', '/facade-cladding', '/facade-cladding/unitized-thin-concrete-facade', '/facade-cladding/rainscreen-cladding', '/facade-cladding/stud-frame-cladding', '/wall-panels', '/contact'])
-
 export function Nav() {
   const { path } = useRoute()
   const home = path === '/'
@@ -280,7 +277,7 @@ export function Nav() {
   }, [path])
 
   // (a phone's bar takes the ground it is seen on, read off the page: a section's own black, say)
-  const theme = open ? 'black' : (seen ?? (OWN_GROUND.has(path) ? ground : 'light'))
+  const theme = open ? 'black' : (seen ?? ground)
   const inSection = (to: string) => (to === '/' ? home : path === to || path.startsWith(`${to}/`))
   const toggle = () => {
     // opening, the section the reader is in has its pages folded out
@@ -323,8 +320,9 @@ export function Nav() {
                   }}
                   onKeyDown={(ev) => {
                     if (ev.key !== 'Escape' || !shown) return
-                    setDrop(null)
+                    // (closed after the focus has gone back to the word: taking it opens the list, `onFocus`)
                     ev.currentTarget.querySelector<HTMLElement>('.nav__link')?.focus()
+                    setDrop(null)
                   }}
                 >
                   <Link

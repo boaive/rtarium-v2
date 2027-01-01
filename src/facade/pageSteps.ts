@@ -3,6 +3,10 @@ import { scrollToY, stepScreens } from '../lib/scroll'
 import { STORY_STEP } from './progress'
 import { COMPACT_QUERY } from '../lib/motion'
 
+/** where a step of a run has its words fully in, and where it has played out with them still up (shares of the step) */
+const WORDS_IN = 0.2
+const PLAYED = 0.76
+
 /**
  * One scroll, one step, the whole page through, as the façade overview's story: the façade system pages (Unitized,
  * Rainscreen, Stud Frame) all go this way. Each section rests at its own stops where it plays out in steps
@@ -20,7 +24,8 @@ import { COMPACT_QUERY } from '../lib/motion'
  * stands the while (`data-held`); gone back past, it is kept as it was left, and back down to it, it comes in as it was
  * and the page goes straight on to where it was left. Once done it is held there, and its bar shows a step where it
  * stands (`run:show`, { k, move }); before that its bar takes the page straight to the step (`move`). Off the screen
- * above it, it is let go to the scroll again (`run:release`).
+ * above it, it is let go to the scroll again (`run:release`). A scroll that would come to rest between two of its steps
+ * (`data-parts`, where each step after the first begins), with no words up, rests at the nearer of them instead.
  */
 export function usePageSteps(free: readonly string[]) {
   const key = free.join(',')
@@ -168,6 +173,20 @@ export function usePageSteps(free: readonly string[]) {
     }
     window.addEventListener('scroll', watch, { passive: true })
     document.addEventListener('click', pick, true)
+    const rest = (from: number, to: number) => {
+      const s = sections().find(({ a, b }) => to > a && to < b)
+      const run = s ? s.h - window.innerHeight : 0
+      const starts = s?.el.dataset.parts?.split(',').map((p) => s.a + run * Number(p))
+      if (!s || !starts) return to
+      const at = [s.a, ...starts, s.a + run]
+      for (let k = 1; k < at.length - 1; k++) {
+        const played = Math.round(at[k - 1] + (at[k] - at[k - 1]) * PLAYED)
+        const next = Math.round(at[k] + (at[k + 1] - at[k]) * WORDS_IN)
+        // (back to the step just played only if that is still a scroll on, never a scroll that hardly moves)
+        if (to > played && to < next) return to - played < next - to && played - from >= window.innerHeight * 0.3 ? played : next
+      }
+      return to
+    }
     const free = (dir: number) => (dir < 0 ? [] : sections().map(({ a, b }) => [a, b] as [number, number]))
     // a section still playing out its step (`data-busy`: Wall Panels' bursts, opening or closing up) is not left until it
     // has: the page may step within it, never out of it
@@ -181,6 +200,7 @@ export function usePageSteps(free: readonly string[]) {
     }
     const stop = stepScreens(stopsOf(false), {
       free,
+      rest,
       leap,
       hold,
       time: (screens) => Math.min(1.9, STORY_STEP + 0.35 * Math.max(0, screens - 1)),

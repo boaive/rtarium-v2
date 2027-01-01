@@ -30,6 +30,8 @@ export function ScrubRig({
   sway = 0,
   live,
   aspect,
+  low = 0,
+  back = 0,
   turn,
 }: {
   progress: Progress
@@ -38,6 +40,10 @@ export function ScrubRig({
   live?: { current: boolean }
   /** the canvas shape (width / height) the shots were framed for: a narrower one pulls back so the model keeps its share of the width */
   aspect?: number
+  /** on a short phone (the canvas wider than 1:2), how much lower the model stands, a share of the height, reached at 9:16 */
+  low?: number
+  /** and how much further back the view stands there, a share of its distance, so the model keeps clear of the words */
+  back?: number
   /**
    * a slow turn of the model, in time while `live`, in place of the sway's side to side: the view goes `deg` either side
    * of the shot's own and back, once in `period` seconds, easing in as it starts. Its clock runs only while it is seen,
@@ -59,17 +65,20 @@ export function ScrubRig({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20)
     const shot = shotAt(progress.value)
-    const pull = aspect ? Math.max(1, aspect / (size.width / Math.max(1, size.height))) : 1
+    const shape = size.width / Math.max(1, size.height)
+    const pull = aspect ? Math.max(1, aspect / shape) : 1
+    const short = Math.min(1, Math.max(0, (shape - 0.5) / 0.0625))
+    const drop = low * short
     const to = {
       tx: shot.target[0],
       ty: shot.target[1],
       tz: shot.target[2],
-      dist: shot.dist * pull,
+      dist: shot.dist * pull * (1 + back * short),
       azim: shot.azim,
       elev: shot.elev,
       fov: shot.fov ?? 26,
       fx: shot.frame?.[0] ?? 0.5,
-      fy: shot.frame?.[1] ?? 0.5,
+      fy: (shot.frame?.[1] ?? 0.5) + drop,
     }
     if (!cur.current || reduced) cur.current = { ...to }
     const c = cur.current

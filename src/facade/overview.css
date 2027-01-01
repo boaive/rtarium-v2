@@ -722,6 +722,24 @@
 .fct-col__go {
   margin-top: var(--s-3);
 }
+/* the columns share their rows: a name of three lines ("Unitized Thin Concrete Façade" up to about 1700px) takes them in
+   every column, so the numbers, names, lines and buttons all stay level */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 861px) and (min-aspect-ratio: 4/5) {
+    .fct__cols {
+      grid-template-rows: minmax(0, 1fr) repeat(4, auto);
+    }
+    .fct-col {
+      display: grid;
+      grid-row: 1 / -1;
+      grid-template-rows: subgrid;
+    }
+    .fct-col__text {
+      grid-row: 2 / -1;
+      grid-template-rows: subgrid;
+    }
+  }
+}
 
 /* ---- narrow screens ---------------------------------------------------------------------------- */
 

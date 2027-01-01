@@ -71,12 +71,14 @@ export function burstShot(p: number, compact: boolean): Shot {
   const spread = compact ? Math.min(1, depth / ((BUILD.length - 1) * GAP)) : 0
   return {
     target: [U.w / 2 + depth * 0.06, U.h / 2 - 0.12, Z.panel[1] / 2 + depth / 2],
-    dist: (8.9 + depth * (compact ? 2.0 : 1.3) - close * 0.4) * k,
+    // (closed, a wide screen's stands under the box's words and its Skip, never behind them: a little further off, a
+    // little lower)
+    dist: (8.9 + depth * (compact ? 2.0 : 1.3) - close * 0.4) * k * (compact ? 1 : 1 + close * 0.085),
     azim: 54 - spread * 34 - close * 20 - after * 6,
     elev: 13 - close * 4,
     // (the nearest layers loom largest, on the left: the unit stands a little right of the middle while it is apart)
     // (a phone: a little lower, clear of the layer's name and line over it)
-    frame: [0.5 + spread * 0.06, compact ? 0.58 : 0.52],
+    frame: [0.5 + spread * 0.06, compact ? 0.58 : 0.52 + close * 0.03],
   }
 }
 

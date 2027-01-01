@@ -382,6 +382,25 @@
   outline-offset: 3px;
 }
 /* the six along its foot, in the order they stand in the unit: a line each, filling as its layer comes in */
+/* the hint and the track along the foot of the box: the hint stands on the track, so names on two lines (a narrower box)
+   lift it with them; set from the foot, the track's lines ran through its words */
+.fu-sheet__foot {
+  position: absolute;
+  z-index: 3;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: calc(var(--pad) - 8px);
+}
+.fu-sheet__foot .fu-track {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+.fu-sheet__foot .fu-sheet__hint {
+  left: 0;
+  bottom: calc(100% + 11px);
+}
 .fu-track {
   position: absolute;
   z-index: 3;

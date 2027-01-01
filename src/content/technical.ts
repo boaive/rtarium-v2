@@ -156,7 +156,7 @@ export const CONCRETE_FIGURES = [
     label: 'Axial tensile strength',
     value: '19.7',
     unit: 'MPa',
-    context: 'Normal concrete reaches 2 to 5 MPa.',
+    context: 'Normal concrete reaches 2 to 5\u00a0MPa.',
     review: 'The comparison table gives 20.9 MPa; confirm whether these are two different tests.',
   },
   {
@@ -171,7 +171,7 @@ export const CONCRETE_FIGURES = [
     label: 'Tensile elastic modulus',
     value: '64',
     unit: 'GPa',
-    context: 'A 20 mm GFRC is around 25 GPa; UHPC around 50 GPa.',
+    context: 'A 20\u00a0mm GFRC is around 25\u00a0GPa; UHPC around 50\u00a0GPa.',
   },
 ] as const
 

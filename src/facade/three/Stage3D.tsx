@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { hasWebGL2 } from '../../three/Stage'
+import { compileScene } from '../../three/compile'
 import { prefersReducedMotion, useIsCompact } from '../../lib/motion'
 import { approach, type LabelBus, type Shot } from './kit'
 import { builds, opening } from '../../lib/builds'
@@ -545,14 +546,21 @@ function Warm() {
           o.visible = true
         }
       })
-      const done = gl.compileAsync(scene, camera)
+      const done = compileScene(gl, scene, camera)
       // (and behind the loading screen, one real frame drawn of it all, nothing left out as off the screen: three's
       // compile does not set each material's own clipping planes, so a part cut by its planes (the flooring pages' cut
       // pieces, the rainscreen's) was compiled as another kind and compiled again the first time it was drawn, mid-scroll,
       // 100–500 ms on a phone. A frame drawn sets each one's planes, and its shadow too; the loading screen hides it)
       if (opening()) {
         const culled: THREE.Object3D[] = []
+        // (and the surfaces still faded right out, which three leaves out of a frame too: kit's setOpacity)
+        const faded = new Set<THREE.Material>()
         scene.traverse((o) => {
+          for (const m of [(o as THREE.Mesh).material ?? []].flat())
+            if (!m.visible) {
+              faded.add(m)
+              m.visible = true
+            }
           if (o.frustumCulled) {
             culled.push(o)
             o.frustumCulled = false
@@ -564,6 +572,7 @@ function Warm() {
           /* (a scene not ready for a frame yet: its compile above still stands) */
         }
         for (const o of culled) o.frustumCulled = true
+        for (const m of faded) m.visible = false
       }
       for (const o of hidden) o.visible = false
       done.then(() => live && invalidate()).catch(() => {})
@@ -742,6 +751,15 @@ export function LabelProjector({ bus, bottom = EDGE, top: head, rows }: { bus: L
     camera.updateMatrixWorld()
     const now = performance.now()
     const lined: { x: number; y: number; up: boolean; t: NonNullable<ReturnType<typeof tags.get>> }[] = []
+    // where each column of labels starts (`column`): the furthest right of its labels' own places
+    const columns = new Map<string, number>()
+    for (const [id, el] of bus.els) {
+      const a = el.dataset.column && bus.shown.has(id) ? bus.anchors.get(bus.alias.get(id) ?? id) : undefined
+      const t = tags.get(el)
+      if (!a || !t) continue
+      const x = (a.getWorldPosition(tmp).project(camera).x * 0.5 + 0.5) * size.width + t.dx
+      columns.set(el.dataset.column!, Math.max(x, columns.get(el.dataset.column!) ?? -Infinity))
+    }
     for (const [id, el] of bus.els) {
       const a = bus.anchors.get(bus.alias.get(id) ?? id)
       const want = bus.shown.has(id)
@@ -771,7 +789,10 @@ export function LabelProjector({ bus, bottom = EDGE, top: head, rows }: { bus: L
       }
       const left = t.tag.classList.contains('fc-pin__tag--left')
       const x0 = x + t.dx - (left ? t.w : 0)
-      const sx = x0 < EDGE ? EDGE - x0 : x0 + t.w > size.width - EDGE ? size.width - EDGE - (x0 + t.w) : 0
+      const col = want && el.dataset.column ? columns.get(el.dataset.column) : undefined
+      // (one going out keeps to where it stood in its column)
+      const own = col !== undefined ? col - x0 : el.dataset.column ? t.sx : 0
+      const sx = x0 + own < EDGE ? EDGE - x0 : x0 + own + t.w > size.width - EDGE ? size.width - EDGE - (x0 + t.w) : own
       const y0 = y + t.dy - t.h / 2
       const top = head ?? Math.min(TOP, size.height * 0.2)
       const sy = y0 < top ? top - y0 : y0 + t.h > size.height - bottom ? size.height - bottom - (y0 + t.h) : 0
@@ -779,8 +800,14 @@ export function LabelProjector({ bus, bottom = EDGE, top: head, rows }: { bus: L
       el.style.setProperty('--sy', `${sy.toFixed(1)}px`)
       // the leader runs to where the words actually are
       if (t.lead && (Math.abs(sx - t.sx) > 0.5 || Math.abs(sy - t.sy) > 0.5)) {
-        const lx = t.dx + sx
-        const ly = t.dy + sy
+        let lx = t.dx + sx
+        let ly = t.dy + sy
+        // (words pushed in past their point: it stops at their edge, or its end showed as a dot on their far side)
+        if ((left ? lx > 0 : lx < 0) && Math.abs(ly) > t.h / 2) {
+          const cut = 1 - t.h / 2 / Math.abs(ly)
+          lx *= cut
+          ly *= cut
+        }
         t.lead.style.width = `${Math.hypot(lx, ly).toFixed(1)}px`
         t.lead.style.transform = `rotate(${((Math.atan2(ly, lx) * 180) / Math.PI).toFixed(2)}deg)`
         t.sx = sx
@@ -836,6 +863,8 @@ export interface LabelSpec {
   wide?: boolean
   /** a wait before it appears (ms), so the labels of a state can come in one after another */
   delay?: number
+  /** the labels shown with the same name here stand in a column: their words start on one line, the furthest right's */
+  column?: string
 }
 
 /** The DOM labels of a stage: a point on the model, a leader, and the words on clear ground. */
@@ -858,6 +887,7 @@ export function Labels({ bus, labels, shown, focus }: { bus: LabelBus; labels: L
             style={l.delay ? ({ '--d': `${l.delay}ms` } as CSSProperties) : undefined}
             data-on="0"
             data-label={l.id}
+            data-column={l.column}
           >
             <span className="fc-pin__lead" style={{ width: len, transform: `rotate(${angle}deg)` }} />
             <span className={`fc-pin__tag ${l.dx < 0 ? 'fc-pin__tag--left' : ''}`} style={{ left: l.dx, top: l.dy } as CSSProperties}>

@@ -196,7 +196,9 @@ a {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    /* (none at all, not a millisecond's: with any duration every property of every element changed over that moment, and a
+       size read just after a change was the old one: the phone's façade cards were measured too short for their words) */
+    transition-duration: 0s !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }

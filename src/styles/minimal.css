@@ -1906,6 +1906,10 @@
   .fdeck .vs__top {
     flex: none;
   }
+  /* (its drawing a little higher, centred on the emblem's line: the longest name ran up to its foot) */
+  .fdeck .vs__glyph {
+    top: 13px;
+  }
   .fdeck__name {
     flex: none;
     font-weight: 600;

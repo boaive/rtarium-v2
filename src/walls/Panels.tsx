@@ -48,17 +48,17 @@ interface Part {
   row: 'top' | 'foot'
 }
 export const PARTS30: Part[] = [
-  { id: 'pp-cover', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7.5 mm.', about: 'Concrete over the mesh on the inside face.', value: '7.5 mm', row: 'top' },
-  { id: 'pp-tie', name: 'Tie hole, to lift by', short: 'Tie hole', head: 'Lifted by its tie hole.', about: 'A 20 mm hole through the panel, to lift and place it by.', value: '20 mm', row: 'foot' },
+  { id: 'pp-cover', name: 'Cover, inner face', short: 'Inner cover', head: 'Covered inside, 7.5\u00a0mm.', about: 'Concrete over the mesh on the inside face.', value: '7.5\u00a0mm', row: 'top' },
+  { id: 'pp-tie', name: 'Tie hole, to lift by', short: 'Tie hole', head: 'Lifted by its tie hole.', about: 'A 20\u00a0mm hole through the panel, to lift and place it by.', value: '20\u00a0mm', row: 'foot' },
   { id: 'pp-ferrule', name: 'Ferrule inserts, for fixing', short: 'Ferrules', head: 'Fixed by M8 ferrules.', about: 'Inserts cast in at set intervals: the panel is fixed by them.', value: 'M8', row: 'foot' },
-  { id: 'pp-zone', name: 'RTARIUM, 3D basalt mesh', short: 'RTARIUM', head: 'RTARIUM at its heart.', about: 'A 15 mm 3D basalt mesh, its two faces held apart by fibres.', value: '15 mm', row: 'top' },
-  { id: 'pp-grp', name: 'GRP grid: 4 rods 120 mm apart, across every 600', short: 'GRP grid', head: 'A GRP grid, 3 mm.', about: 'Four rods 120 mm apart, and across every 600 mm.', value: '3 mm', row: 'foot' },
-  { id: 'pp-back', name: 'Cover, outer face', short: 'Outer cover', head: 'Covered outside, 7.5 mm.', about: 'Concrete over the mesh on the outside face.', value: '7.5 mm', row: 'top' },
+  { id: 'pp-zone', name: 'RTARIUM, 3D basalt mesh', short: 'RTARIUM', head: 'RTARIUM at its heart.', about: 'A 15\u00a0mm 3D basalt mesh, its two faces held apart by fibres.', value: '15\u00a0mm', row: 'top' },
+  { id: 'pp-grp', name: 'GRP grid: 4 rods 120\u00a0mm apart, across every 600', short: 'GRP grid', head: 'A GRP grid, 3\u00a0mm.', about: 'Four rods 120\u00a0mm apart, and across every 600\u00a0mm.', value: '3\u00a0mm', row: 'foot' },
+  { id: 'pp-back', name: 'Cover, outer face', short: 'Outer cover', head: 'Covered outside, 7.5\u00a0mm.', about: 'Concrete over the mesh on the outside face.', value: '7.5\u00a0mm', row: 'top' },
 ]
 export const PARTS100: Part[] = [
-  { id: 'pp-outer', name: 'Outside: the decorative finish', short: 'Outside', head: 'Decorative finish outside.', about: 'Textures and finishes in the façade you want.', value: '15 mm', row: 'top' },
-  { id: 'pp-core', name: 'The insulated core', short: 'Core', head: 'Insulated core.', about: 'Keeps heat out and cool in.', value: '70 mm', row: 'top' },
-  { id: 'pp-inner7', name: 'Inside: blind-mountable concrete', short: 'Inside', head: 'Blind-mountable concrete inside.', about: 'Shelves, fixtures, equipment and services mount to the inner face with no visible fixings from the front.', value: '15 mm', row: 'top' },
+  { id: 'pp-outer', name: 'Outside: the decorative finish', short: 'Outside', head: 'Decorative finish outside.', about: 'Textures and finishes in the façade you want.', value: '15\u00a0mm', row: 'top' },
+  { id: 'pp-core', name: 'The insulated core', short: 'Core', head: 'Insulated core.', about: 'Keeps heat out and cool in.', value: '70\u00a0mm', row: 'top' },
+  { id: 'pp-inner7', name: 'Inside: blind-mountable concrete', short: 'Inside', head: 'Blind-mountable concrete inside.', about: 'Shelves, fixtures, equipment and services mount to the inner face with no visible fixings from the front.', value: '15\u00a0mm', row: 'top' },
 ]
 // (the projector's rows read only the side a number is set to: over its point, or under it)
 const label = (prefix: string) => (p: Part, i: number): LabelSpec => ({ id: `${prefix}${i}`, anchor: p.id, text: null, num: i + 1, dx: 0, dy: p.row === 'top' ? -30 : 30 })
@@ -95,11 +95,11 @@ const PARTS_ARE: Record<Which, string> = { 30: 'parts', 100: 'layers' }
 /** the words before a part is picked, and after it has closed, the panel whole */
 const WORDS: Record<Which, Record<'intro' | 'whole', { head: string; about: string }>> = {
   30: {
-    intro: { head: 'Six parts, 30 mm thin.', about: 'The panel opened, every part in view.' },
-    whole: { head: 'One solid panel, whole.', about: 'All six parts, cast as one 30 mm panel.' },
+    intro: { head: 'Six parts, 30\u00a0mm thin.', about: 'The panel opened, every part in view.' },
+    whole: { head: 'One solid panel, whole.', about: 'All six parts, cast as one 30\u00a0mm panel.' },
   },
   100: {
-    intro: { head: 'Three layers, 100 mm.', about: 'Exterior finish, insulation and interior wall, opened out.' },
+    intro: { head: 'Three layers, 100\u00a0mm.', about: 'Exterior finish, insulation and interior wall, opened out.' },
     whole: { head: 'One panel, whole.', about: 'Exterior finish, insulation and interior wall in a single factory-made element.' },
   },
 }

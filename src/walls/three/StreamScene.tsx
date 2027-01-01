@@ -33,6 +33,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
 /** how close the camera is on the first panel (0..1), at `t` (0..4): the room shows its edge while it is */
 export const closerAt = (t: number) => 1 - ease(smooth(0.04, 0.96, t))
+/** and how far it is in on a large building's first wall (0..1), as that wall goes up: the room shows its edge then too */
+export const wallAt = (t: number) => ease(smooth(1.0, 1.22, t) * (1 - smooth(1.86, 2.12, t)))
 
 /** each step's run of the clock; within step 3, the panels take its first part and the finish the rest */
 const RUN: Record<number, [number, number]> = { 1: [1.06, 1.92], 2: [2.06, 2.92], 3: [3.04, 3.96] }
@@ -95,7 +97,8 @@ export function material(mat: Mat, color: string) {
   return new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.4 : mat === 'frame' || mat === 'door' ? 0.5 : 0.78, metalness: metal ? 0.55 : 0.02 })
 }
 
-export function StreamScene({ progress, bus, room, building }: { progress: Progress; bus: LabelBus; room: { current: Room }; building: Building }) {
+/** `full`: a phone's, the close look running to the page's own sides */
+export function StreamScene({ progress, bus, room, building, full = false }: { progress: Progress; bus: LabelBus; room: { current: Room }; building: Building; full?: boolean }) {
   const gl = useThree((s) => s.gl)
   useEffect(() => () => gl.setScissorTest(false), [gl])
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
@@ -196,7 +199,7 @@ export function StreamScene({ progress, bus, room, building }: { progress: Progr
     let shot = between(near, whole, 1 - closerAt(t))
     // a large building's first wall: part of the way in on it while it goes up, back out for the next
     if (building.first) {
-      const w = 0.5 * ease(smooth(1.0, 1.22, t) * (1 - smooth(1.86, 2.12, t)))
+      const w = 0.5 * wallAt(t)
       if (w > 0) shot = between(shot, fit(building.first, fa, fe + 4, room.current, aspect, 0.86), w)
     }
     const to = { tx: shot.target[0], ty: shot.target[1], tz: shot.target[2], ld: Math.log(shot.dist), azim: shot.azim, elev: shot.elev, fx: shot.frame![0], fy: shot.frame![1] }
@@ -215,10 +218,11 @@ export function StreamScene({ progress, bus, room, building }: { progress: Progr
     camera.lookAt(c.tx, c.ty, c.tz)
     camera.setViewOffset(size.width, size.height, -(c.fx - 0.5) * size.width, -(c.fy - 0.5) * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
-    // nothing is drawn outside the room: the close look is cropped to it
+    // nothing is drawn outside the room: the close look is cropped to it (a phone's, the page's width and with no edge
+    // drawn round it, to the page's own sides)
     const r = room.current
     gl.setScissorTest(true)
-    gl.setScissor(r.x * size.width - 6, (1 - r.y - r.h) * size.height - 6, r.w * size.width + 12, r.h * size.height + 12)
+    gl.setScissor(full ? 0 : r.x * size.width, (1 - r.y - r.h) * size.height, (full ? 1 : r.w) * size.width, r.h * size.height)
 
     // the frame: just round the first panel at the start, drawn out from it to the whole as the camera draws back; it
     // steps back a little as the walls go on

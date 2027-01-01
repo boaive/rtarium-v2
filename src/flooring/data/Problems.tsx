@@ -29,8 +29,8 @@ const PROBLEMS: Problem[] = [
   {
     id: 'deflect',
     name: 'Slab deflection',
-    problem: 'A 40–50 mm topping adds dead weight that bends prestressed slabs over time.',
-    head: '20 mm instead of 50',
+    problem: 'A 40–50\u00a0mm topping adds dead weight that bends prestressed slabs over time.',
+    head: '20\u00a0mm instead of 50',
     line: 'Up to 60% less dead weight. The slab stays level; the racks keep their clearance.',
   },
   {
@@ -68,7 +68,8 @@ function ProblemsCards({ problems = PROBLEMS, title = TITLE, answer = ANSWER }: 
     name: pr.name,
     parts: [
       { label: 'The problem', text: pr.problem },
-      { label: 'With RTARIUM', text: `${pr.head} ${pr.line}` },
+      // (run on in one paragraph: a head with no stop of its own gets one)
+      { label: 'With RTARIUM', text: `${pr.head.replace(/[^.!?]$/, '$&.')} ${pr.line}` },
     ],
   }))
   // the title alone on its black screen first, falling apart for RTARIUM's answer, as the wide screen has it (Say); then

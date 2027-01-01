@@ -40,7 +40,7 @@ interface Answer {
  */
 const ANSWERS: Answer[] = [
   { id: 'face', name: 'A solid concrete face', head: ['A solid', 'concrete face'], line: 'A cast concrete face, where ACP is only a sheet.', labels: ['face'] },
-  { id: 'thin', name: 'A lightweight 12 mm panel', head: ['A lightweight', '12 mm panel'], line: 'A 12 mm façade, with additional depth for any design cast into its surface.', labels: ['edge', 'relief'] },
+  { id: 'thin', name: 'A lightweight 12\u00a0mm panel', head: ['A lightweight', '12\u00a0mm panel'], line: 'A 12\u00a0mm façade, with additional depth for any design cast into its surface.', labels: ['edge', 'relief'] },
   {
     id: 'weight',
     name: 'Under 30 kg/m²',
@@ -58,17 +58,17 @@ const ANSWERS: Answer[] = [
     review: REVIEW.ferrules,
   },
   { id: 'durable', name: 'Non-corrosive', head: ['Non-corrosive', '\u00a0'], line: 'Basalt is naturally resistant to alkalis and does not corrode.', labels: [] },
-  { id: 'tall', name: 'Panels up to 6 m tall', figure: { pre: 'Panels up to', value: '3.0', unit: 'm tall', count: true }, line: 'Cast in one piece, reducing the number of joints across the façade.', labels: ['textile', 'side'], review: REVIEW.panelSizes },
+  { id: 'tall', name: 'Panels up to 6\u00a0m tall', figure: { pre: 'Panels up to', value: '3.0', unit: 'm tall', count: true }, line: 'Cast in one piece, reducing the number of joints across the façade.', labels: ['textile', 'side'], review: REVIEW.panelSizes },
 ]
 
 const LABELS: LabelSpec[] = [
   { id: 'face', anchor: 'b-face', text: 'Cast concrete', dx: -60, dy: 96 },
-  { id: 'edge', anchor: 'b-edge', text: '12 mm', dx: 56, dy: -84 },
+  { id: 'edge', anchor: 'b-edge', text: '12\u00a0mm', dx: 56, dy: -84 },
   { id: 'relief', anchor: 'b-relief', text: '+ design depth', dx: -70, dy: 70 },
-  { id: 'sq', anchor: 'b-sq', text: '1 m², under 30 kg', dx: 56, dy: -60 },
+  { id: 'sq', anchor: 'b-sq', text: '1\u00a0m², under 30\u00a0kg', dx: 56, dy: -60 },
   { id: 'anchor', anchor: 'b-anchor', text: 'Ferrule, cast in', dx: 60, dy: -96 },
-  { id: 'textile', anchor: 'b-textile', text: 'RTARIUM', dx: 56, dy: -44 },
-  { id: 'side', anchor: 'b-side', text: '12 mm', dx: 56, dy: 52 },
+  { id: 'textile', anchor: 'b-textile', text: 'RTARIUM', dx: 56, dy: -44, column: 'tall' },
+  { id: 'side', anchor: 'b-side', text: '12\u00a0mm', dx: 56, dy: 52, column: 'tall' },
 ]
 
 /** screens of scroll for each answer: the last has the panel to grow and cast (grown by 0.82 of it: no dead scroll after) */
@@ -280,7 +280,7 @@ function BridgeWide() {
   const shown = ANSWERS.find((a) => a.id === lit)?.labels ?? []
 
   return (
-    <section ref={section} id="bridge" className="fu-ans on-yellow" data-done={done} aria-labelledby="fr-bridge-title" style={{ '--run': RUN } as CSSProperties}>
+    <section ref={section} id="bridge" className="fu-ans on-yellow" data-done={done} data-parts={START.slice(1).map((s) => (s / RUN).toFixed(5)).join()} aria-labelledby="fr-bridge-title" style={{ '--run': RUN } as CSSProperties}>
       <div ref={pin} className="fu-ans__pin">
         <div className="fu-ans__stage" aria-hidden="true">
           <Stage3D shadows fallback={<TrackFilm name="rainscreen-bridge-wide" t={t} from={0} to={6} frames={193} />}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { APPLICATIONS } from '../content/site'
 import { Link } from '../lib/router'
 import { useScreen } from '../components/Chapter'
+import { useLevelNames } from '../lib/levelNames'
 import { prefersReducedMotion, useIsCompact } from '../lib/motion'
 import { useMarkIn } from '../lib/reveal'
 import { Arrow } from '../facade/Shell'
@@ -37,6 +38,7 @@ function openCard(e: { currentTarget: HTMLElement; target: EventTarget }) {
 function PhoneApplications() {
   const section = useRef<HTMLElement>(null)
   const rail = useRef<HTMLDivElement>(null)
+  useLevelNames(rail)
   const cards = useRef<(HTMLLIElement | null)[]>([])
   const n = APPLICATIONS.length
   const [front, setFront] = useState(0)

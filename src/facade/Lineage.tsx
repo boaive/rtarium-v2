@@ -197,7 +197,7 @@ const VERSIONS: Version[] = [
     id: 'trc',
     name: 'RTARIUM',
     full: '3-d mesh reinforcement',
-    claim: 'Thin at 20 mm. Reinforced in three dimensions. Non-corrosive.',
+    claim: 'Thin at 20\u00a0mm. Reinforced in three dimensions. Non-corrosive.',
     line: 'One 3D basalt mesh in place of steel bar, AR-glass fibre and steel fibre in a thin façade panel.',
     more: { label: 'See the three systems', to: '#systems' },
     material: 'RTARIUM 3D basalt mesh',

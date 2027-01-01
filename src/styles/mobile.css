@@ -1389,6 +1389,10 @@
     font-size: 0.86rem;
     font-weight: 600;
   }
+  /* (goes to a second line whole, never its last word alone) */
+  .footm__year span {
+    display: inline-block;
+  }
   /* (the copy inside the liquid: yellow on black) */
   .footer__body--inverse .footm__line,
   .footer__body--inverse .footm__head,

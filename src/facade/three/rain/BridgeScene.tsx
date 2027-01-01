@@ -80,12 +80,15 @@ export interface BridgeAxis {
   y: number
 }
 
-function shots(compact: boolean, ax: BridgeAxis): Shot[] {
+function shots(compact: boolean, ax: BridgeAxis, aspect: number): Shot[] {
   const fr: [number, number] = compact ? [0.5, 0.4] : [ax.x, ax.y]
   const k = compact ? 1.45 : 1
+  // (the corner, close: a little further off on a squarer screen, a tablet held sideways, where the panel reached the
+  // section's heading)
+  const off = compact ? 1 : Math.max(1, 1.74 / Math.max(0.5, aspect)) + Math.max(0, 1.6 - Math.max(0.5, aspect)) * 0.5
   return [
     { target: [0, PH / 2, 0], dist: 13 * k, azim: 28, elev: 5, frame: fr },
-    { target: [PW / 2 - 0.2, PH - 0.36, 0.01], dist: 1.9 * k, azim: 54, elev: 30, frame: fr },
+    { target: [PW / 2 - 0.2, PH - 0.36, 0.01], dist: 1.9 * k * off, azim: 54, elev: 30, frame: fr },
     { target: [0, PH / 2 - 0.1, 0], dist: 11.5 * k, azim: 18, elev: 6, frame: fr },
     { target: [0, PH - 0.5, -0.04], dist: 3.8 * k, azim: 212, elev: 15, frame: fr },
     // the whole panel again, framed as its face was: its face lifts away to RTARIUM
@@ -215,8 +218,8 @@ export function BridgeScene({ t, bus, compact, axis }: { t: Progress; bus: Label
     const v = Math.min(5.9999, Math.max(0, t.value))
     const k = Math.floor(v)
     const f = v - k
-    const list = shots(compact, axis.current)
     const aspect = size.width / Math.max(1, size.height)
+    const list = shots(compact, axis.current, aspect)
     let shot: Shot
     if (k < 4) shot = mixShot(list[k], list[k + 1], smooth(0.8, 1, f))
     else if (k === 4) shot = mixShot(list[4], tallShot(PH, compact, axis.current, aspect), smooth(0.8, 1, f))

@@ -11,6 +11,7 @@ import { THICKNESS_OPTIONS } from '../content/technical'
 import { clamp01, damp, lerp, smoothstep } from '../lib/motion'
 import { builds, opening } from '../lib/builds'
 import { drewSomething, failStage } from './health'
+import { compileScene } from './compile'
 
 /**
  * The one 3D stage of the homepage: a fixed, transparent canvas between the coloured ground and
@@ -577,7 +578,7 @@ export function StageScene({ compact, reduced }: Props) {
       // once the opening is under way, the programs of everything still hidden (concrete, mortar,
       // the drawing lines) compile in parallel, so nothing stalls the first time it appears
       warmup.current = window.setTimeout(() => {
-        gl.compileAsync(scene, camera)
+        compileScene(gl, scene, camera)
           .then(() => void ((warm.current = true), (compiled.current = true)))
           .catch(() => void (compiled.current = true))
       }, priming.current ? 0 : (INTRO.delay + INTRO.duration) * 1000)
@@ -1310,13 +1311,14 @@ export function StageScene({ compact, reduced }: Props) {
             const toRight = roomRight >= w || (roomLeft < w && roomRight >= roomLeft)
             colX = toRight ? Math.max(x + 1, Math.min(x + off, vw - edge - w)) : Math.min(x - 1, Math.max(x - off, edge + w))
           }
-          const dx = colX - x
+          // (from where the pin is really set, to the tenth: off by that, one note of a column stood a pixel out of its line)
+          const dx = colX - Number(x.toFixed(1))
           const lead = el.querySelector<HTMLElement>('.pin__lead')
           const tag = el.querySelector<HTMLElement>('.pin__tag')
           if (lead && tag) {
             lead.style.width = `${Math.abs(dx).toFixed(1)}px`
             lead.style.transform = dx < 0 ? 'rotate(180deg)' : 'none'
-            tag.style.left = `${dx.toFixed(1)}px`
+            tag.style.left = `${dx.toFixed(2)}px`
             tag.classList.toggle('pin__tag--left', dx < 0)
           }
         }

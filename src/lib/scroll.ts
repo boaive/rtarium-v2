@@ -1,6 +1,6 @@
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
-import { nativeScroll, prefersReducedMotion } from './motion'
+import { COMPACT_QUERY, nativeScroll, prefersReducedMotion } from './motion'
 
 /**
  * How the page scrolls, on every page. The wheel glides: Lenis eases the page towards where the wheel
@@ -49,6 +49,9 @@ export function glideToY(y: number, seconds: number) {
 export function scrollToY(y: number, immediate = false) {
   if (immediate) jumps++
   if (lenis) {
+    // (the page's height read afresh: a page just opened is still as tall as the last one to Lenis, which stops a jump at
+    // the foot it knows: from Contact, a short page, the links to Home's chapters went nowhere)
+    lenis.resize()
     // a long way takes a little longer, so a jump never lurches
     const far = Math.abs(y - window.scrollY) / Math.max(1, window.innerHeight)
     lenis.scrollTo(y, immediate ? { immediate: true, force: true } : { duration: Math.min(2.2, 1.15 + far * 0.08), force: true })
@@ -203,6 +206,8 @@ export function stepScreens(
      * leave until it has (Wall Panels' bursts, closing up). The scroll that asked is let go; the next one goes.
      */
     hold?: (from: number, to: number) => boolean
+    /** Where a scroll through a free stretch, on from `from`, stops instead of at `to` (never between two of its steps) */
+    rest?: (from: number, to: number) => number
   } = {},
 ) {
   const glide = lenis
@@ -314,7 +319,9 @@ export function stepScreens(
    * flown through by one swipe), gliding there, from where the last was going; near its end, onto its end */
   const freeStep = (dir: number, run: [number, number], at: number) => {
     const end = dir > 0 ? run[1] : run[0]
-    const to = (tourAim ?? at) + dir * window.innerHeight * TOUR_STEP
+    const from = tourAim ?? at
+    const on = from + dir * window.innerHeight * TOUR_STEP
+    const to = opts.rest?.(from, on) ?? on
     if (dir > 0 ? to >= end - window.innerHeight * 0.15 : to <= end + window.innerHeight * 0.15) {
       tourAim = null
       spent = true
@@ -604,8 +611,11 @@ export function stepScreens(
     if (dy > 0 && barShowing()) return
     // a section that steps through its parts (it carries a step bar) is stepped by a sideways swipe (StepBar): an
     // upright swipe there goes past it whole, on to the next section or back to the one before, never through its steps
+    // (the phone's layout alone: a tablet held sideways has the computer's, its bar in sight and no sideways swipe, so a
+    // swipe there plays a step, as a scroll does and as the word over its bar says; it jumped the steps unseen)
     const vh = window.innerHeight
-    const stepped = [...document.querySelectorAll<HTMLElement>('#main section')].find((sec) => {
+    const sections = window.matchMedia(COMPACT_QUERY).matches ? [...document.querySelectorAll<HTMLElement>('#main section')] : []
+    const stepped = sections.find((sec) => {
       if (!sec.querySelector('.fu-bar')) return false
       const r = sec.getBoundingClientRect()
       return r.top <= vh * 0.5 && r.bottom > vh * 0.5

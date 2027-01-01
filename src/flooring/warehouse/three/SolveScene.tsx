@@ -393,10 +393,10 @@ export function SolveScene({ t, bus, compact, room, live }: { t: Progress; bus: 
       blaster.current.visible = blastOn
       blaster.current.position.set(0.8 * Math.sin(pass * Math.PI * 5), B, Z[0] + 0.42 + (Z[1] - Z[0] - 0.66) * pass)
     }
-    const prime = smooth(0.52, 0.68, v)
+    const prime = smooth(0.5, 0.62, v)
     keepUnderZ(cut.primer, Z[0] - 0.02 + (Z[1] - Z[0] + 0.04) * prime)
     if (primer.current) primer.current.visible = prime > 0
-    const setting = smooth(0.74, 0.92, v)
+    const setting = smooth(0.6, 0.76, v)
     const bm = buttons.current
     if (bm) {
       g.spots.forEach(({ at: [x, y, z], rank }, i) => {
@@ -407,7 +407,7 @@ export function SolveScene({ t, bus, compact, room, live }: { t: Progress; bus: 
         bm.setMatrixAt(i, mtx.compose(at, q, one))
       })
       bm.instanceMatrix.needsUpdate = true
-      bm.visible = v >= 0.7 && v < 6.4
+      bm.visible = v >= 0.6 && v < 6.4
     }
 
     // 1. RTARIUM, flat and rigid, slides in over the back edge (cut there, so it never leaves the piece), then snaps down
@@ -519,7 +519,7 @@ export function SolveScene({ t, bus, compact, room, live }: { t: Progress; bus: 
       flowMesh.current.visible = v >= 5.06 && !coated
       flowMesh.current.position.z = Z[0] - 0.04 + (Z[1] - Z[0] + 0.1) * coatE
     }
-    if (coatMesh.current) coatMesh.current.visible = coated && v < 6.4
+    if (coatMesh.current) coatMesh.current.visible = coated && loop <= 0.001
     // planes that take away only what is past both: out of reach until the corner opens
     const lerp = (a: number, b: number) => a + (b - a) * corner
     keepX(cut.screedX, lerp(X[0] - 0.1, STEP.screed[0]))
@@ -528,7 +528,9 @@ export function SolveScene({ t, bus, compact, room, live }: { t: Progress; bus: 
     keepUnderZ(cut.coatZ, lerp(Z[1] + 0.1, STEP.coat[1]))
 
     // 6. the loop: the aisle drawn on out from the piece, the floor out to its length, the machines running
-    if (piece.current) piece.current.visible = v < 6.4 && e < 0.02
+    // (the piece goes once the floor has covered it: their tops are all but level, and from the far view it showed through
+    // as a grey patch)
+    if (piece.current) piece.current.visible = loop < 0.3 && e < 0.02
     const onWorld = loop > 0.001
     if (world.current) world.current.visible = onWorld
     if (onWorld) {

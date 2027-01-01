@@ -27,11 +27,11 @@ import { TrackFilm } from '../films'
  * kg/m² (manufacturer data); aluminium composite about 4 mm and a few kilograms a square metre.
  */
 const MATERIALS = [
-  { id: 'precast', name: 'Precast concrete', thick: '125–150 mm', weight: '~350 kg/m²', costs: 'Heavy on the frame and the foundations.', fix: 'A 12 mm panel, under 30 kg/m².' },
-  { id: 'stone', name: 'Natural stone', thick: '20–30 mm', weight: '75–85 kg/m²', costs: 'Heavy, and only in small sizes.', fix: 'Panels up to 6 m tall, cast in one piece.' },
-  { id: 'grc', name: 'GRC', thick: '12–20 mm', weight: '30–45 kg/m²', costs: 'Its glass fibre loses strength with age.', fix: 'A basalt textile that keeps its strength.' },
-  { id: 'uhpc', name: 'UHPC', thick: '15–30 mm', weight: '33–66 kg/m²', costs: 'A costly mix, its steel fibres can corrode.', fix: 'Basalt, which does not corrode.' },
-  { id: 'acp', name: 'Metal / ACP', thick: '3–4 mm', weight: 'Under 10 kg/m²', costs: 'Dents, fades, and it isn’t concrete.', fix: 'A solid concrete face.' },
+  { id: 'precast', name: 'Precast concrete', thick: '125–150\u00a0mm', weight: '~350 kg/m²', costs: 'Heavy on the frame and the foundations.', fix: 'A 12\u00a0mm panel, under 30 kg/m².' },
+  { id: 'stone', name: 'Natural stone', thick: '20–30\u00a0mm', weight: '75–85 kg/m²', costs: 'Heavy, and only in small sizes.', fix: 'Panels up to 6\u00a0m tall, cast in one piece.' },
+  { id: 'grc', name: 'GRC', thick: '12–20\u00a0mm', weight: '30–45 kg/m²', costs: 'Its glass fibre loses strength with age.', fix: 'A basalt textile that keeps its strength.' },
+  { id: 'uhpc', name: 'UHPC', thick: '15–30\u00a0mm', weight: '33–66 kg/m²', costs: 'A costly mix, its steel fibres can corrode.', fix: 'Basalt, which does not corrode.' },
+  { id: 'acp', name: 'Metal / ACP', thick: '3–4\u00a0mm', weight: 'Under 10 kg/m²', costs: 'Dents, fades, and it isn’t concrete.', fix: 'A solid concrete face.' },
 ]
 
 const LABELS: LabelSpec[] = [

@@ -133,6 +133,8 @@ export function FailCards(props: FailCardsProps) {
   return useIsCompact() ? <FailScreen {...props} /> : <FailGrid {...props} />
 }
 
+/** where between two reasons the picture is more the next one's than the last's (a share of a reason's stretch) */
+const TURN = 0.86
 /** a phone: the scene keeps to the room under the words and over the dashes */
 const PHONE_ROOM: BuildRoom = { x: 0.04, y: 0.3, w: 0.92, h: 0.52 }
 
@@ -153,6 +155,12 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
   const room = useRef<BuildRoom>(PHONE_ROOM)
   const [k, setK] = useState(0)
   const [lit, setLit] = useState(false)
+  /** the notes, set for a phone: those under the picture as far out again as it is larger on a tablet's wider page (those
+      over it keep clear of the words above) */
+  const notes = useMemo(() => {
+    const f = Math.max(1, window.innerWidth / 390)
+    return labels.map((l) => (l.dy > 0 ? { ...l, dx: l.dx * f, dy: l.dy * f } : l))
+  }, [labels])
   /** each reason's stretch of the scene: from its beat's start on to the next one's (the last, to its own end) */
   const span = useMemo(() => beats.map((b, i) => [b[0], i < n - 1 ? beats[i + 1][0] : b[1]] as [number, number]), [beats, n])
   /** where in its stretch each reason has played out (its beat's end): the page rests there */
@@ -179,8 +187,11 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
         t.value = v
         t.listeners.forEach((f) => f())
       }
-      setK(i)
-      setLit(a >= rest[i] * 0.85)
+      // (between two reasons the view goes from one's scene to the next's: the words change half way, with the picture, and
+      // a note is up only while its own scene holds, never left pointing at the next one's)
+      const last = i === n - 1
+      setK(!last && v >= i + TURN ? i + 1 : i)
+      setLit(a >= rest[i] * 0.6 && (last || v <= beats[i][1] + 0.06))
     }
     const on = () => {
       if (!raf) raf = requestAnimationFrame(read)
@@ -193,7 +204,7 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
       window.removeEventListener('scroll', on)
       window.removeEventListener('resize', on)
     }
-  }, [n, span, rest, t, whole])
+  }, [n, beats, span, rest, t, whole])
 
   const reason = reasons[k]
   return (
@@ -206,7 +217,7 @@ function FailScreen({ id, title, reasons, beats, labels, scene, fallback, film }
             {scene(t, bus, false, room, live)}
             <LabelProjector bus={bus} bottom={8} />
           </Stage3D>
-          <Labels bus={bus} labels={labels} shown={lit ? reason.labels : []} />
+          <Labels bus={bus} labels={notes} shown={lit ? reason.labels : []} />
         </div>
         {/* the section's title at the top, the reason in play under it; its number large at the foot, on the right */}
         <div className="ffail__top">

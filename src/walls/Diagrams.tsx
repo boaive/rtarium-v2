@@ -176,7 +176,7 @@ export function Section100() {
   const R = 20 * k
   const rods = [at(7 + 3), at(100 - 7 - 3)]
   return (
-    <Drawing k={id.k} viewBox="0 0 560 520" aria-label="Section through the 100 mm insulated panel: 7 mm cover, 6 mm RTARIUM, 2 mm cover, 70 mm EPS/SPS core, 2 mm cover, 6 mm RTARIUM, 7 mm cover; the core 20 mm proud at the top and recessed 20 mm at the foot; a GI tie-clip through the core held by 3 mm GRP rods">
+    <Drawing k={id.k} viewBox="0 0 610 520" aria-label="Section through the 100 mm insulated panel: 7 mm cover, 6 mm RTARIUM, 2 mm cover, 70 mm EPS/SPS core, 2 mm cover, 6 mm RTARIUM, 7 mm cover; the core 20 mm proud at the top and recessed 20 mm at the foot; a GI tie-clip through the core held by 3 mm GRP rods">
       {/* the two leaves */}
       <rect x={at(0)} y={top} width={15 * k} height={foot - top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.3" />
       <rect x={at(85)} y={top} width={15 * k} height={foot - top} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.3" />
@@ -200,7 +200,7 @@ export function Section100() {
       <Dim x1={at(85)} y1={30} x2={at(100)} y2={30} text="15" />
       <Dim x1={at(0)} y1={490} x2={at(100)} y2={490} text="100" dy={16} />
       <Dim x1={at(85) + 20} y1={top - R} x2={at(85) + 20} y2={top} text="20" dx={8} dy={4} anchor="start" />
-      <Note x={at(50)} y={top - R + 8} tx={420} ty={70}>
+      <Note x={at(50)} y={top - R + 8} tx={420} ty={46}>
         Male: core 20 mm proud
       </Note>
       <Note x={at(98)} y={140} tx={420} ty={120}>
@@ -252,7 +252,7 @@ export function PanelPlan({ kind }: { kind: 'solid' | 'insulated' }) {
   return (
     <Drawing
       k={id.k}
-      viewBox="0 0 680 230"
+      viewBox="0 0 680 252"
       aria-label={
         kind === 'solid'
           ? 'Plan of a 3.6 m solid panel, 600 mm wide: GRP rods along it 120 mm apart and across it every 600 mm; ferrule inserts for fixing 1000 mm from each end and 100 mm in; 20 mm tie holes through it, to lift by, 200 mm from each end and 150 mm in'
@@ -288,16 +288,16 @@ export function PanelPlan({ kind }: { kind: 'solid' | 'insulated' }) {
       <Dim x1={X(200)} y1={Y(600) + 24} x2={X(1000)} y2={Y(600) + 24} text="800" dy={16} />
       <Dim x1={X(L) + 18} y1={Y(0)} x2={X(L) + 18} y2={Y(600)} text="600" dx={8} dy={4} anchor="start" />
       <g>
-        <circle cx={X(0) + 6} cy={214} r={4} fill="var(--white)" stroke={INK} strokeWidth="1.2" />
-        <text x={X(0) + 16} y={218} className="wp-dg__note">
+        <circle cx={X(0) + 6} cy={238} r={4} fill="var(--white)" stroke={INK} strokeWidth="1.2" />
+        <text x={X(0) + 16} y={242} className="wp-dg__note">
           Ferrule insert, fixing
         </text>
-        <circle cx={X(0) + 166} cy={214} r={4.6} fill={INK} />
-        <text x={X(0) + 176} y={218} className="wp-dg__note">
+        <circle cx={X(0) + 166} cy={238} r={4.6} fill={INK} />
+        <text x={X(0) + 176} y={242} className="wp-dg__note">
           Tie hole, 20 mm, lifting
         </text>
-        <line x1={X(0) + 312} x2={X(0) + 334} y1={214} y2={214} stroke={MESH} strokeWidth="1.6" strokeDasharray={kind === 'insulated' ? '5 4' : undefined} />
-        <text x={X(0) + 342} y={218} className="wp-dg__note">
+        <line x1={X(0) + 328} x2={X(0) + 350} y1={238} y2={238} stroke={MESH} strokeWidth="1.6" strokeDasharray={kind === 'insulated' ? '5 4' : undefined} />
+        <text x={X(0) + 358} y={242} className="wp-dg__note">
           {kind === 'solid' ? '3 mm GRP grid' : '3 mm GRP rod, with its tie-clips'}
         </text>
       </g>
@@ -403,7 +403,7 @@ export function ShedElevation() {
 export function InfillSection() {
   const id = usePrefix()
   const k = 70
-  const x = 210
+  const x = 250
   const top = 30
   const H = 3.45 * k
   const beam = 0.45 * k
@@ -412,7 +412,7 @@ export function InfillSection() {
   const floor = top + H
   const y = (m: number) => floor - m * k
   return (
-    <Drawing k={id.k} narrow viewBox="0 0 560 300" aria-label="A storey of the RC frame's infill in section through a window: short vertical insulated panels from the slab to the sill at 0.9 m; the window to 2.4 m; a steel lintel over it; a horizontal insulated panel on the lintel to the beam's soffit at 3 m; a sealed movement joint under the beam">
+    <Drawing k={id.k} narrow viewBox="0 0 560 306" aria-label="A storey of the RC frame's infill in section through a window: short vertical insulated panels from the slab to the sill at 0.9 m; the window to 2.4 m; a steel lintel over it; a horizontal insulated panel on the lintel to the beam's soffit at 3 m; a sealed movement joint under the beam">
       <rect x={x - 120} y={top} width={160} height={beam} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.2" />
       <rect x={x - 160} y={floor} width={200} height={slab} fill={`url(#${id.stip})`} stroke={INK} strokeWidth="1.2" />
       <rect x={x} y={y(0.9)} width={t} height={0.9 * k} fill={`url(#${id.core})`} stroke={INK} strokeWidth="1" />
@@ -438,7 +438,7 @@ export function InfillSection() {
       <text x={x - 40} y={top + beam / 2 + 4} textAnchor="middle" className="wp-dg__note">
         Beam
       </text>
-      <text x={x - 80} y={floor + slab / 2 + 4} textAnchor="middle" className="wp-dg__note">
+      <text x={x - 80} y={floor + slab + 15} textAnchor="middle" className="wp-dg__note">
         Slab
       </text>
       <Dim x1={x - 190} y1={top} x2={x - 190} y2={floor} text="3.45 m" dx={-8} dy={4} anchor="end" />

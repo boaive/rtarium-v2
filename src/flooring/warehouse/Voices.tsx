@@ -34,7 +34,7 @@ const BANDS: Band[] = [
     id: 'contractor',
     role: 'Concrete Flooring Contractor',
     head: 'Simpler, faster floor installation.',
-    line: 'An 800 mm slump, self-consolidating mix that pumps easily through the lightweight, non-corrosive 3D basalt grid, reducing labour hours and eliminating joint-cutting steps.',
+    line: 'An 800\u00a0mm slump, self-consolidating mix that pumps easily through the lightweight, non-corrosive 3D basalt grid, reducing labour hours and eliminating joint-cutting steps.',
     short: 'Pumped through a light 3D mesh, with no joints to cut.',
     media: { kind: 'photo', src: '/img/flooring/aw-site-pour.webp', alt: 'RTARIUM on site: a crew pumping self-levelling concrete through a hose onto the mesh', pos: '60% 50%' },
   },
@@ -43,8 +43,8 @@ const BANDS: Band[] = [
 
 const LABELS: LabelSpec[] = [
   { id: 'coat', anchor: 'bw-coat', text: 'Resin wear coat', dx: 56, dy: -70 },
-  { id: 'mesh', anchor: 'bw-mesh', text: 'RTARIUM, 10 mm', dx: -50, dy: -84 },
-  { id: 'screed', anchor: 'bw-screed', text: '20 mm screed', dx: -56, dy: 64 },
+  { id: 'mesh', anchor: 'bw-mesh', text: 'RTARIUM, 10\u00a0mm', dx: -50, dy: -84 },
+  { id: 'screed', anchor: 'bw-screed', text: '20\u00a0mm screed', dx: -56, dy: 64 },
   { id: 'slab', anchor: 'bw-slab', text: 'PT or SFRC slab', dx: 50, dy: 64 },
 ]
 

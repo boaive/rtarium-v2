@@ -16,7 +16,11 @@ export function Consent() {
 
   // a notice the visitor opened themselves (Cookie settings) takes the keyboard; one that simply appears does not
   useEffect(() => {
-    if (open) ref.current?.querySelector<HTMLElement>('button')?.focus()
+    if (!open) return
+    const from = document.activeElement as HTMLElement | null
+    ref.current?.querySelector<HTMLElement>('button')?.focus()
+    // (and gives it back, once answered or closed, to the button that opened it)
+    return () => from?.focus({ preventScroll: true })
   }, [open])
 
   // Escape closes a notice that was opened from the footer (it keeps the choice already made)

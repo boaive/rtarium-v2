@@ -17,6 +17,14 @@
   color: var(--black);
 }
 
+/* (each row a whole number of pixels: on a screen of another height the rows stood a part of a pixel apart, and the words
+   behind them showed through as a dotted line) */
+@supports (width: round(1px, 1px)) {
+  .fr-bw {
+    --row: round(clamp(40px, 5.4vh, 48px), 1px);
+  }
+}
+
 /* the outcomes: a layer the size of the screen over the pages, a slot each under the header; a row is
    lowered into its slot as its page's boxes fold away */
 .fr-bw__rows {
