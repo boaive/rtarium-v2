@@ -12,8 +12,8 @@
 }
 
 /*
- * the opening and the site under one pinned stage (Opening.tsx), clear, over both sections' grounds: the yellow and then
- * the white go up behind the panel, which keeps its place; the words stand over it
+ * the opening and the site under one pinned stage (Opening.tsx), clear, over both sections' grounds: the panel keeps its
+ * place on it, the white opens out from behind the panel over the yellow, and the words go by over it all
  */
 .wp-open {
   position: relative;
@@ -29,6 +29,27 @@
   position: sticky;
   top: 0;
   height: 100lvh;
+  overflow: hidden;
+}
+/* (the opening's own screen, and the run the hall comes out of the panel over) */
+.wp-open__lead {
+  height: 340lvh;
+  background: var(--yellow);
+}
+/* (scrolled freely there, with no glide to carry it: a shorter run, the white still open before the next screen comes) */
+@media (prefers-reduced-motion: reduce) {
+  .wp-open__lead {
+    height: 200lvh;
+  }
+}
+.wp-open__white,
+.wp-open__stage {
+  position: absolute;
+  inset: 0;
+}
+.wp-open__white {
+  background: var(--white);
+  transform: scaleX(0);
 }
 .wp-hero--over > *,
 .wp-open .fu-hang__pin > * {
@@ -37,27 +58,27 @@
 /* (no part of either section makes a layer of its own there, so its words can stand over the stage and its ground under it) */
 .wp-open > .fu,
 .wp-open .wp-hero--over,
-.wp-open .wp-site,
-.wp-open .wp-site .fu-hang__pin {
+.wp-open .wp-site {
   z-index: auto;
 }
-.wp-site {
-  --run: 1;
-}
+/* (held still while the page goes through its steps, over the stage, which is held with it) */
 .wp-open .wp-site .fu-hang__pin {
-  position: relative;
-}
-/* (the words' own ground, soft at its edge: the panels, seen close, go back into it rather than meet a box) */
-.wp-open .wp-site .fu-hang__pin::before {
-  content: '';
-  position: absolute;
   z-index: 2;
+}
+/* (the words' own ground, soft at its edge: the panels, seen close, go back into it rather than meet a box. It is the
+   stage's, not the words': it comes once they have come to rest, and never passes over the wall with them) */
+.wp-open__under {
+  position: absolute;
   left: 0;
   top: 0;
   width: min(48rem, 52vw);
   height: min(30rem, 56vh);
-  pointer-events: none;
   background: radial-gradient(100% 100% at 0% 0%, var(--white) 48%, rgb(242 240 233 / 0.86) 62%, rgb(242 240 233 / 0) 100%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+.wp-open__under.is-on {
+  opacity: 1;
 }
 .wp-site__words {
   position: relative;
@@ -1540,6 +1561,14 @@ html.sheet-open {
   position: absolute;
   inset: -4% -2% -4% 27%;
 }
+/* (the light that goes up the panel as its finish changes, on the dark behind it: moved by the change, FinishPanel) */
+.wp-two__glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(34% 24% at 50% 50%, rgb(253 208 1 / 0.34), rgb(253 208 1 / 0.1) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
 .wp-two__stage .fc-canvas {
   position: absolute;
   inset: 0;
@@ -1621,7 +1650,7 @@ html.sheet-open {
   mask-position: 0 100%;
 }
 .wp-two__still.is-turned {
-  animation: wp-two-off 2.4s cubic-bezier(0.45, 0, 0.55, 1) both;
+  animation: wp-two-off 1.3s cubic-bezier(0.35, 0.1, 0.5, 1) both;
 }
 .wp-two__still.is-turned.is-on {
   animation-name: wp-two-on;

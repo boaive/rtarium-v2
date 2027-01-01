@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { prefersReducedMotion } from '../../lib/motion'
 import { farRibs, panelParts } from './brochure'
-import { growing, makeGrow } from './grow'
+import { frontAt, growing, makeGrow } from './grow'
 import { castKit, useWallTextures } from './kit'
 
 /**
  * The brochure's panel, one of it, standing (owner, 23 Dec 2026: "only one panel must be displayed"): its two skins and the
  * cream insulation between read on its right edge. Its outer face is plain or decorative, and turns from the one to the
  * other from its foot up (grow.ts), whichever way it is changed. Changed back before it is done, it goes back down.
+ * The change is one quick sweep: a line of light goes up the panel and the new finish is there behind it (owner, 24 Dec
+ * 2026: no moving in and out, faster, simple). The view itself never moves for it.
  * It is drawn at its full length, 5.8 m to its 1.2 m, in the brochure's own proportion; its thickness alone is drawn
  * twice what it is, so its two skins and its insulation read.
  */
@@ -23,9 +25,16 @@ const ROWS = 72
 export const FINISH_SIZE: [number, number] = [1.6, 5.94]
 export const FINISH_TARGET: [number, number, number] = [0, H / 2, 0.1]
 /** seconds for the whole of a change */
-const TURN = 2.4
+const TURN = 1.3
+/** the panel's share of its picture's height, which the light behind it goes up by */
+const TALL = 0.9
 
-const ease = (t: number) => t * t * (3 - 2 * t)
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+/** (off at once, all but evenly up, and eased as it goes off the top) */
+const ease = (t: number) => 0.55 * t + 0.45 * smooth(0, 1, t)
 
 const DEG = Math.PI / 180
 /** the light on it: how far round to the side it stands and how high (deg), how far it drifts either way, and how long that takes (s) */
@@ -63,7 +72,8 @@ export function FinishLight({ live }: { live: { current: boolean } }) {
   )
 }
 
-export function FinishPanel({ decorative }: { decorative: boolean }) {
+/** `glow`: the light it throws on the dark behind it, moved with the change */
+export function FinishPanel({ decorative, glow }: { decorative: boolean; glow: RefObject<HTMLElement | null> }) {
   const invalidate = useThree((s) => s.invalidate)
   const still = useMemo(() => prefersReducedMotion(), [])
   const tex = useWallTextures()
@@ -75,6 +85,8 @@ export function FinishPanel({ decorative }: { decorative: boolean }) {
     const k = castKit(tex)
     const own = castKit(tex)
     own.core.dispose()
+    // (what rises lies on the plain face: always drawn over it, never through it)
+    for (const x of [k.ribs, own.face, own.edge]) Object.assign(x, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
     return {
       ...k,
       ribs: growing(farRibs(k.ribs, { w: W, fine: true }), grow, { ...at, ribs: true }),
@@ -107,7 +119,14 @@ export function FinishPanel({ decorative }: { decorative: boolean }) {
     const end = way.current > 0 ? 1 : 0
     if (at.current === end) return
     at.current = still ? end : Math.min(1, Math.max(0, at.current + (way.current * Math.min(delta, 1 / 20)) / TURN))
-    grow.uGrow.value = ease(at.current)
+    const u = ease(at.current)
+    grow.uGrow.value = u
+    const light = still ? 0 : smooth(0, 0.08, at.current) * (1 - smooth(0.9, 1, at.current))
+    grow.uLight.value = light
+    if (glow.current) {
+      glow.current.style.opacity = light.toFixed(3)
+      glow.current.style.transform = `translateY(${((0.5 - Math.min(1.05, Math.max(0, frontAt(u)))) * TALL * 100).toFixed(2)}%)`
+    }
     if (at.current !== end) invalidate()
   }, -3)
 

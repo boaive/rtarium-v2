@@ -11,7 +11,7 @@ import { COMFORT_STORIES, type Comfort } from './content'
 
 const C = 120
 /** the wall in section: its two faces, and a skin's thickness */
-const [L, R, SKIN, TOP, FOOT] = [128, 172, 8, -2, 214]
+const [L, R, SKIN, TOP, FOOT] = [132, 168, 7, -2, 214]
 
 function Wall() {
   return (
@@ -96,12 +96,12 @@ const FIG: Record<Comfort, ReactNode> = {
   fire: (
     <>
       <g className="wp-draw__grow">
-        <path className="wp-draw__flame" d="M111 74c1 26 15 44 15 78 0 24-10 42-24 42s-25-15-25-34c0-17 10-25 13-40 6 5 9 11 10 18 9-17 14-38 11-64z" />
-        <path className="wp-draw__flame wp-draw__flame--in" d="M108 118c1 16 10 24 10 45 0 17-7 29-17 29s-17-10-17-23c0-11 6-17 8-26 5 3 7 8 7 13 5-11 9-23 9-38z" />
+        <path className="wp-draw__flame" d="M115 74c1 26 15 44 15 78 0 24-10 42-24 42s-25-15-25-34c0-17 10-25 13-40 6 5 9 11 10 18 9-17 14-38 11-64z" />
+        <path className="wp-draw__flame wp-draw__flame--in" d="M112 118c1 16 10 24 10 45 0 17-7 29-17 29s-17-10-17-23c0-11 6-17 8-26 5 3 7 8 7 13 5-11 9-23 9-38z" />
       </g>
       <path className="wp-draw__wire" d="M0 150C20 186 44 210 70 206Q80 204 87 197" />
       <path className="wp-draw__pulse" d="M0 150C20 186 44 210 70 206Q80 204 87 197" pathLength={1} />
-      <path className="wp-draw__wire" d="M103 197Q111 204 119 192" />
+      <path className="wp-draw__wire" d={`M103 197Q112 204 ${L - 9} 192`} />
       <path className="wp-draw__box" d={`M${L - 9} 178h9v18h-9z`} />
       <g className="wp-draw__spark">
         <path d="M87 197l4-5 3 7 4-8 2 6 3-1" />

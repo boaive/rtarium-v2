@@ -1,4 +1,4 @@
-import { useMemo, useRef, type RefObject } from 'react'
+import { useMemo, useRef } from 'react'
 import { useIsCompact } from '../lib/motion'
 import { Words } from '../facade/Story'
 import { Stage3D, MovingKeyLight } from '../facade/three/Stage3D'
@@ -43,9 +43,9 @@ function HeroWords() {
 }
 
 /** the words alone, over the stage the page's opening shares with its first section (a wide screen) */
-export function HeroOver({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> }) {
+export function HeroOver() {
   return (
-    <section ref={sectionRef} className="fco-hero wp-hero wp-hero--over on-yellow" aria-labelledby="wp-title">
+    <section className="fco-hero wp-hero wp-hero--over on-yellow" aria-labelledby="wp-title">
       <HeroWords />
     </section>
   )
