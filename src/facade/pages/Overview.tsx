@@ -99,6 +99,8 @@ export default function Overview() {
     let raf = 0
     const read = () => {
       raf = 0
+      // (the page is being left: its sections are gone a moment before this stops listening)
+      if (!hero.current || !systems.current) return
       let ground: Ground = 'light'
       for (const [el, g] of sectionsNow()) {
         const r = el.getBoundingClientRect()

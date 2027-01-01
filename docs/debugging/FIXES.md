@@ -3,7 +3,7 @@
 Every fix made while debugging the site, newest page pair last. One line per fix: what a visitor saw, what was done, and
 the file it is in. What is still open, and what turned out not to be a bug, is in [CHECKLIST.md](CHECKLIST.md).
 
-**So far: 68 fixes, every page done.** Branch `debugging`, not live yet.
+**So far: 69 fixes, every page done.** Branch `debugging`, not live yet.
 
 ## 1. Home and Façade & Cladding (24 Dec 2026)
 
@@ -115,5 +115,6 @@ pictures (CHECKLIST.md, 13 and 14).
 | 66 | Contact | Form | All | After Next, the field to correct, the next step's first line or the final Thank you could open behind the header | It is brought out just below the header | `src/pages/ContactForm.tsx` |
 | 67 | Every page | Cookie notice | Keyboard | After closing it, the keyboard lost its place on the page | It returns to the button that opened the notice | `src/components/Consent.tsx` |
 | 68 | Every page | Text | All | A number could be parted from its unit at a line's end: "20 / mm" | Numbers and units stay together in the text. The words themselves are unchanged | The text files of each page |
+| 69 | Façade & Cladding | Leaving the page | All | An error, which no visitor sees, when the page was left while it was still scrolling | It stops reading its sections once they are gone | `src/facade/pages/Overview.tsx` |
 
 \* A shared part: other pages get the fix too.
